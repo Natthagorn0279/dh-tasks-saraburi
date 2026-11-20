@@ -1,5 +1,9 @@
 @import "tailwindcss";
-@import "@fontsource-variable/noto-sans-thai";
+
+/* LINE Seed Sans TH v1.003 (seed.line.me, SIL OFL), self-hosted: no internet needed at runtime.
+   Only Regular and Bold exist here; 500 renders as Regular and 600 as Bold. */
+@font-face { font-family: "LINE Seed Sans TH"; font-weight: 400; font-style: normal; font-display: swap; src: url("./fonts/LINESeedSansTH_W_Rg.woff2") format("woff2"); }
+@font-face { font-family: "LINE Seed Sans TH"; font-weight: 700; font-style: normal; font-display: swap; src: url("./fonts/LINESeedSansTH_W_Bd.woff2") format("woff2"); }
 
 /* Light only. Tokens follow shadcn/ui naming so components copy in unchanged. */
 :root {
@@ -45,7 +49,7 @@
   --color-line: var(--border);
   --color-brand: var(--primary);
   --color-danger: var(--destructive);
-  --font-sans: "Noto Sans Thai Variable", system-ui, sans-serif;
+  --font-sans: "LINE Seed Sans TH", "Noto Sans Thai", system-ui, sans-serif;
   --shadow-xs: 0 1px 2px 0 rgb(15 31 29 / 0.05);
 }
 
