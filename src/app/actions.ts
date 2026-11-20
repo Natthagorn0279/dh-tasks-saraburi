@@ -1,0 +1,133 @@
+"use server";
+import bcrypt from "bcryptjs";
+import { redirect } from "next/navigation";
+import { revalidatePath } from "next/cache";
+import { q, pool } from "@/lib/db";
+import { createSession, destroySession, requireUser, type Role } from "@/lib/auth";
+
+export type FormState = { error?: string } | undefined;
+
+const str = (f: FormData, k: string) => String(f.get(k) ?? "").trim();
+const oneOf = <T extends string>(v: string, list: readonly T[]) => (list as readonly string[]).includes(v);
+const DUMMY = bcrypt.hashSync("x", 10); // keeps timing equal for unknown usernames
+
+export async function login(_: FormState, f: FormData): Promise<FormState> {
+  const rows = await q<{ id: number; password_hash: string }>(
+    "SELECT id, password_hash FROM users WHERE username = $1 AND active", [str(f, "username")]);
+  const ok = await bcrypt.compare(str(f, "password"), rows[0]?.password_hash ?? DUMMY);
+  if (!rows[0] || !ok) return { error: "ชื่อผู้ใช้หรือรหัสผ่านไม่ถูกต้อง" };
+  await createSession(rows[0].id);
+  redirect("/tasks");
+}
+
+export async function logout() {
+  await destroySession();
+  redirect("/login");
+}
+
+export async function createItem(_: FormState, f: FormData): Promise<FormState> {
+  const u = await requireUser();
+  const type = str(f, "type");
+  if (!oneOf(type, ["TICKET", "DAILY"] as const)) return { error: "ประเภทไม่ถูกต้อง" };
+  const title = str(f, "title");
+  if (!title) return { error: "กรุณาระบุหัวข้อ" };
+  const priority = oneOf(str(f, "priority"), ["LOW", "NORMAL", "HIGH", "URGENT"] as const) ? str(f, "priority") : "NORMAL";
+  const minutes = Math.max(0, Math.min(1440, parseInt(str(f, "minutes")) || 0));
+  const workDate = /^\d{4}-\d{2}-\d{2}$/.test(str(f, "work_date")) ? str(f, "work_date") : null;
+  const daily = type === "DAILY";
+  const rows = await q<{ id: number }>(
+    `INSERT INTO work_items (type,title,description,category_id,requester_unit,requester_name,priority,status,
+        reporter_id,assignee_id,work_date,minutes_spent,resolved_at)
+     VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,COALESCE($11::date, now()::date),$12, CASE WHEN $13::boolean THEN now() END)
+     RETURNING id`,
+    [type, title, str(f, "description"), parseInt(str(f, "category_id")) || null, str(f, "requester_unit"),
+     str(f, "requester_name"), daily ? "NORMAL" : priority, daily ? "DONE" : "OPEN", u.id,
+     daily ? u.id : null, workDate, daily ? minutes : 0, daily]);
+  await q("INSERT INTO work_item_status_log (work_item_id,from_status,to_status,changed_by) VALUES ($1,NULL,$2,$3)",
+    [rows[0].id, daily ? "DONE" : "OPEN", u.id]);
+  revalidatePath("/tasks");
+  redirect(`/tasks/${rows[0].id}`);
+}
+
+export async function updateTicket(id: number, f: FormData) {
+  const u = await requireUser();
+  const status = str(f, "status");
+  if (!oneOf(status, ["OPEN", "IN_PROGRESS", "RESOLVED", "CLOSED"] as const)) return;
+  const setAssignee = u.role !== "STAFF";
+  const assignee = parseInt(str(f, "assignee_id")) || null;
+  const minutes = Math.max(0, Math.min(100000, parseInt(str(f, "minutes")) || 0));
+  const c = await pool.connect();
+  try {
+    await c.query("BEGIN");
+    // Staff may only touch tickets they reported or are assigned to.
+    const cur = await c.query(
+      `SELECT status FROM work_items WHERE id=$1 AND type='TICKET'
+         AND ($2::boolean OR reporter_id=$3 OR assignee_id=$3) FOR UPDATE`, [id, u.role !== "STAFF", u.id]);
+    if (!cur.rows[0]) { await c.query("ROLLBACK"); return; }
+    await c.query(
+      `UPDATE work_items SET status=$2, minutes_spent=$3, updated_at=now(),
+         assignee_id = CASE WHEN $4::boolean THEN $5::int ELSE assignee_id END,
+         started_at  = CASE WHEN $2='IN_PROGRESS' AND started_at IS NULL THEN now() ELSE started_at END,
+         resolved_at = CASE WHEN $2 IN ('RESOLVED','CLOSED') THEN COALESCE(resolved_at, now()) ELSE NULL END
+       WHERE id=$1`, [id, status, minutes, setAssignee, assignee]);
+    if (cur.rows[0].status !== status)
+      await c.query("INSERT INTO work_item_status_log (work_item_id,from_status,to_status,changed_by) VALUES ($1,$2,$3,$4)",
+        [id, cur.rows[0].status, status, u.id]);
+    await c.query("COMMIT");
+  } catch (e) { await c.query("ROLLBACK"); throw e; } finally { c.release(); }
+  revalidatePath(`/tasks/${id}`);
+  revalidatePath("/tasks");
+}
+
+export async function claimTicket(id: number) {
+  const u = await requireUser();
+  // The WHERE clause makes this atomic: if two people click at once, only one row updates.
+  const rows = await q<{ id: number }>(
+    `UPDATE work_items SET assignee_id=$2, status='IN_PROGRESS', started_at=COALESCE(started_at, now()), updated_at=now()
+      WHERE id=$1 AND type='TICKET' AND assignee_id IS NULL AND status='OPEN' RETURNING id`, [id, u.id]);
+  if (rows[0])
+    await q("INSERT INTO work_item_status_log (work_item_id,from_status,to_status,changed_by) VALUES ($1,'OPEN','IN_PROGRESS',$2)",
+      [id, u.id]);
+  revalidatePath("/tasks");
+  redirect(`/tasks/${id}`);
+}
+
+export async function createUser(_: FormState, f: FormData): Promise<FormState> {
+  await requireUser("ADMIN");
+  const role = str(f, "role");
+  if (!oneOf(role, ["STAFF", "MANAGER", "ADMIN"] as const)) return { error: "สิทธิ์ไม่ถูกต้อง" };
+  if (!str(f, "username") || !str(f, "name")) return { error: "กรุณากรอกข้อมูลให้ครบ" };
+  if (str(f, "password").length < 8) return { error: "รหัสผ่านต้องยาวอย่างน้อย 8 ตัวอักษร" };
+  try {
+    await q("INSERT INTO users (username,name,password_hash,role) VALUES ($1,$2,$3,$4)",
+      [str(f, "username"), str(f, "name"), await bcrypt.hash(str(f, "password"), 10), role]);
+  } catch { return { error: "ชื่อผู้ใช้นี้ถูกใช้แล้ว" }; }
+  revalidatePath("/admin/users");
+}
+
+export async function updateUser(id: number, f: FormData) {
+  const me = await requireUser("ADMIN");
+  const role = str(f, "role") as Role;
+  if (!oneOf(role, ["STAFF", "MANAGER", "ADMIN"] as const)) return;
+  const active = f.get("active") === "on";
+  const back = (msg: string) => redirect(`/admin/users?error=${encodeURIComponent(msg)}`);
+  if (id === me.id && (!active || role !== "ADMIN")) back("ไม่สามารถปิดบัญชีหรือลดสิทธิ์ของตัวเองได้"); // never lock yourself out
+  const pw = str(f, "password");
+  if (pw && pw.length < 8) back("รหัสผ่านใหม่ต้องยาวอย่างน้อย 8 ตัวอักษร");
+  await q("UPDATE users SET role=$2, active=$3, password_hash = COALESCE($4, password_hash) WHERE id=$1",
+    [id, role, active, pw ? await bcrypt.hash(pw, 10) : null]);
+  revalidatePath("/admin/users");
+}
+
+export async function createCategory(f: FormData) {
+  await requireUser("ADMIN");
+  const name = str(f, "name");
+  if (name) await q("INSERT INTO categories (name) VALUES ($1) ON CONFLICT DO NOTHING", [name]);
+  revalidatePath("/admin/categories");
+}
+
+export async function toggleCategory(id: number) {
+  await requireUser("ADMIN");
+  await q("UPDATE categories SET active = NOT active WHERE id=$1", [id]);
+  revalidatePath("/admin/categories");
+}

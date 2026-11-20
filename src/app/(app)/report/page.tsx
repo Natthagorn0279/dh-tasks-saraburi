@@ -1,0 +1,101 @@
+import Link from "next/link";
+import { requireUser } from "@/lib/auth";
+import { listItems } from "@/lib/items";
+import { q } from "@/lib/db";
+import { fmtDate, todayBkk } from "@/lib/labels";
+import { StatusBadge } from "@/components/badge";
+
+type SP = Promise<Record<string, string | undefined>>;
+const isDate = (s?: string) => !!s && /^\d{4}-\d{2}-\d{2}$/.test(s);
+
+export default async function ReportPage({ searchParams }: { searchParams: SP }) {
+  const u = await requireUser();
+  const sp = await searchParams;
+  const today = todayBkk();
+  const from = isDate(sp.from) ? sp.from! : today.slice(0, 8) + "01";
+  const to = isDate(sp.to) ? sp.to! : today;
+  const type = sp.type === "TICKET" || sp.type === "DAILY" ? sp.type : "";
+  const userId = u.role !== "STAFF" ? Number(sp.user) || undefined : undefined;
+
+  const [rows, staff] = await Promise.all([
+    listItems(u, { from, to, type, userId }, 2000),
+    u.role === "STAFF" ? [] : q<{ id: number; name: string }>("SELECT id, name FROM users WHERE active ORDER BY name"),
+  ]);
+
+  // group by work day, newest first
+  const byDay = new Map<string, typeof rows>();
+  for (const r of rows) {
+    const day = byDay.get(r.work_date);
+    if (day) day.push(r); else byDay.set(r.work_date, [r]);
+  }
+  const qs = new URLSearchParams({ from, to, ...(type && { type }), ...(userId && { user: String(userId) }) }).toString();
+  const base = process.env.NEXT_PUBLIC_BASE_PATH ?? "";
+  const minutes = rows.reduce((s, r) => s + r.minutes_spent, 0);
+
+  return (
+    <div className="space-y-4">
+      <h1 className="text-xl font-bold">รายงานกิจกรรม</h1>
+      <form className="card flex flex-wrap gap-3 items-end no-print">
+        <div><label className="label" htmlFor="from">ตั้งแต่</label><input id="from" name="from" type="date" defaultValue={from} className="input" /></div>
+        <div><label className="label" htmlFor="to">ถึง</label><input id="to" name="to" type="date" defaultValue={to} className="input" /></div>
+        <div>
+          <label className="label" htmlFor="type">ประเภท</label>
+          <select id="type" name="type" defaultValue={type} className="input">
+            <option value="">ทั้งหมด</option><option value="TICKET">Ticket</option><option value="DAILY">งานประจำวัน</option>
+          </select>
+        </div>
+        {u.role !== "STAFF" && (
+          <div>
+            <label className="label" htmlFor="user">เจ้าหน้าที่</label>
+            <select id="user" name="user" defaultValue={userId ?? ""} className="input">
+              <option value="">ทั้งหมด</option>
+              {staff.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}
+            </select>
+          </div>
+        )}
+        <button className="btn">แสดงรายงาน</button>
+        <a className="btn btn-ghost" href={`${base}/report/csv?${qs}`}>ดาวน์โหลด CSV</a>
+      </form>
+
+      <p className="text-sm text-ink2">
+        {rows.length} รายการ · รวมเวลา {Math.floor(minutes / 60)} ชม. {minutes % 60} นาที
+        {rows.length >= 2000 && " · (แสดงสูงสุด 2,000 รายการ ให้ลดช่วงวันที่)"}
+      </p>
+
+      {rows.length === 0 ? (
+        <p className="card text-ink2">ไม่มีรายการในช่วงที่เลือก</p>
+      ) : (
+        // One table for all days so every column lines up; a day row separates the groups.
+        <div className="card p-0 overflow-hidden">
+          <table className="stack w-full table-fixed">
+            <colgroup>
+              <col className="w-28" /><col /><col className="w-40" /><col className="w-24" /><col className="w-44" />
+            </colgroup>
+            <thead>
+              <tr><th className="th">ประเภท</th><th className="th">หัวข้อ</th><th className="th">ผู้รับผิดชอบ</th><th className="th">เวลา</th><th className="th">สถานะ</th></tr>
+            </thead>
+            {[...byDay.entries()].map(([day, items]) => (
+              <tbody key={day}>
+                <tr className="day bg-bg">
+                  <td colSpan={5} className="td font-semibold">
+                    {fmtDate(day)} <span className="font-normal text-ink2">· {items.length} รายการ</span>
+                  </td>
+                </tr>
+                {items.map((r) => (
+                  <tr key={r.id}>
+                    <td className="td" data-label="ประเภท">{r.type === "TICKET" ? "Ticket" : "งานประจำวัน"}</td>
+                    <td className="td grow-title break-words"><Link className="text-brand underline" href={`/tasks/${r.id}`}>{r.title}</Link>
+                      {r.category && <span className="text-ink2 font-normal"> · {r.category}</span>}</td>
+                    <td className="td" data-label="ผู้รับผิดชอบ">{r.assignee ?? r.reporter}</td>
+                    <td className="td num whitespace-nowrap" data-label="เวลา">{r.minutes_spent ? `${r.minutes_spent} นาที` : "-"}</td>
+                    <td className="td"><StatusBadge status={r.status} priority={r.priority} /></td>
+                  </tr>
+                ))}
+              </tbody>
+            ))}
+          </table>
+        </div>
+      )}
+    </div>
+  );
+}

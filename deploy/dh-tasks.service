@@ -1,0 +1,15 @@
+# /etc/systemd/system/dh-tasks.service
+[Unit]
+Description=DH Tasks (Next.js)
+After=network.target
+
+[Service]
+User=www-data
+WorkingDirectory=/opt/dh-tasks/current
+EnvironmentFile=/opt/dh-tasks/.env
+Environment=NODE_ENV=production PORT=3500 HOSTNAME=127.0.0.1
+ExecStart=/usr/bin/node server.js
+Restart=on-failure
+
+[Install]
+WantedBy=multi-user.target

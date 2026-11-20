@@ -1,26 +1,73 @@
 @import "tailwindcss";
+@import "@fontsource-variable/noto-sans-thai";
 
+/* Light only: no prefers-color-scheme override. */
 :root {
-  --background: #ffffff;
-  --foreground: #171717;
+  color-scheme: light;
+  --bg: #f6f7f6;
+  --surface: #ffffff;
+  --ink: #14211d;
+  --ink-2: #4b5a55;
+  --line: #dfe4e1;
+  --brand: #0f766e;
+  --brand-ink: #ffffff;
+  --series-1: #2a78d6;
+  --series-2: #eb6834;
+  --danger: #b42318;
 }
 
 @theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
+  --color-bg: var(--bg);
+  --color-surface: var(--surface);
+  --color-ink: var(--ink);
+  --color-ink2: var(--ink-2);
+  --color-line: var(--line);
+  --color-brand: var(--brand);
+  --color-danger: var(--danger);
+  --font-sans: "Noto Sans Thai Variable", system-ui, sans-serif;
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
+body { background: var(--bg); color: var(--ink); font-family: var(--font-sans); font-size: 1rem; }
+h1, h2 { text-wrap: balance; }
+
+/* Compact on desktop (36px); 44px touch targets on phones/tablets */
+.input { width: 100%; border: 1px solid var(--line); background: var(--surface); border-radius: 8px; padding: 0.25rem 0.625rem; min-height: 2.25rem; font-size: 0.875rem; }
+.input:focus-visible, .btn:focus-visible, a:focus-visible { outline: 2px solid var(--brand); outline-offset: 2px; }
+.btn { background: var(--brand); color: var(--brand-ink); border-radius: 8px; padding: 0.25rem 0.875rem; min-height: 2.25rem; font-size: 0.875rem; font-weight: 600; cursor: pointer; white-space: nowrap; display: inline-flex; align-items: center; justify-content: center; touch-action: manipulation; }
+.btn-ghost { background: transparent; color: var(--ink); border: 1px solid var(--line); }
+.card { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 0.875rem; }
+@media (pointer: coarse), (max-width: 640px) { .input, .btn { min-height: 2.75rem; } }
+.label { display: block; font-size: 0.8125rem; color: var(--ink-2); margin-bottom: 0.25rem; }
+.th { text-align: left; font-weight: 600; font-size: 0.8125rem; color: var(--ink-2); padding: 0.5rem 0.75rem; border-bottom: 1px solid var(--line); white-space: nowrap; }
+.td { padding: 0.5rem 0.75rem; border-bottom: 1px solid var(--line); vertical-align: top; font-size: 0.9375rem; }
+.num { font-variant-numeric: tabular-nums; }
+
+/* Status badges: colour = urgency. Each pairs dark text with a light tint (AA contrast). */
+.badge { display: inline-flex; align-items: center; gap: 0.25rem; border: 1px solid; border-radius: 999px; padding: 0.125rem 0.625rem; font-size: 0.8125rem; font-weight: 600; white-space: nowrap; }
+.badge-red    { background: #fde8e6; border-color: #f4a79f; color: #912018; }
+.badge-orange { background: #ffead5; border-color: #f8b878; color: #93370d; }
+.badge-yellow { background: #fef7c3; border-color: #e8d34a; color: #7a4a06; }
+.badge-green  { background: #d1fadf; border-color: #7fd8a0; color: #05603a; }
+
+.tile-warn { background: #fff7ed; border-color: #f8b878; }
+
+/* Skip link: visible only when focused */
+.skip { position: absolute; left: 0.5rem; top: -4rem; z-index: 10; background: var(--surface); color: var(--brand); border: 2px solid var(--brand); border-radius: 8px; padding: 0.5rem 1rem; font-weight: 600; }
+.skip:focus { top: 0.5rem; }
+
+/* Tables become stacked cards on phones. Cells carry data-label for the caption. */
+@media (max-width: 640px) {
+  table.stack thead { display: none; }
+  table.stack, table.stack tbody, table.stack tr, table.stack td { display: block; }
+  table.stack tr { padding: 0.75rem; border-bottom: 1px solid var(--line); display: flex; flex-direction: column; }
+  table.stack td.grow-title { order: -1; }
+  table.stack td { border: 0; padding: 0.125rem 0; }
+  table.stack td[data-label]::before { content: attr(data-label) ": "; color: var(--ink-2); font-size: 0.8125rem; }
+  table.stack td.grow-title { font-weight: 600; font-size: 1rem; padding-bottom: 0.25rem; }
+  table.stack td.id-col { display: none; }
+  table.stack td.act { padding-top: 0.5rem; }
+  table.stack td.act .btn { width: 100%; }
+  table.stack tr.day { background: var(--bg); font-weight: 600; }
 }
 
-body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
-}
+@media print { nav, .no-print { display: none !important; } body { background: #fff; } }

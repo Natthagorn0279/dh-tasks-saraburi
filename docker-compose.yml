@@ -1,0 +1,12 @@
+# Dev database only. Production Postgres location is set via DATABASE_URL.
+services:
+  db:
+    image: postgres:16
+    environment:
+      POSTGRES_USER: dh
+      POSTGRES_PASSWORD: dh_dev_password
+      POSTGRES_DB: dh_tasks
+    ports: ["5432:5432"]
+    volumes: ["dhdata:/var/lib/postgresql/data"]
+volumes:
+  dhdata:
