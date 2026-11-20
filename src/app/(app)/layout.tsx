@@ -1,5 +1,6 @@
 import { LogOut } from "lucide-react";
 import { requireUser } from "@/lib/auth";
+import { q } from "@/lib/db";
 import { ROLE_LABEL } from "@/lib/labels";
 import NavLinks from "@/components/nav-links";
 import { Brand } from "@/components/brand";
@@ -9,9 +10,11 @@ import { logout } from "../actions";
 
 export default async function AppLayout({ children }: { children: React.ReactNode }) {
   const u = await requireUser();
+  // Tickets nobody has picked up yet: the same queue the "งานของฉัน" page lists.
+  const [{ n: waiting }] = await q<{ n: number }>("SELECT count(*)::int AS n FROM work_items WHERE type='TICKET' AND status='OPEN' AND assignee_id IS NULL");
   const links = [
-    { href: "/tasks", label: "งานของฉัน", show: true },
-    { href: "/tasks/new", label: "+ บันทึกงาน", show: true },
+    { href: "/tasks", label: "งานของฉัน", badge: waiting, show: true },
+    { href: "/tasks/new", label: "บันทึกงาน", show: true },
     { href: "/report", label: "รายงานกิจกรรม", show: true },
     { href: "/dashboard", label: "Dashboard", show: u.role !== "STAFF" },
     { href: "/settings", label: "ตั้งค่า", show: true },

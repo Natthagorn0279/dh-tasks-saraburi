@@ -38,17 +38,17 @@ export default async function ReportPage({ searchParams }: { searchParams: SP })
     <div className="space-y-4">
       <h1 className="text-xl font-bold">รายงานกิจกรรม</h1>
       <form className="card flex flex-wrap gap-3 items-end no-print">
-        <div><label className="label" htmlFor="from">ตั้งแต่</label><DatePicker id="from" name="from" defaultValue={from} /></div>
-        <div><label className="label" htmlFor="to">ถึง</label><DatePicker id="to" name="to" defaultValue={to} /></div>
+        <div><label className="label label-accent" htmlFor="from">ตั้งแต่</label><DatePicker id="from" name="from" defaultValue={from} /></div>
+        <div><label className="label label-accent" htmlFor="to">ถึง</label><DatePicker id="to" name="to" defaultValue={to} /></div>
         <div>
-          <label className="label" htmlFor="type">ประเภท</label>
+          <label className="label label-accent" htmlFor="type">ประเภท</label>
           <Select id="type" name="type" defaultValue={type} className="w-40">
             <option value="">ทั้งหมด</option><option value="TICKET">Ticket</option><option value="DAILY">งานประจำวัน</option>
           </Select>
         </div>
         {u.role !== "STAFF" && (
           <div>
-            <label className="label" htmlFor="user">เจ้าหน้าที่</label>
+            <label className="label label-accent" htmlFor="user">เจ้าหน้าที่</label>
             <Select id="user" name="user" defaultValue={userId ?? ""} className="w-48">
               <option value="">ทั้งหมด</option>
               {staff.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}

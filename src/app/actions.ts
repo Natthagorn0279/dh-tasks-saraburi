@@ -47,14 +47,14 @@ export async function createItem(_: FormState, f: FormData): Promise<FormState> 
      daily ? u.id : null, workDate, daily ? minutes : 0, daily, daily ? workTime : null]);
   await q("INSERT INTO work_item_status_log (work_item_id,from_status,to_status,changed_by) VALUES ($1,NULL,$2,$3)",
     [rows[0].id, daily ? "DONE" : "OPEN", u.id]);
-  revalidatePath("/tasks");
+  revalidatePath("/", "layout");
   redirect(`/tasks/${rows[0].id}`);
 }
 
 export async function updateTicket(id: number, f: FormData) {
   const u = await requireUser();
   const status = str(f, "status");
-  if (!oneOf(status, ["OPEN", "IN_PROGRESS", "RESOLVED", "CLOSED"] as const)) return;
+  if (!oneOf(status, ["OPEN", "IN_PROGRESS", "RESOLVED", "CLOSED", "CANCELLED"] as const)) return;
   const setAssignee = u.role !== "STAFF";
   const assignee = parseInt(str(f, "assignee_id")) || null;
   const minutes = Math.max(0, Math.min(100000, parseInt(str(f, "minutes")) || 0));
@@ -77,8 +77,7 @@ export async function updateTicket(id: number, f: FormData) {
         [id, cur.rows[0].status, status, u.id]);
     await c.query("COMMIT");
   } catch (e) { await c.query("ROLLBACK"); throw e; } finally { c.release(); }
-  revalidatePath(`/tasks/${id}`);
-  revalidatePath("/tasks");
+  revalidatePath("/", "layout");
 }
 
 export async function claimTicket(id: number) {
@@ -90,7 +89,7 @@ export async function claimTicket(id: number) {
   if (rows[0])
     await q("INSERT INTO work_item_status_log (work_item_id,from_status,to_status,changed_by) VALUES ($1,'OPEN','IN_PROGRESS',$2)",
       [id, u.id]);
-  revalidatePath("/tasks");
+  revalidatePath("/", "layout");
   redirect(`/tasks/${id}`);
 }
 

@@ -13,7 +13,7 @@ export default function NewForm({ categories, today, nowTime }: { categories: { 
   return (
     <form action={action} className="card space-y-4">
       <fieldset className="flex gap-4">
-        <legend className="label">ประเภท</legend>
+        <legend className="label label-accent">ประเภท</legend>
         {[["TICKET", "Ticket (ปัญหาที่มีผู้แจ้ง)"], ["DAILY", "งานประจำวัน (บันทึกงานที่ทำแล้ว)"]].map(([v, l]) => (
           <label key={v} className="flex items-center gap-2">
             <input type="radio" name="type" value={v} checked={type === v} onChange={() => setType(v)} /> {l}
@@ -21,16 +21,16 @@ export default function NewForm({ categories, today, nowTime }: { categories: { 
         ))}
       </fieldset>
       <div>
-        <label className="label" htmlFor="title">หัวข้อ *</label>
+        <label className="label label-accent" htmlFor="title">หัวข้อ *</label>
         <input id="title" name="title" autoComplete="off" className="input" required maxLength={200} />
       </div>
       <div>
-        <label className="label" htmlFor="description">รายละเอียด</label>
+        <label className="label label-accent" htmlFor="description">รายละเอียด</label>
         <textarea id="description" name="description" rows={4} className="input" />
       </div>
       <div className="grid sm:grid-cols-2 gap-4">
         <div>
-          <label className="label" htmlFor="category_id">หมวดหมู่</label>
+          <label className="label label-accent" htmlFor="category_id">หมวดหมู่</label>
           <Select id="category_id" name="category_id" defaultValue="">
             <option value="">-</option>
             {categories.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
@@ -38,7 +38,7 @@ export default function NewForm({ categories, today, nowTime }: { categories: { 
         </div>
         {ticket ? (
           <div>
-            <label className="label" htmlFor="priority">ความสำคัญ</label>
+            <label className="label label-accent" htmlFor="priority">ความสำคัญ</label>
             <Select id="priority" name="priority" defaultValue="NORMAL">
               {Object.entries(PRIORITY_LABEL).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
             </Select>
@@ -46,25 +46,25 @@ export default function NewForm({ categories, today, nowTime }: { categories: { 
         ) : (
           <>
             <div>
-              <label className="label" htmlFor="work_date">วันที่ทำงาน</label>
+              <label className="label label-accent" htmlFor="work_date">วันที่ทำงาน</label>
               <DatePicker id="work_date" name="work_date" defaultValue={today} max={today} />
             </div>
             <div>
-              <label className="label" htmlFor="work_time">เวลาที่ทำงาน</label>
+              <label className="label label-accent" htmlFor="work_time">เวลาที่ทำงาน</label>
               <TimePicker id="work_time" name="work_time" defaultValue={nowTime} />
             </div>
             <div>
-              <label className="label" htmlFor="minutes">เวลาที่ใช้ (นาที)</label>
+              <label className="label label-accent" htmlFor="minutes">เวลาที่ใช้ (นาที)</label>
               <input id="minutes" name="minutes" type="number" min={0} max={1440} defaultValue={30} className="input" />
             </div>
           </>
         )}
         <div>
-          <label className="label" htmlFor="requester_unit">หน่วยงานที่แจ้ง</label>
+          <label className="label label-accent" htmlFor="requester_unit">หน่วยงานที่แจ้ง</label>
           <input id="requester_unit" name="requester_unit" autoComplete="off" className="input" />
         </div>
         <div>
-          <label className="label" htmlFor="requester_name">ผู้แจ้ง</label>
+          <label className="label label-accent" htmlFor="requester_name">ผู้แจ้ง</label>
           <input id="requester_name" name="requester_name" autoComplete="off" className="input" />
         </div>
       </div>

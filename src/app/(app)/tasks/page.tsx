@@ -56,17 +56,17 @@ export default async function TasksPage({ searchParams }: { searchParams: SP }) 
 
       <Card>
         <form className="flex flex-wrap items-end gap-3 p-4">
-          <Field label="ค้นหา (หัวข้อ/หน่วยงาน)" htmlFor="search" className="min-w-48 grow">
+          <Field accent label="ค้นหา (หัวข้อ/หน่วยงาน)" htmlFor="search" className="min-w-48 grow">
             <Input id="search" name="search" defaultValue={sp.search} />
           </Field>
-          <Field label="ประเภท" htmlFor="type">
+          <Field accent label="ประเภท" htmlFor="type">
             <Select id="type" name="type" defaultValue={sp.type ?? ""}>
               <option value="">ทั้งหมด</option>
               <option value="TICKET">Ticket</option>
               <option value="DAILY">งานประจำวัน</option>
             </Select>
           </Field>
-          <Field label="สถานะ" htmlFor="status">
+          <Field accent label="สถานะ" htmlFor="status">
             <Select id="status" name="status" defaultValue={sp.status ?? ""}>
               <option value="">ทั้งหมด</option>
               {Object.entries(STATUS_LABEL).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
