@@ -1,64 +1,66 @@
 "use client";
 import { useActionState } from "react";
+import { CircleCheck, Send } from "lucide-react";
 import { submitRequest } from "./actions";
 import { PRIORITY_LABEL } from "@/lib/labels";
+import { Button, buttonVariants } from "@/components/ui/button";
+import { Card } from "@/components/ui/card";
+import { Field } from "@/components/ui/label";
+import { Input, Select, Textarea } from "@/components/ui/input";
 
 export default function RequestForm({ categories }: { categories: { id: number; name: string }[] }) {
   const [state, action, pending] = useActionState(submitRequest, undefined);
 
   if (state?.id) {
     return (
-      <div className="card space-y-3" role="status">
+      <Card className="space-y-3 p-6 text-center" role="status">
+        <CircleCheck className="mx-auto size-10 text-primary" aria-hidden />
         <h2 className="text-lg font-bold">ส่งคำขอเรียบร้อยแล้ว</h2>
-        <p>เลขที่คำขอ <strong>#{state.id}</strong> เจ้าหน้าที่จะติดต่อกลับตามเบอร์ที่ระบุ</p>
-        <a className="btn btn-ghost" href="">แจ้งคำขอใหม่</a>
-      </div>
+        <p className="text-muted-foreground">เลขที่คำขอ <strong className="text-foreground">#{state.id}</strong> เจ้าหน้าที่จะติดต่อกลับตามเบอร์ที่ระบุ</p>
+        <a className={buttonVariants({ variant: "outline" })} href="">แจ้งคำขอใหม่</a>
+      </Card>
     );
   }
 
   return (
-    <form action={action} className="card space-y-4">
-      {/* honeypot: hidden from people, bots fill it */}
-      <div aria-hidden="true" style={{ position: "absolute", left: "-9999px" }}>
-        <label>เว็บไซต์ <input name="website" tabIndex={-1} autoComplete="off" /></label>
-      </div>
-      <div>
-        <label className="label" htmlFor="title">เรื่องที่ต้องการแจ้ง *</label>
-        <input id="title" name="title" autoComplete="off" className="input" required maxLength={200} />
-      </div>
-      <div>
-        <label className="label" htmlFor="description">รายละเอียด</label>
-        <textarea id="description" name="description" rows={4} className="input" maxLength={5000} />
-      </div>
-      <div className="grid sm:grid-cols-2 gap-4">
-        <div>
-          <label className="label" htmlFor="category_id">หมวดหมู่</label>
-          <select id="category_id" name="category_id" className="input" defaultValue="">
-            <option value="">-</option>
-            {categories.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
-          </select>
+    <Card>
+      <form action={action} className="space-y-6 p-5 sm:p-6">
+        {/* honeypot: hidden from people, bots fill it */}
+        <div aria-hidden="true" style={{ position: "absolute", left: "-9999px" }}>
+          <label>เว็บไซต์ <input name="website" tabIndex={-1} autoComplete="off" /></label>
         </div>
-        <div>
-          <label className="label" htmlFor="priority">ความเร่งด่วน</label>
-          <select id="priority" name="priority" className="input" defaultValue="NORMAL">
-            {["NORMAL", "HIGH", "URGENT"].map((k) => <option key={k} value={k}>{PRIORITY_LABEL[k]}</option>)}
-          </select>
-        </div>
-        <div>
-          <label className="label" htmlFor="requester_name">ชื่อผู้แจ้ง *</label>
-          <input id="requester_name" name="requester_name" autoComplete="name" className="input" required maxLength={100} />
-        </div>
-        <div>
-          <label className="label" htmlFor="requester_unit">หน่วยงาน *</label>
-          <input id="requester_unit" name="requester_unit" autoComplete="organization" className="input" required maxLength={100} />
-        </div>
-        <div>
-          <label className="label" htmlFor="phone">เบอร์โทรติดต่อกลับ *</label>
-          <input id="phone" name="phone" type="tel" autoComplete="tel" className="input" required maxLength={50} />
-        </div>
-      </div>
-      {state?.error && <p role="alert" className="text-sm text-danger">{state.error}</p>}
-      <button className="btn" disabled={pending}>{pending ? "กำลังส่ง…" : "ส่งคำขอ"}</button>
-    </form>
+        <fieldset className="space-y-4">
+          <legend className="mb-1 text-sm font-semibold text-primary">1. เรื่องที่ต้องการแจ้ง</legend>
+          <Field label="หัวข้อ *" htmlFor="title"><Input id="title" name="title" autoComplete="off" required maxLength={200} /></Field>
+          <Field label="รายละเอียด" htmlFor="description" hint="บอกอาการหรือสิ่งที่ต้องการ เช่น ตำแหน่งเครื่อง ข้อความที่แสดง">
+            <Textarea id="description" name="description" rows={4} maxLength={5000} />
+          </Field>
+          <div className="grid gap-4 sm:grid-cols-2">
+            <Field label="หมวดหมู่" htmlFor="category_id">
+              <Select id="category_id" name="category_id" defaultValue="">
+                <option value="">-</option>
+                {categories.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
+              </Select>
+            </Field>
+            <Field label="ความเร่งด่วน" htmlFor="priority">
+              <Select id="priority" name="priority" defaultValue="NORMAL">
+                {["NORMAL", "HIGH", "URGENT"].map((k) => <option key={k} value={k}>{PRIORITY_LABEL[k]}</option>)}
+              </Select>
+            </Field>
+          </div>
+        </fieldset>
+        <hr className="border-border" />
+        <fieldset className="space-y-4">
+          <legend className="mb-1 text-sm font-semibold text-primary">2. ข้อมูลผู้แจ้ง</legend>
+          <div className="grid gap-4 sm:grid-cols-2">
+            <Field label="ชื่อผู้แจ้ง *" htmlFor="requester_name"><Input id="requester_name" name="requester_name" autoComplete="name" required maxLength={100} /></Field>
+            <Field label="หน่วยงาน *" htmlFor="requester_unit"><Input id="requester_unit" name="requester_unit" autoComplete="organization" required maxLength={100} /></Field>
+            <Field label="เบอร์โทรติดต่อกลับ *" htmlFor="phone" hint="เช่น เบอร์ภายใน หรือมือถือ"><Input id="phone" name="phone" type="tel" autoComplete="tel" required maxLength={50} /></Field>
+          </div>
+        </fieldset>
+        {state?.error && <p role="alert" className="rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm font-medium text-red-800">{state.error}</p>}
+        <Button size="lg" className="w-full sm:w-auto" disabled={pending}><Send aria-hidden />{pending ? "กำลังส่ง…" : "ส่งคำขอ"}</Button>
+      </form>
+    </Card>
   );
 }

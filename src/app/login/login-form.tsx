@@ -1,21 +1,22 @@
 "use client";
 import { useActionState } from "react";
 import { login } from "../actions";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Field } from "@/components/ui/label";
 
 export default function LoginForm() {
   const [state, action, pending] = useActionState(login, undefined);
   return (
-    <form action={action} className="space-y-3">
-      <div>
-        <label className="label" htmlFor="username">ชื่อผู้ใช้</label>
-        <input id="username" name="username" className="input" autoComplete="username" required />
-      </div>
-      <div>
-        <label className="label" htmlFor="password">รหัสผ่าน</label>
-        <input id="password" name="password" type="password" className="input" autoComplete="current-password" required />
-      </div>
-      {state?.error && <p role="alert" className="text-sm text-danger">{state.error}</p>}
-      <button className="btn w-full" disabled={pending}>{pending ? "กำลังเข้าสู่ระบบ…" : "เข้าสู่ระบบ"}</button>
+    <form action={action} className="space-y-4">
+      <Field label="ชื่อผู้ใช้" htmlFor="username">
+        <Input id="username" name="username" autoComplete="username" required />
+      </Field>
+      <Field label="รหัสผ่าน" htmlFor="password">
+        <Input id="password" name="password" type="password" autoComplete="current-password" required />
+      </Field>
+      {state?.error && <p role="alert" className="text-sm font-medium text-destructive">{state.error}</p>}
+      <Button className="w-full" disabled={pending}>{pending ? "กำลังเข้าสู่ระบบ…" : "เข้าสู่ระบบ"}</Button>
     </form>
   );
 }

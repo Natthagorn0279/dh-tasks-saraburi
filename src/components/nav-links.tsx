@@ -1,6 +1,7 @@
 "use client";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { cn } from "@/lib/utils";
 
 export default function NavLinks({ links }: { links: { href: string; label: string }[] }) {
   const path = usePathname();
@@ -10,7 +11,10 @@ export default function NavLinks({ links }: { links: { href: string; label: stri
     <>
       {links.map((l) => (
         <Link key={l.href} href={l.href} aria-current={active(l.href) ? "page" : undefined}
-          className={`inline-flex items-center min-h-11 md:min-h-9 px-3 text-sm whitespace-nowrap border-b-2 ${active(l.href) ? "border-brand text-brand font-semibold" : "border-transparent hover:border-line"}`}>
+          className={cn(
+            "inline-flex items-center h-10 md:h-9 px-3 rounded-lg text-sm whitespace-nowrap transition-colors",
+            active(l.href) ? "bg-secondary text-secondary-foreground font-semibold" : "text-muted-foreground hover:bg-muted hover:text-foreground",
+          )}>
           {l.label}
         </Link>
       ))}

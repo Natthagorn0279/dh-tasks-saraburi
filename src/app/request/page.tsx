@@ -1,5 +1,7 @@
 import Link from "next/link";
+import { LogIn } from "lucide-react";
 import { q } from "@/lib/db";
+import { Brand } from "@/components/brand";
 import RequestForm from "./request-form";
 
 export const dynamic = "force-dynamic"; // categories come from the DB; don't prerender at build time
@@ -9,13 +11,22 @@ export const metadata = { title: "แจ้งคำขอ – กลุ่ม�
 export default async function RequestPage() {
   const cats = await q<{ id: number; name: string }>("SELECT id, name FROM categories WHERE active ORDER BY name");
   return (
-    <main className="max-w-2xl mx-auto px-4 py-8 space-y-4">
-      <div>
-        <h1 className="text-xl font-bold">แจ้งคำขอ</h1>
-        <p className="text-sm text-ink2">กลุ่มงานสุขภาพดิจิทัล ไม่ต้องเข้าสู่ระบบ</p>
-      </div>
-      <RequestForm categories={cats} />
-      <p className="text-sm"><Link className="underline" href="/login">สำหรับเจ้าหน้าที่: เข้าสู่ระบบ</Link></p>
-    </main>
+    <>
+      <header className="border-b border-border bg-card">
+        <div className="mx-auto flex max-w-2xl items-center justify-between px-4 py-3">
+          <Brand />
+          <Link href="/login" className="inline-flex items-center gap-1.5 text-sm text-muted-foreground hover:text-foreground">
+            <LogIn className="size-4" aria-hidden />สำหรับเจ้าหน้าที่
+          </Link>
+        </div>
+      </header>
+      <main className="mx-auto max-w-2xl space-y-6 px-4 py-8">
+        <div className="space-y-1">
+          <h1 className="text-2xl font-bold tracking-tight">แจ้งคำขอ</h1>
+          <p className="text-muted-foreground">แจ้งปัญหาหรือขอรับบริการจากกลุ่มงานสุขภาพดิจิทัล ไม่ต้องเข้าสู่ระบบ เจ้าหน้าที่จะติดต่อกลับตามเบอร์ที่ระบุ</p>
+        </div>
+        <RequestForm categories={cats} />
+      </main>
+    </>
   );
 }

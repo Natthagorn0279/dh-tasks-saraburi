@@ -1,9 +1,15 @@
 import Link from "next/link";
+import { Inbox, Plus, Search } from "lucide-react";
 import { requireUser } from "@/lib/auth";
 import { listItems, listQueue } from "@/lib/items";
 import { claimTicket } from "@/app/actions";
 import { STATUS_LABEL, fmtDate } from "@/lib/labels";
 import { StatusBadge } from "@/components/badge";
+import { Badge } from "@/components/ui/badge";
+import { Button, buttonVariants } from "@/components/ui/button";
+import { Card, CardHeader, CardTitle } from "@/components/ui/card";
+import { Field } from "@/components/ui/label";
+import { Input, Select } from "@/components/ui/input";
 
 type SP = Promise<Record<string, string | undefined>>;
 
@@ -15,55 +21,59 @@ export default async function TasksPage({ searchParams }: { searchParams: SP }) 
     listQueue(),
   ]);
   return (
-    <div className="space-y-4">
-      <h1 className="text-xl font-bold">{u.role === "STAFF" ? "งานของฉัน" : "งานทั้งหมด"}</h1>
+    <div className="space-y-6">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <h1 className="text-2xl font-bold tracking-tight">{u.role === "STAFF" ? "งานของฉัน" : "งานทั้งหมด"}</h1>
+        <Link href="/tasks/new" className={buttonVariants()}><Plus aria-hidden />บันทึกงาน</Link>
+      </div>
+
       {queue.length > 0 && (
-        <section className="card p-0 overflow-hidden" aria-labelledby="queue-h">
-          <h2 id="queue-h" className="px-3 py-2 font-semibold border-b border-line">
-            คิว Ticket ที่ยังไม่มีผู้รับ <span className="text-sm font-normal text-ink2">· {queue.length} รายการ</span>
-          </h2>
+        <Card className="overflow-hidden border-amber-300" aria-labelledby="queue-h">
+          <CardHeader className="flex-row items-center gap-2 bg-amber-50">
+            <CardTitle id="queue-h">คิว Ticket ที่ยังไม่มีผู้รับ</CardTitle>
+            <Badge tone="yellow">{queue.length} รายการ</Badge>
+          </CardHeader>
           <table className="stack w-full">
             <tbody>
               {queue.map((r) => (
                 <tr key={r.id}>
-                  <td className="td grow-title"><Link className="text-brand underline" href={`/tasks/${r.id}`}>{r.title}</Link></td>
-                  <td className="td" data-label="วันที่">{fmtDate(r.work_date)}</td>
+                  <td className="td grow-title"><Link className="font-medium text-primary underline" href={`/tasks/${r.id}`}>{r.title}</Link></td>
+                  <td className="td whitespace-nowrap" data-label="วันที่">{fmtDate(r.work_date)}</td>
                   <td className="td" data-label="หน่วยงาน">{r.requester_unit || "-"}</td>
                   <td className="td"><StatusBadge status={r.status} priority={r.priority} /></td>
                   <td className="td act sm:text-right">
-                    <form action={claimTicket.bind(null, r.id)}><button className="btn">รับงาน</button></form>
+                    <form action={claimTicket.bind(null, r.id)}><Button size="sm">รับงาน</Button></form>
                   </td>
                 </tr>
               ))}
             </tbody>
           </table>
-        </section>
+        </Card>
       )}
 
-      <form className="card flex flex-wrap gap-3 items-end">
-        <div className="grow min-w-48">
-          <label className="label" htmlFor="search">ค้นหา (หัวข้อ/หน่วยงาน)</label>
-          <input id="search" name="search" defaultValue={sp.search} className="input" />
-        </div>
-        <div>
-          <label className="label" htmlFor="type">ประเภท</label>
-          <select id="type" name="type" defaultValue={sp.type ?? ""} className="input">
-            <option value="">ทั้งหมด</option>
-            <option value="TICKET">Ticket</option>
-            <option value="DAILY">งานประจำวัน</option>
-          </select>
-        </div>
-        <div>
-          <label className="label" htmlFor="status">สถานะ</label>
-          <select id="status" name="status" defaultValue={sp.status ?? ""} className="input">
-            <option value="">ทั้งหมด</option>
-            {Object.entries(STATUS_LABEL).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
-          </select>
-        </div>
-        <button className="btn">กรอง</button>
-      </form>
+      <Card>
+        <form className="flex flex-wrap items-end gap-3 p-4">
+          <Field label="ค้นหา (หัวข้อ/หน่วยงาน)" htmlFor="search" className="min-w-48 grow">
+            <Input id="search" name="search" defaultValue={sp.search} />
+          </Field>
+          <Field label="ประเภท" htmlFor="type">
+            <Select id="type" name="type" defaultValue={sp.type ?? ""}>
+              <option value="">ทั้งหมด</option>
+              <option value="TICKET">Ticket</option>
+              <option value="DAILY">งานประจำวัน</option>
+            </Select>
+          </Field>
+          <Field label="สถานะ" htmlFor="status">
+            <Select id="status" name="status" defaultValue={sp.status ?? ""}>
+              <option value="">ทั้งหมด</option>
+              {Object.entries(STATUS_LABEL).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
+            </Select>
+          </Field>
+          <Button variant="secondary"><Search aria-hidden />กรอง</Button>
+        </form>
+      </Card>
 
-      <div className="card p-0 overflow-hidden">
+      <Card className="overflow-hidden">
         <table className="stack w-full">
           <thead>
             <tr><th className="th">#</th><th className="th">วันที่</th><th className="th">ประเภท</th><th className="th">หัวข้อ</th>
@@ -72,20 +82,25 @@ export default async function TasksPage({ searchParams }: { searchParams: SP }) 
           <tbody>
             {rows.map((r) => (
               <tr key={r.id}>
-                <td className="td id-col">{r.id}</td>
+                <td className="td id-col num text-muted-foreground">{r.id}</td>
                 <td className="td whitespace-nowrap" data-label="วันที่">{fmtDate(r.work_date)}</td>
                 <td className="td whitespace-nowrap" data-label="ประเภท">{r.type === "TICKET" ? "Ticket" : "งานประจำวัน"}</td>
-                <td className="td grow-title break-words"><Link className="text-brand underline" href={`/tasks/${r.id}`}>{r.title}</Link></td>
+                <td className="td grow-title break-words"><Link className="font-medium text-primary underline" href={`/tasks/${r.id}`}>{r.title}</Link></td>
                 <td className="td" data-label="หน่วยงาน">{r.requester_unit || "-"}</td>
                 <td className="td"><StatusBadge status={r.status} priority={r.priority} /></td>
                 <td className="td" data-label="ผู้รับผิดชอบ">{r.assignee ?? "-"}</td>
               </tr>
             ))}
-            {rows.length === 0 && <tr><td className="td text-ink2" colSpan={7}>ไม่พบรายการ</td></tr>}
           </tbody>
         </table>
-      </div>
-      <p className="text-xs text-ink2">แสดงสูงสุด 200 รายการล่าสุด</p>
+        {rows.length === 0 && (
+          <div className="flex flex-col items-center gap-2 px-4 py-12 text-center text-muted-foreground">
+            <Inbox className="size-8" aria-hidden />
+            <p>ไม่พบรายการ</p>
+          </div>
+        )}
+      </Card>
+      <p className="text-xs text-muted-foreground">แสดงสูงสุด 200 รายการล่าสุด</p>
     </div>
   );
 }
