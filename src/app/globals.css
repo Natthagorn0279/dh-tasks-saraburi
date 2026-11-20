@@ -1,4 +1,5 @@
 @import "tailwindcss";
+@import "@fontsource-variable/inter"; /* Latin text and digits; Thai falls through to LINE Seed Sans TH */
 
 /* LINE Seed Sans TH v1.003 (seed.line.me, SIL OFL), self-hosted: no internet needed at runtime.
    Only Regular and Bold exist here; 500 renders as Regular and 600 as Bold. */
@@ -49,7 +50,7 @@
   --color-line: var(--border);
   --color-brand: var(--primary);
   --color-danger: var(--destructive);
-  --font-sans: "LINE Seed Sans TH", "Noto Sans Thai", system-ui, sans-serif;
+  --font-sans: "Inter Variable", "LINE Seed Sans TH", "Noto Sans Thai", system-ui, sans-serif;
   --shadow-xs: 0 1px 2px 0 rgb(15 31 29 / 0.05);
 }
 
