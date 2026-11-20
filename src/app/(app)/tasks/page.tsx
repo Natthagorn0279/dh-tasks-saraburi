@@ -30,7 +30,7 @@ export default async function TasksPage({ searchParams }: { searchParams: SP }) 
       {queue.length > 0 && (
         <Card className="overflow-hidden border-amber-300" aria-labelledby="queue-h">
           <CardHeader className="flex-row items-center gap-2 bg-amber-50">
-            <CardTitle id="queue-h">คิว Ticket ที่ยังไม่มีผู้รับ</CardTitle>
+            <CardTitle id="queue-h">คิวคำขอที่ยังไม่มีผู้รับ</CardTitle>
             <Badge tone="yellow">{queue.length} รายการ</Badge>
           </CardHeader>
           <table className="stack w-full">
@@ -62,7 +62,7 @@ export default async function TasksPage({ searchParams }: { searchParams: SP }) 
           <Field accent label="ประเภท" htmlFor="type">
             <Select id="type" name="type" defaultValue={sp.type ?? ""}>
               <option value="">ทั้งหมด</option>
-              <option value="TICKET">Ticket</option>
+              <option value="TICKET">คำขอ</option>
               <option value="DAILY">งานประจำวัน</option>
             </Select>
           </Field>
@@ -90,7 +90,7 @@ export default async function TasksPage({ searchParams }: { searchParams: SP }) 
                     <span className="block font-medium">{fmtDate(r.work_date)}</span>
                     <span className="num block text-xs text-muted-foreground">{fmtTime(r.work_time)} น.</span>
                   </td>
-                <td className="td whitespace-nowrap" data-label="ประเภท">{r.type === "TICKET" ? "Ticket" : "งานประจำวัน"}</td>
+                <td className="td whitespace-nowrap" data-label="ประเภท">{r.type === "TICKET" ? "คำขอ" : "งานประจำวัน"}</td>
                 <td className="td grow-title break-words"><Link className="font-medium text-primary underline" href={`/tasks/${r.id}`}>{r.title}</Link></td>
                 <td className="td" data-label="หน่วยงาน">{r.requester_unit || "-"}</td>
                 <td className="td"><StatusBadge status={r.status} priority={r.priority} /></td>

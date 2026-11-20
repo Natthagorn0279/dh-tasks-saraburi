@@ -47,9 +47,9 @@ export default async function DashboardPage({ searchParams }: { searchParams: SP
   ]);
 
   const tiles = [
-    ["รอดำเนินการ", kpi.open, "ticket"],
-    ["กำลังดำเนินการ", kpi.in_progress, "ticket"],
-    [`แก้ไขแล้ว (${days} วัน)`, kpi.resolved, "ticket"],
+    ["รอดำเนินการ", kpi.open, "รายการ"],
+    ["กำลังดำเนินการ", kpi.in_progress, "รายการ"],
+    [`แก้ไขแล้ว (${days} วัน)`, kpi.resolved, "รายการ"],
     [`เวลาแก้ไขเฉลี่ย (${days} วัน)`, kpi.avg_hours ?? "-", "ชั่วโมง"],
   ];
 
@@ -76,7 +76,7 @@ export default async function DashboardPage({ searchParams }: { searchParams: SP
 
       {urgent.length > 0 && (
         <section className="card p-0 overflow-hidden">
-          <h2 className="font-semibold px-3 py-2 border-b border-line">Ticket ค้างที่ควรดูก่อน</h2>
+          <h2 className="font-semibold px-3 py-2 border-b border-line">คำขอค้างที่ควรดูก่อน</h2>
           <table className="stack w-full">
             <tbody>
               {urgent.map((r) => (
@@ -95,8 +95,8 @@ export default async function DashboardPage({ searchParams }: { searchParams: SP
       <section className="card"><h2 className="font-semibold mb-2">ปริมาณงานรายวัน</h2><DailyChart data={daily} /></section>
 
       <div className="grid lg:grid-cols-2 gap-4">
-        <section className="card"><h2 className="font-semibold mb-2">Ticket แยกตามหมวดหมู่</h2>
-          {cats.length ? <HBar data={cats} unit="ticket" /> : <p className="text-ink2 text-sm">ยังไม่มีข้อมูล</p>}</section>
+        <section className="card"><h2 className="font-semibold mb-2">คำขอแยกตามหมวดหมู่</h2>
+          {cats.length ? <HBar data={cats} unit="รายการ" /> : <p className="text-ink2 text-sm">ยังไม่มีข้อมูล</p>}</section>
         <section className="card"><h2 className="font-semibold mb-2">ชั่วโมงทำงานรวมแยกตามเจ้าหน้าที่</h2>
           {staff.length ? <HBar data={staff.map((s) => ({ name: s.name, value: s.hours }))} unit="ชม." color="var(--series-1)" /> : <p className="text-ink2 text-sm">ยังไม่มีข้อมูล</p>}</section>
       </div>
@@ -104,7 +104,7 @@ export default async function DashboardPage({ searchParams }: { searchParams: SP
       <section className="card overflow-x-auto p-0">
         <h2 className="font-semibold px-3 py-2">สรุปรายบุคคล (ตารางข้อมูล)</h2>
         <table className="w-full text-sm">
-          <thead><tr><th className="th">เจ้าหน้าที่</th><th className="th">Ticket ที่แก้ไขแล้ว</th><th className="th">ชั่วโมงรวม</th></tr></thead>
+          <thead><tr><th className="th">เจ้าหน้าที่</th><th className="th">คำขอที่แก้ไขแล้ว</th><th className="th">ชั่วโมงรวม</th></tr></thead>
           <tbody>{staff.map((s) => <tr key={s.name}><td className="td">{s.name}</td><td className="td num">{s.tickets}</td><td className="td num">{s.hours}</td></tr>)}</tbody>
         </table>
       </section>

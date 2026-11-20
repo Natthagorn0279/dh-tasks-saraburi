@@ -14,7 +14,7 @@ export default function NewForm({ categories, today, nowTime }: { categories: { 
     <form action={action} className="card space-y-4">
       <fieldset className="flex gap-4">
         <legend className="label label-accent">ประเภท</legend>
-        {[["TICKET", "Ticket (ปัญหาที่มีผู้แจ้ง)"], ["DAILY", "งานประจำวัน (บันทึกงานที่ทำแล้ว)"]].map(([v, l]) => (
+        {[["TICKET", "คำขอ (ปัญหาที่มีผู้แจ้ง)"], ["DAILY", "งานประจำวัน (บันทึกงานที่ทำแล้ว)"]].map(([v, l]) => (
           <label key={v} className="flex items-center gap-2">
             <input type="radio" name="type" value={v} checked={type === v} onChange={() => setType(v)} /> {l}
           </label>

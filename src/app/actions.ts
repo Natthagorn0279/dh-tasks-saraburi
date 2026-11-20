@@ -68,10 +68,13 @@ export async function updateTicket(id: number, f: FormData) {
     if (!cur.rows[0]) { await c.query("ROLLBACK"); return; }
     await c.query(
       `UPDATE work_items SET status=$2, minutes_spent=$3, updated_at=now(),
-         assignee_id = CASE WHEN $4::boolean THEN $5::int ELSE assignee_id END,
+         -- Moving a ticket to "in progress" without an owner makes the person doing it the owner (same as "รับงาน"),
+         -- so it can never sit in progress with nobody assigned.
+         assignee_id = COALESCE(CASE WHEN $4::boolean THEN $5::int ELSE assignee_id END,
+                                CASE WHEN $2='IN_PROGRESS' THEN $6::int END),
          started_at  = CASE WHEN $2='IN_PROGRESS' AND started_at IS NULL THEN now() ELSE started_at END,
          resolved_at = CASE WHEN $2 IN ('RESOLVED','CLOSED') THEN COALESCE(resolved_at, now()) ELSE NULL END
-       WHERE id=$1`, [id, status, minutes, setAssignee, assignee]);
+       WHERE id=$1`, [id, status, minutes, setAssignee, assignee, u.id]);
     if (cur.rows[0].status !== status)
       await c.query("INSERT INTO work_item_status_log (work_item_id,from_status,to_status,changed_by) VALUES ($1,$2,$3,$4)",
         [id, cur.rows[0].status, status, u.id]);

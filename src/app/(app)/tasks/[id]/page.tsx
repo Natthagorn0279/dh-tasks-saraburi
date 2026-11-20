@@ -61,7 +61,7 @@ export default async function DetailPage({ params }: { params: Promise<{ id: str
       <Card>
         <CardContent className="flex flex-wrap items-start justify-between gap-3">
           <div className="min-w-0 space-y-1">
-            <p className="text-sm text-muted-foreground"><span className="num">#{item.id}</span> · {ticket ? "Ticket" : "งานประจำวัน"}</p>
+            <p className="text-sm text-muted-foreground"><span className="num">#{item.id}</span> · {ticket ? "คำขอ" : "งานประจำวัน"}</p>
             <h1 className="break-words text-2xl font-bold leading-snug tracking-tight">{item.title}</h1>
           </div>
           <StatusBadge status={item.status} priority={item.priority} />
@@ -87,7 +87,7 @@ export default async function DetailPage({ params }: { params: Promise<{ id: str
           {canUpdate && (
             <Card>
               <CardHeader><CardTitle>อัปเดตงาน</CardTitle></CardHeader>
-              <form action={updateTicket.bind(null, id)} className="space-y-4 p-5">
+              <form key={`${item.status}-${item.assignee_id}-${item.minutes_spent}`} action={updateTicket.bind(null, id)} className="space-y-4 p-5">
                 <Field label="สถานะ" htmlFor="status">
                   <Select id="status" name="status" defaultValue={item.status}>
                     {TICKET_STATUSES.map((s) => <option key={s} value={s}>{STATUS_LABEL[s]}</option>)}
