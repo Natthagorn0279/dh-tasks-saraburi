@@ -2,6 +2,7 @@ import { requireUser } from "@/lib/auth";
 import { q } from "@/lib/db";
 import { ROLE_LABEL } from "@/lib/labels";
 import { updateUser } from "@/app/actions";
+import { Select } from "@/components/ui/select";
 import NewUserForm from "./new-user-form";
 
 export default async function UsersPage({ searchParams }: { searchParams: Promise<{ error?: string }> }) {
@@ -24,9 +25,9 @@ export default async function UsersPage({ searchParams }: { searchParams: Promis
                 <td className="td">{u.name}</td>
                 <td className="td">
                   <form action={updateUser.bind(null, u.id)} className="flex flex-wrap gap-2 items-center">
-                    <select name="role" defaultValue={u.role} className="input w-auto" aria-label="สิทธิ์">
+                    <Select name="role" defaultValue={u.role} className="w-40" aria-label="สิทธิ์">
                       {Object.entries(ROLE_LABEL).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
-                    </select>
+                    </Select>
                     <label className="flex items-center gap-1"><input type="checkbox" name="active" defaultChecked={u.active} /> ใช้งาน</label>
                     <input name="password" type="password" placeholder="รหัสผ่านใหม่ (ถ้าต้องการ)…" className="input w-52" autoComplete="new-password" aria-label="รหัสผ่านใหม่" />
                     <button className="btn btn-ghost">บันทึกผู้ใช้</button>

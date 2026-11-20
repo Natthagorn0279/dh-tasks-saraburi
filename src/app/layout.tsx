@@ -2,7 +2,7 @@ import type { Metadata, Viewport } from "next";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title: "DH Tasks – ระบบติดตามงาน กลุ่มงานสุขภาพดิจิทัล",
+  title: "Digital Health – ระบบติดตามงาน กลุ่มงานสุขภาพดิจิทัล",
 };
 
 export const viewport: Viewport = { themeColor: "#f6f7f6" };

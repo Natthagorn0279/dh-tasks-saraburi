@@ -2,8 +2,9 @@ import { notFound } from "next/navigation";
 import { requireUser } from "@/lib/auth";
 import { getItem } from "@/lib/items";
 import { q } from "@/lib/db";
-import { STATUS_LABEL, PRIORITY_LABEL, TICKET_STATUSES, fmtDate, fmtDateTime } from "@/lib/labels";
+import { STATUS_LABEL, PRIORITY_LABEL, TICKET_STATUSES, fmtDate, fmtDateTime, fmtTime } from "@/lib/labels";
 import { StatusBadge } from "@/components/badge";
+import { Select } from "@/components/ui/select";
 import { updateTicket } from "@/app/actions";
 
 export default async function DetailPage({ params }: { params: Promise<{ id: string }> }) {
@@ -31,6 +32,8 @@ export default async function DetailPage({ params }: { params: Promise<{ id: str
         {[
           ["ประเภท", ticket ? "Ticket" : "งานประจำวัน"],
           ["วันที่", fmtDate(item.work_date)],
+          ["เวลา", `${fmtTime(item.work_time)} น.`],
+          ["บันทึกเมื่อ", fmtDateTime(item.created_at)],
           ["ความสำคัญ", ticket ? PRIORITY_LABEL[item.priority] : "-"],
           ["หมวดหมู่", item.category ?? "-"],
           ["หน่วยงานที่แจ้ง", item.requester_unit || "-"],
@@ -50,17 +53,17 @@ export default async function DetailPage({ params }: { params: Promise<{ id: str
           <div className="grid sm:grid-cols-3 gap-3">
             <div>
               <label className="label" htmlFor="status">สถานะ</label>
-              <select id="status" name="status" defaultValue={item.status} className="input">
+              <Select id="status" name="status" defaultValue={item.status}>
                 {TICKET_STATUSES.map((s) => <option key={s} value={s}>{STATUS_LABEL[s]}</option>)}
-              </select>
+              </Select>
             </div>
             {u.role !== "STAFF" && (
               <div>
                 <label className="label" htmlFor="assignee_id">ผู้รับผิดชอบ</label>
-                <select id="assignee_id" name="assignee_id" defaultValue={item.assignee_id ?? ""} className="input">
+                <Select id="assignee_id" name="assignee_id" defaultValue={item.assignee_id ?? ""}>
                   <option value="">-</option>
                   {staff.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}
-                </select>
+                </Select>
               </div>
             )}
             <div>

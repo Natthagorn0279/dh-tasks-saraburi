@@ -2,8 +2,11 @@
 import { useActionState, useState } from "react";
 import { createItem } from "@/app/actions";
 import { PRIORITY_LABEL } from "@/lib/labels";
+import { Select } from "@/components/ui/select";
+import { TimePicker } from "@/components/ui/time-picker";
+import { DatePicker } from "@/components/ui/date-picker";
 
-export default function NewForm({ categories, today }: { categories: { id: number; name: string }[]; today: string }) {
+export default function NewForm({ categories, today, nowTime }: { categories: { id: number; name: string }[]; today: string; nowTime: string }) {
   const [state, action, pending] = useActionState(createItem, undefined);
   const [type, setType] = useState("TICKET");
   const ticket = type === "TICKET";
@@ -28,23 +31,27 @@ export default function NewForm({ categories, today }: { categories: { id: numbe
       <div className="grid sm:grid-cols-2 gap-4">
         <div>
           <label className="label" htmlFor="category_id">หมวดหมู่</label>
-          <select id="category_id" name="category_id" className="input" defaultValue="">
+          <Select id="category_id" name="category_id" defaultValue="">
             <option value="">-</option>
             {categories.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
-          </select>
+          </Select>
         </div>
         {ticket ? (
           <div>
             <label className="label" htmlFor="priority">ความสำคัญ</label>
-            <select id="priority" name="priority" className="input" defaultValue="NORMAL">
+            <Select id="priority" name="priority" defaultValue="NORMAL">
               {Object.entries(PRIORITY_LABEL).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
-            </select>
+            </Select>
           </div>
         ) : (
           <>
             <div>
               <label className="label" htmlFor="work_date">วันที่ทำงาน</label>
-              <input id="work_date" name="work_date" type="date" defaultValue={today} max={today} className="input" />
+              <DatePicker id="work_date" name="work_date" defaultValue={today} max={today} />
+            </div>
+            <div>
+              <label className="label" htmlFor="work_time">เวลาที่ทำงาน</label>
+              <TimePicker id="work_time" name="work_time" defaultValue={nowTime} />
             </div>
             <div>
               <label className="label" htmlFor="minutes">เวลาที่ใช้ (นาที)</label>

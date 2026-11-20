@@ -1,0 +1,46 @@
+import { Pencil, Plus } from "lucide-react";
+import { requireUser } from "@/lib/auth";
+import { q } from "@/lib/db";
+import { createCategory, toggleCategory, updateCategory } from "@/app/actions";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { Card, CardContent } from "@/components/ui/card";
+import { Input } from "@/components/ui/input";
+import { Field } from "@/components/ui/label";
+
+export default async function CategoriesPage({ searchParams }: { searchParams: Promise<{ error?: string }> }) {
+  await requireUser("ADMIN");
+  const { error } = await searchParams;
+  const cats = await q<{ id: number; name: string; active: boolean }>("SELECT id, name, active FROM categories ORDER BY name");
+  return (
+    <div className="max-w-2xl space-y-4">
+      {error && <p role="alert" className="rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm font-medium text-red-800">{error}</p>}
+      <Card>
+        <form action={createCategory} className="flex items-end gap-3 p-4">
+          <Field label="ชื่อหมวดหมู่ใหม่" htmlFor="cn" className="grow"><Input id="cn" name="name" required maxLength={100} /></Field>
+          <Button><Plus aria-hidden />เพิ่ม</Button>
+        </form>
+      </Card>
+      <Card>
+        <ul className="divide-y divide-border">
+          {cats.map((c) => (
+            <li key={c.id} className="flex flex-wrap items-center gap-2 px-4 py-3">
+              {/* Rename and enable/disable are separate forms: one button must not submit the other's field. */}
+              <form action={updateCategory.bind(null, c.id)} className="flex min-w-0 grow items-center gap-2">
+                <label className="sr-only" htmlFor={`c${c.id}`}>ชื่อหมวดหมู่</label>
+                <Input id={`c${c.id}`} name="name" defaultValue={c.name} required maxLength={100}
+                  className={c.active ? "" : "text-muted-foreground line-through"} />
+                <Button variant="outline" aria-label={`บันทึกชื่อ ${c.name}`}><Pencil aria-hidden />บันทึก</Button>
+              </form>
+              {!c.active && <Badge>ปิดอยู่</Badge>}
+              <form action={toggleCategory.bind(null, c.id)}>
+                <Button variant="ghost">{c.active ? "ปิดใช้งาน" : "เปิดใช้งาน"}</Button>
+              </form>
+            </li>
+          ))}
+        </ul>
+        {cats.length === 0 && <CardContent className="text-center text-muted-foreground">ยังไม่มีหมวดหมู่</CardContent>}
+      </Card>
+    </div>
+  );
+}

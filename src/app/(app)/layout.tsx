@@ -3,6 +3,7 @@ import { requireUser } from "@/lib/auth";
 import { ROLE_LABEL } from "@/lib/labels";
 import NavLinks from "@/components/nav-links";
 import { Brand } from "@/components/brand";
+import { Avatar } from "@/components/avatar";
 import { Button } from "@/components/ui/button";
 import { logout } from "../actions";
 
@@ -13,8 +14,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
     { href: "/tasks/new", label: "+ บันทึกงาน", show: true },
     { href: "/report", label: "รายงานกิจกรรม", show: true },
     { href: "/dashboard", label: "Dashboard", show: u.role !== "STAFF" },
-    { href: "/admin/users", label: "ผู้ใช้", show: u.role === "ADMIN" },
-    { href: "/admin/categories", label: "หมวดหมู่", show: u.role === "ADMIN" },
+    { href: "/settings", label: "ตั้งค่า", show: true },
   ].filter((l) => l.show);
   return (
     <>
@@ -27,11 +27,12 @@ export default async function AppLayout({ children }: { children: React.ReactNod
             <NavLinks links={links} />
           </div>
           <form action={logout} className="ml-auto flex items-center gap-3 py-2">
-            <span className="hidden text-right text-sm leading-tight sm:block">
-              <span className="block font-medium">{u.name}</span>
+            <Avatar id={u.id} name={u.name} v={u.avatarV} />
+            <span className="hidden text-sm leading-tight sm:block">
+              <span className="block font-bold">{u.name}</span>
               <span className="block text-xs text-muted-foreground">{ROLE_LABEL[u.role]}</span>
             </span>
-            <Button variant="outline" size="sm"><LogOut aria-hidden />ออกจากระบบ</Button>
+            <Button variant="outline" size="sm" className="hover:border-red-200 hover:bg-red-50 hover:text-red-700"><LogOut aria-hidden />ออกจากระบบ</Button>
           </form>
         </nav>
       </header>

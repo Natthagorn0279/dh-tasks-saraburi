@@ -11,7 +11,6 @@ export function Input({ className, ...props }: React.ComponentProps<"input">) {
 export function Textarea({ className, ...props }: React.ComponentProps<"textarea">) {
   return <textarea className={cn(field, "py-2 min-h-24", className)} {...props} />;
 }
-/** Native <select>: works with FormData / server actions and gives phones their own picker. */
-export function Select({ className, ...props }: React.ComponentProps<"select">) {
-  return <select className={cn(field, "h-9 max-sm:h-11 pr-8", className)} {...props} />;
-}
+
+// Custom dropdown (Radix) replaces the native <select>; same props, see select.tsx.
+export { Select } from "./select";

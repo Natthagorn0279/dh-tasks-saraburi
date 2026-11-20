@@ -34,15 +34,17 @@ export async function createItem(_: FormState, f: FormData): Promise<FormState> 
   const priority = oneOf(str(f, "priority"), ["LOW", "NORMAL", "HIGH", "URGENT"] as const) ? str(f, "priority") : "NORMAL";
   const minutes = Math.max(0, Math.min(1440, parseInt(str(f, "minutes")) || 0));
   const workDate = /^\d{4}-\d{2}-\d{2}$/.test(str(f, "work_date")) ? str(f, "work_date") : null;
+  const workTime = /^\d{2}:\d{2}$/.test(str(f, "work_time")) ? str(f, "work_time") : null;
   const daily = type === "DAILY";
   const rows = await q<{ id: number }>(
     `INSERT INTO work_items (type,title,description,category_id,requester_unit,requester_name,priority,status,
-        reporter_id,assignee_id,work_date,minutes_spent,resolved_at)
-     VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,COALESCE($11::date, now()::date),$12, CASE WHEN $13::boolean THEN now() END)
+        reporter_id,assignee_id,work_date,minutes_spent,resolved_at,work_time)
+     VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,COALESCE($11::date, now()::date),$12, CASE WHEN $13::boolean THEN now() END,
+        COALESCE($14::time, now()::time(0)))
      RETURNING id`,
     [type, title, str(f, "description"), parseInt(str(f, "category_id")) || null, str(f, "requester_unit"),
      str(f, "requester_name"), daily ? "NORMAL" : priority, daily ? "DONE" : "OPEN", u.id,
-     daily ? u.id : null, workDate, daily ? minutes : 0, daily]);
+     daily ? u.id : null, workDate, daily ? minutes : 0, daily, daily ? workTime : null]);
   await q("INSERT INTO work_item_status_log (work_item_id,from_status,to_status,changed_by) VALUES ($1,NULL,$2,$3)",
     [rows[0].id, daily ? "DONE" : "OPEN", u.id]);
   revalidatePath("/tasks");
@@ -102,7 +104,7 @@ export async function createUser(_: FormState, f: FormData): Promise<FormState> 
     await q("INSERT INTO users (username,name,password_hash,role) VALUES ($1,$2,$3,$4)",
       [str(f, "username"), str(f, "name"), await bcrypt.hash(str(f, "password"), 10), role]);
   } catch { return { error: "ชื่อผู้ใช้นี้ถูกใช้แล้ว" }; }
-  revalidatePath("/admin/users");
+  revalidatePath("/settings/users");
 }
 
 export async function updateUser(id: number, f: FormData) {
@@ -110,24 +112,58 @@ export async function updateUser(id: number, f: FormData) {
   const role = str(f, "role") as Role;
   if (!oneOf(role, ["STAFF", "MANAGER", "ADMIN"] as const)) return;
   const active = f.get("active") === "on";
-  const back = (msg: string) => redirect(`/admin/users?error=${encodeURIComponent(msg)}`);
+  const back = (msg: string) => redirect(`/settings/users?error=${encodeURIComponent(msg)}`);
   if (id === me.id && (!active || role !== "ADMIN")) back("ไม่สามารถปิดบัญชีหรือลดสิทธิ์ของตัวเองได้"); // never lock yourself out
   const pw = str(f, "password");
   if (pw && pw.length < 8) back("รหัสผ่านใหม่ต้องยาวอย่างน้อย 8 ตัวอักษร");
   await q("UPDATE users SET role=$2, active=$3, password_hash = COALESCE($4, password_hash) WHERE id=$1",
     [id, role, active, pw ? await bcrypt.hash(pw, 10) : null]);
-  revalidatePath("/admin/users");
+  revalidatePath("/settings/users");
 }
 
 export async function createCategory(f: FormData) {
   await requireUser("ADMIN");
   const name = str(f, "name");
   if (name) await q("INSERT INTO categories (name) VALUES ($1) ON CONFLICT DO NOTHING", [name]);
-  revalidatePath("/admin/categories");
+  revalidatePath("/settings/categories");
 }
 
 export async function toggleCategory(id: number) {
   await requireUser("ADMIN");
   await q("UPDATE categories SET active = NOT active WHERE id=$1", [id]);
-  revalidatePath("/admin/categories");
+  revalidatePath("/settings/categories");
+}
+
+export async function updateCategory(id: number, f: FormData) {
+  await requireUser("ADMIN");
+  const name = str(f, "name");
+  const back = (msg: string) => redirect(`/settings/categories?error=${encodeURIComponent(msg)}`);
+  if (!name) back("กรุณาระบุชื่อหมวดหมู่");
+  if (name.length > 100) back("ชื่อหมวดหมู่ยาวเกินไป");
+  try { await q("UPDATE categories SET name=$2 WHERE id=$1", [id, name]); }
+  catch { back("มีหมวดหมู่ชื่อนี้อยู่แล้ว"); }
+  revalidatePath("/settings/categories");
+}
+
+const AVATAR_MAX = 300 * 1024; // the browser shrinks to ~256px first; this only stops oversized or hand-crafted uploads
+
+export async function uploadAvatar(_: FormState, f: FormData): Promise<FormState> {
+  const u = await requireUser();
+  const file = f.get("file");
+  if (!(file instanceof File) || file.size === 0) return { error: "ไม่พบไฟล์รูปภาพ" };
+  if (file.size > AVATAR_MAX) return { error: "ไฟล์ใหญ่เกินไป (ไม่เกิน 300 KB)" };
+  const buf = Buffer.from(await file.arrayBuffer());
+  // Check magic bytes, not the client's claimed type: JPEG, PNG or WebP only.
+  const type = buf.subarray(0, 3).equals(Buffer.from([0xff, 0xd8, 0xff])) ? "image/jpeg"
+    : buf.subarray(0, 4).equals(Buffer.from([0x89, 0x50, 0x4e, 0x47])) ? "image/png"
+    : buf.subarray(0, 4).toString() === "RIFF" && buf.subarray(8, 12).toString() === "WEBP" ? "image/webp" : null;
+  if (!type) return { error: "รองรับเฉพาะไฟล์ JPG, PNG หรือ WebP" };
+  await q("UPDATE users SET avatar=$2, avatar_type=$3, avatar_at=now() WHERE id=$1", [u.id, buf, type]);
+  revalidatePath("/", "layout");
+}
+
+export async function removeAvatar() {
+  const u = await requireUser();
+  await q("UPDATE users SET avatar=NULL, avatar_type=NULL, avatar_at=NULL WHERE id=$1", [u.id]);
+  revalidatePath("/", "layout");
 }

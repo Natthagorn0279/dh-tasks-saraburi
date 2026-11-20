@@ -1,6 +1,6 @@
 import { requireUser } from "@/lib/auth";
 import { q } from "@/lib/db";
-import { todayBkk } from "@/lib/labels";
+import { todayBkk, nowTimeBkk } from "@/lib/labels";
 import NewForm from "./new-form";
 
 export default async function NewPage() {
@@ -9,7 +9,7 @@ export default async function NewPage() {
   return (
     <div className="max-w-2xl space-y-4">
       <h1 className="text-xl font-bold">บันทึกงาน</h1>
-      <NewForm categories={cats} today={todayBkk()} />
+      <NewForm categories={cats} today={todayBkk()} nowTime={nowTimeBkk()} />
     </div>
   );
 }

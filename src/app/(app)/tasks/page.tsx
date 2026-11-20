@@ -3,7 +3,7 @@ import { Inbox, Plus, Search } from "lucide-react";
 import { requireUser } from "@/lib/auth";
 import { listItems, listQueue } from "@/lib/items";
 import { claimTicket } from "@/app/actions";
-import { STATUS_LABEL, fmtDate } from "@/lib/labels";
+import { STATUS_LABEL, fmtDate, fmtTime } from "@/lib/labels";
 import { StatusBadge } from "@/components/badge";
 import { Badge } from "@/components/ui/badge";
 import { Button, buttonVariants } from "@/components/ui/button";
@@ -38,7 +38,7 @@ export default async function TasksPage({ searchParams }: { searchParams: SP }) 
               {queue.map((r) => (
                 <tr key={r.id}>
                   <td className="td grow-title"><Link className="font-medium text-primary underline" href={`/tasks/${r.id}`}>{r.title}</Link></td>
-                  <td className="td whitespace-nowrap" data-label="วันที่">{fmtDate(r.work_date)}</td>
+                  <td className="td whitespace-nowrap" data-label="วันที่">{fmtDate(r.work_date)} <span className="num text-muted-foreground">{fmtTime(r.work_time)} น.</span></td>
                   <td className="td" data-label="หน่วยงาน">{r.requester_unit || "-"}</td>
                   <td className="td"><StatusBadge status={r.status} priority={r.priority} /></td>
                   <td className="td act sm:text-right">
@@ -83,7 +83,7 @@ export default async function TasksPage({ searchParams }: { searchParams: SP }) 
             {rows.map((r) => (
               <tr key={r.id}>
                 <td className="td id-col num text-muted-foreground">{r.id}</td>
-                <td className="td whitespace-nowrap" data-label="วันที่">{fmtDate(r.work_date)}</td>
+                <td className="td whitespace-nowrap" data-label="วันที่">{fmtDate(r.work_date)} <span className="num text-muted-foreground">{fmtTime(r.work_time)} น.</span></td>
                 <td className="td whitespace-nowrap" data-label="ประเภท">{r.type === "TICKET" ? "Ticket" : "งานประจำวัน"}</td>
                 <td className="td grow-title break-words"><Link className="font-medium text-primary underline" href={`/tasks/${r.id}`}>{r.title}</Link></td>
                 <td className="td" data-label="หน่วยงาน">{r.requester_unit || "-"}</td>

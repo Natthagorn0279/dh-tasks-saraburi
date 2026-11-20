@@ -1,0 +1,24 @@
+import { requireUser } from "@/lib/auth";
+import { ROLE_LABEL } from "@/lib/labels";
+import { Avatar } from "@/components/avatar";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import AvatarForm from "./avatar-form";
+
+export default async function ProfilePage() {
+  const u = await requireUser();
+  return (
+    <Card className="max-w-xl">
+      <CardHeader><CardTitle>โปรไฟล์</CardTitle></CardHeader>
+      <CardContent className="flex flex-wrap items-center gap-5">
+        <Avatar id={u.id} name={u.name} v={u.avatarV} className="size-24 text-3xl" />
+        <div className="min-w-0 space-y-3">
+          <div>
+            <p className="text-lg font-bold leading-tight">{u.name}</p>
+            <p className="text-sm text-muted-foreground">{u.username} · {ROLE_LABEL[u.role]}</p>
+          </div>
+          <AvatarForm hasAvatar={u.avatarV !== null} />
+        </div>
+      </CardContent>
+    </Card>
+  );
+}

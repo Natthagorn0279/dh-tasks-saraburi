@@ -1,0 +1,19 @@
+import { requireUser } from "@/lib/auth";
+import NavLinks from "@/components/nav-links";
+
+export default async function SettingsLayout({ children }: { children: React.ReactNode }) {
+  const u = await requireUser();
+  const tabs = [
+    { href: "/settings/profile", label: "โปรไฟล์" },
+    ...(u.role === "ADMIN" ? [{ href: "/settings/users", label: "ผู้ใช้" }, { href: "/settings/categories", label: "หมวดหมู่" }] : []),
+  ];
+  return (
+    <div className="space-y-6">
+      <h1 className="text-2xl font-bold tracking-tight">ตั้งค่า</h1>
+      <nav aria-label="หมวดการตั้งค่า" className="flex gap-1 overflow-x-auto border-b border-border pb-3 [scrollbar-width:none]">
+        <NavLinks links={tabs} />
+      </nav>
+      {children}
+    </div>
+  );
+}

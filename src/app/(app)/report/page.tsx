@@ -2,8 +2,10 @@ import Link from "next/link";
 import { requireUser } from "@/lib/auth";
 import { listItems } from "@/lib/items";
 import { q } from "@/lib/db";
-import { fmtDate, todayBkk } from "@/lib/labels";
+import { fmtDate, fmtTime, todayBkk } from "@/lib/labels";
 import { StatusBadge } from "@/components/badge";
+import { Select } from "@/components/ui/select";
+import { DatePicker } from "@/components/ui/date-picker";
 
 type SP = Promise<Record<string, string | undefined>>;
 const isDate = (s?: string) => !!s && /^\d{4}-\d{2}-\d{2}$/.test(s);
@@ -36,21 +38,21 @@ export default async function ReportPage({ searchParams }: { searchParams: SP })
     <div className="space-y-4">
       <h1 className="text-xl font-bold">รายงานกิจกรรม</h1>
       <form className="card flex flex-wrap gap-3 items-end no-print">
-        <div><label className="label" htmlFor="from">ตั้งแต่</label><input id="from" name="from" type="date" defaultValue={from} className="input" /></div>
-        <div><label className="label" htmlFor="to">ถึง</label><input id="to" name="to" type="date" defaultValue={to} className="input" /></div>
+        <div><label className="label" htmlFor="from">ตั้งแต่</label><DatePicker id="from" name="from" defaultValue={from} /></div>
+        <div><label className="label" htmlFor="to">ถึง</label><DatePicker id="to" name="to" defaultValue={to} /></div>
         <div>
           <label className="label" htmlFor="type">ประเภท</label>
-          <select id="type" name="type" defaultValue={type} className="input">
+          <Select id="type" name="type" defaultValue={type} className="w-40">
             <option value="">ทั้งหมด</option><option value="TICKET">Ticket</option><option value="DAILY">งานประจำวัน</option>
-          </select>
+          </Select>
         </div>
         {u.role !== "STAFF" && (
           <div>
             <label className="label" htmlFor="user">เจ้าหน้าที่</label>
-            <select id="user" name="user" defaultValue={userId ?? ""} className="input">
+            <Select id="user" name="user" defaultValue={userId ?? ""} className="w-48">
               <option value="">ทั้งหมด</option>
               {staff.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}
-            </select>
+            </Select>
           </div>
         )}
         <button className="btn">แสดงรายงาน</button>
@@ -69,25 +71,26 @@ export default async function ReportPage({ searchParams }: { searchParams: SP })
         <div className="card p-0 overflow-hidden">
           <table className="stack w-full table-fixed">
             <colgroup>
-              <col className="w-28" /><col /><col className="w-40" /><col className="w-24" /><col className="w-44" />
+              <col className="w-28" /><col className="w-16" /><col /><col className="w-40" /><col className="w-24" /><col className="w-44" />
             </colgroup>
             <thead>
-              <tr><th className="th">ประเภท</th><th className="th">หัวข้อ</th><th className="th">ผู้รับผิดชอบ</th><th className="th">เวลา</th><th className="th">สถานะ</th></tr>
+              <tr><th className="th">ประเภท</th><th className="th">เวลา</th><th className="th">หัวข้อ</th><th className="th">ผู้รับผิดชอบ</th><th className="th">ใช้เวลา</th><th className="th">สถานะ</th></tr>
             </thead>
             {[...byDay.entries()].map(([day, items]) => (
               <tbody key={day}>
                 <tr className="day bg-bg">
-                  <td colSpan={5} className="td font-semibold">
+                  <td colSpan={6} className="td font-bold">
                     {fmtDate(day)} <span className="font-normal text-ink2">· {items.length} รายการ</span>
                   </td>
                 </tr>
                 {items.map((r) => (
                   <tr key={r.id}>
                     <td className="td" data-label="ประเภท">{r.type === "TICKET" ? "Ticket" : "งานประจำวัน"}</td>
+                    <td className="td num whitespace-nowrap" data-label="เวลา">{fmtTime(r.work_time)} น.</td>
                     <td className="td grow-title break-words"><Link className="text-brand underline" href={`/tasks/${r.id}`}>{r.title}</Link>
                       {r.category && <span className="text-ink2 font-normal"> · {r.category}</span>}</td>
                     <td className="td" data-label="ผู้รับผิดชอบ">{r.assignee ?? r.reporter}</td>
-                    <td className="td num whitespace-nowrap" data-label="เวลา">{r.minutes_spent ? `${r.minutes_spent} นาที` : "-"}</td>
+                    <td className="td num whitespace-nowrap" data-label="ใช้เวลา">{r.minutes_spent ? `${r.minutes_spent} นาที` : "-"}</td>
                     <td className="td"><StatusBadge status={r.status} priority={r.priority} /></td>
                   </tr>
                 ))}

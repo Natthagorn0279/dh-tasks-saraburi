@@ -46,3 +46,13 @@ CREATE TABLE IF NOT EXISTS work_item_status_log (
   changed_by   int NOT NULL REFERENCES users(id),
   changed_at   timestamptz NOT NULL DEFAULT now()
 );
+
+-- Profile pictures live in the DB (resized to ~256px in the browser, capped server-side), so there is no uploads folder to back up.
+ALTER TABLE users ADD COLUMN IF NOT EXISTS avatar bytea;
+ALTER TABLE users ADD COLUMN IF NOT EXISTS avatar_type text;
+ALTER TABLE users ADD COLUMN IF NOT EXISTS avatar_at timestamptz;
+
+-- Time of day the work happened (Bangkok). Existing rows are backfilled from created_at; new rows default to now.
+ALTER TABLE work_items ADD COLUMN IF NOT EXISTS work_time time;
+UPDATE work_items SET work_time = (created_at AT TIME ZONE 'Asia/Bangkok')::time(0) WHERE work_time IS NULL;
+ALTER TABLE work_items ALTER COLUMN work_time SET DEFAULT (now()::time(0));

@@ -5,13 +5,13 @@ import type { User } from "./auth";
 export type Row = {
   id: number; type: "TICKET" | "DAILY"; title: string; description: string; status: string; priority: string;
   category: string | null; requester_unit: string; requester_name: string; work_date: string;
-  minutes_spent: number; created_at: string; resolved_at: string | null;
+  minutes_spent: number; work_time: string; created_at: string; resolved_at: string | null;
   reporter: string; assignee: string | null; reporter_id: number; assignee_id: number | null;
 };
 
 const SELECT = `
   SELECT w.id, w.type, w.title, w.description, w.status, w.priority, c.name AS category, w.requester_unit,
-         w.requester_name, w.work_date, w.minutes_spent, w.created_at, w.resolved_at,
+         w.requester_name, w.work_date, w.work_time::text AS work_time, w.minutes_spent, w.created_at, w.resolved_at,
          r.name AS reporter, a.name AS assignee, w.reporter_id, w.assignee_id
     FROM work_items w
     JOIN users r ON r.id = w.reporter_id
@@ -45,7 +45,7 @@ export async function listItems(u: User, f: Filters, limit = 200): Promise<Row[]
   if (f.to) add("w.work_date <= ?::date", f.to);
   if (f.userId && u.role !== "STAFF") add("(w.reporter_id = ? OR w.assignee_id = ?)", f.userId);
   params.push(limit);
-  return q<Row>(`${SELECT} WHERE ${where.join(" AND ")} ORDER BY w.work_date DESC, w.id DESC LIMIT $${params.length}`, params);
+  return q<Row>(`${SELECT} WHERE ${where.join(" AND ")} ORDER BY w.work_date DESC, w.work_time DESC, w.id DESC LIMIT $${params.length}`, params);
 }
 
 export async function getItem(u: User, id: number): Promise<Row | undefined> {

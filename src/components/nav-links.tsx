@@ -13,7 +13,7 @@ export default function NavLinks({ links }: { links: { href: string; label: stri
         <Link key={l.href} href={l.href} aria-current={active(l.href) ? "page" : undefined}
           className={cn(
             "inline-flex items-center h-10 md:h-9 px-3 rounded-lg text-sm whitespace-nowrap transition-colors",
-            active(l.href) ? "bg-secondary text-secondary-foreground font-semibold" : "text-muted-foreground hover:bg-muted hover:text-foreground",
+            active(l.href) ? "bg-secondary text-secondary-foreground" : "text-muted-foreground hover:bg-muted hover:text-foreground",
           )}>
           {l.label}
         </Link>

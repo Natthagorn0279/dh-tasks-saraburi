@@ -102,3 +102,18 @@ tbody tr:hover .td { background: color-mix(in srgb, var(--muted) 55%, transparen
 
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { transition-duration: 0.01ms !important; animation-duration: 0.01ms !important; } }
 @media print { nav, header, .no-print { display: none !important; } body { background: #fff; } }
+
+/* Calendar popup (react-day-picker) themed to the app tokens */
+.rdp-root { --rdp-accent-color: var(--primary); --rdp-accent-background-color: var(--secondary); --rdp-today-color: var(--primary);
+  --rdp-day-height: 2.5rem; --rdp-day-width: 2.5rem; --rdp-selected-border: 2px solid var(--primary); font-size: 0.9rem; }
+.rdp-root .rdp-day_button { border-radius: 0.5rem; }
+.rdp-root .rdp-selected .rdp-day_button { background: var(--primary); color: var(--primary-foreground); font-weight: 700; border: 0; }
+.rdp-root .rdp-caption_label { font-weight: 700; }
+
+/* Select / popover open animation (respects reduced motion via the global rule above) */
+@keyframes pop-in { from { opacity: 0; transform: scale(0.96); } to { opacity: 1; transform: scale(1); } }
+[data-radix-popper-content-wrapper] > [data-state="open"] { animation: pop-in 0.12s ease-out; }
+input[type="time"].input { appearance: none; }
+.rdp-root .rdp-chevron { fill: var(--foreground); }
+.rdp-root .rdp-button_previous, .rdp-root .rdp-button_next { border-radius: 0.5rem; }
+.rdp-root .rdp-button_previous:hover, .rdp-root .rdp-button_next:hover { background: var(--muted); }

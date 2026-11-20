@@ -13,3 +13,6 @@ export const fmtDate = (d: string | Date) =>
 export const fmtDateTime = (d: string | Date) =>
   new Date(d).toLocaleString("th-TH", { dateStyle: "short", timeStyle: "short", timeZone: "Asia/Bangkok" });
 export const todayBkk = () => new Date().toLocaleDateString("sv-SE", { timeZone: "Asia/Bangkok" });
+/** "14:05:09" -> "14:05" (work_time comes back from Postgres as HH:MM:SS) */
+export const fmtTime = (t: string) => t.slice(0, 5);
+export const nowTimeBkk = () => new Date().toLocaleTimeString("sv-SE", { timeZone: "Asia/Bangkok", hour: "2-digit", minute: "2-digit" });
