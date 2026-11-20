@@ -2,6 +2,7 @@
 import { useActionState, useState } from "react";
 import { createItem } from "@/app/actions";
 import { PRIORITY_LABEL } from "@/lib/labels";
+import { RadioCard } from "@/components/ui/choice";
 import { Select } from "@/components/ui/select";
 import { TimePicker } from "@/components/ui/time-picker";
 import { DatePicker } from "@/components/ui/date-picker";
@@ -12,13 +13,12 @@ export default function NewForm({ categories, today, nowTime }: { categories: { 
   const ticket = type === "TICKET";
   return (
     <form action={action} className="card space-y-4">
-      <fieldset className="flex gap-4">
+      <fieldset>
         <legend className="label">ประเภท</legend>
-        {[["TICKET", "Ticket (ปัญหาที่มีผู้แจ้ง)"], ["DAILY", "งานประจำวัน (บันทึกงานที่ทำแล้ว)"]].map(([v, l]) => (
-          <label key={v} className="flex items-center gap-2">
-            <input type="radio" name="type" value={v} checked={type === v} onChange={() => setType(v)} /> {l}
-          </label>
-        ))}
+        <div className="grid gap-2 sm:grid-cols-2">
+          <RadioCard name="type" value="TICKET" checked={type === "TICKET"} onChange={() => setType("TICKET")} label="Ticket" hint="ปัญหาที่มีผู้แจ้ง" />
+          <RadioCard name="type" value="DAILY" checked={type === "DAILY"} onChange={() => setType("DAILY")} label="งานประจำวัน" hint="บันทึกงานที่ทำแล้ว" />
+        </div>
       </fieldset>
       <div>
         <label className="label" htmlFor="title">หัวข้อ *</label>

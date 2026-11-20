@@ -117,3 +117,16 @@ input[type="time"].input { appearance: none; }
 .rdp-root .rdp-chevron { fill: var(--foreground); }
 .rdp-root .rdp-button_previous, .rdp-root .rdp-button_next { border-radius: 0.5rem; }
 .rdp-root .rdp-button_previous:hover, .rdp-root .rdp-button_next:hover { background: var(--muted); }
+
+/* Native controls re-skinned: checkbox, radio, number spinners, scrollbars */
+.ui-check, .ui-radio { appearance: none; flex-shrink: 0; width: 1.25rem; height: 1.25rem; border: 1.5px solid var(--input); background: var(--card) center / 80% no-repeat; cursor: pointer; transition: background-color 0.15s, border-color 0.15s; }
+.ui-check { border-radius: 0.375rem; }
+.ui-radio { border-radius: 999px; }
+.ui-check:hover, .ui-radio:hover { border-color: var(--primary); }
+.ui-check:checked { background-color: var(--primary); border-color: var(--primary); background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='3.5' stroke-linecap='round' stroke-linejoin='round'><path d='M5 12.5l4.5 4.5L19 7.5'/></svg>"); }
+.ui-radio:checked { border-color: var(--primary); background-image: radial-gradient(circle, var(--primary) 0 38%, transparent 42%); }
+.ui-check:focus-visible, .ui-radio:focus-visible { outline: 2px solid var(--ring); outline-offset: 2px; }
+.ui-check:disabled, .ui-radio:disabled { opacity: 0.5; cursor: not-allowed; }
+input[type="number"] { appearance: textfield; -moz-appearance: textfield; }
+input[type="number"]::-webkit-inner-spin-button, input[type="number"]::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; }
+* { scrollbar-width: thin; scrollbar-color: var(--input) transparent; }

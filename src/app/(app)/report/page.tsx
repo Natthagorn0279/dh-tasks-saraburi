@@ -1,9 +1,9 @@
-import Link from "next/link";
 import { requireUser } from "@/lib/auth";
 import { listItems } from "@/lib/items";
 import { q } from "@/lib/db";
-import { fmtDate, fmtTime, todayBkk } from "@/lib/labels";
-import { StatusBadge } from "@/components/badge";
+import { fmtDate, todayBkk } from "@/lib/labels";
+import { CalendarDays } from "lucide-react";
+import { TaskCard } from "@/components/task-card";
 import { Select } from "@/components/ui/select";
 import { DatePicker } from "@/components/ui/date-picker";
 
@@ -67,36 +67,19 @@ export default async function ReportPage({ searchParams }: { searchParams: SP })
       {rows.length === 0 ? (
         <p className="card text-ink2">ไม่มีรายการในช่วงที่เลือก</p>
       ) : (
-        // One table for all days so every column lines up; a day row separates the groups.
-        <div className="card p-0 overflow-hidden">
-          <table className="stack w-full table-fixed">
-            <colgroup>
-              <col className="w-28" /><col className="w-16" /><col /><col className="w-40" /><col className="w-24" /><col className="w-44" />
-            </colgroup>
-            <thead>
-              <tr><th className="th">ประเภท</th><th className="th">เวลา</th><th className="th">หัวข้อ</th><th className="th">ผู้รับผิดชอบ</th><th className="th">ใช้เวลา</th><th className="th">สถานะ</th></tr>
-            </thead>
-            {[...byDay.entries()].map(([day, items]) => (
-              <tbody key={day}>
-                <tr className="day bg-bg">
-                  <td colSpan={6} className="td font-bold">
-                    {fmtDate(day)} <span className="font-normal text-ink2">· {items.length} รายการ</span>
-                  </td>
-                </tr>
-                {items.map((r) => (
-                  <tr key={r.id}>
-                    <td className="td" data-label="ประเภท">{r.type === "TICKET" ? "Ticket" : "งานประจำวัน"}</td>
-                    <td className="td num whitespace-nowrap" data-label="เวลา">{fmtTime(r.work_time)} น.</td>
-                    <td className="td grow-title break-words"><Link className="text-brand underline" href={`/tasks/${r.id}`}>{r.title}</Link>
-                      {r.category && <span className="text-ink2 font-normal"> · {r.category}</span>}</td>
-                    <td className="td" data-label="ผู้รับผิดชอบ">{r.assignee ?? r.reporter}</td>
-                    <td className="td num whitespace-nowrap" data-label="ใช้เวลา">{r.minutes_spent ? `${r.minutes_spent} นาที` : "-"}</td>
-                    <td className="td"><StatusBadge status={r.status} priority={r.priority} /></td>
-                  </tr>
-                ))}
-              </tbody>
-            ))}
-          </table>
+        // One block per day: a heading, then that day's cards.
+        <div className="space-y-6">
+          {[...byDay.entries()].map(([day, items]) => (
+            <section key={day} aria-label={fmtDate(day)}>
+              <h2 className="mb-3 flex items-center gap-2 font-bold">
+                <CalendarDays className="size-4 text-muted-foreground" aria-hidden />{fmtDate(day)}
+                <span className="text-sm font-normal text-muted-foreground">· {items.length} รายการ</span>
+              </h2>
+              <div className="grid gap-3 md:grid-cols-2 lg:grid-cols-3">
+                {items.map((r) => <TaskCard key={r.id} r={r} showDate={false} />)}
+              </div>
+            </section>
+          ))}
         </div>
       )}
     </div>
