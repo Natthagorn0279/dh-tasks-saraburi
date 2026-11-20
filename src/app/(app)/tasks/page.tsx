@@ -3,8 +3,8 @@ import { Inbox, Plus, Search } from "lucide-react";
 import { requireUser } from "@/lib/auth";
 import { listItems, listQueue } from "@/lib/items";
 import { claimTicket } from "@/app/actions";
-import { STATUS_LABEL } from "@/lib/labels";
-import { TaskCard } from "@/components/task-card";
+import { STATUS_LABEL, fmtDate, fmtTime } from "@/lib/labels";
+import { StatusBadge } from "@/components/badge";
 import { Badge } from "@/components/ui/badge";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Card, CardHeader, CardTitle } from "@/components/ui/card";
@@ -28,16 +28,29 @@ export default async function TasksPage({ searchParams }: { searchParams: SP }) 
       </div>
 
       {queue.length > 0 && (
-        <Card className="overflow-hidden border-amber-300 bg-amber-50/40" aria-labelledby="queue-h">
+        <Card className="overflow-hidden border-amber-300" aria-labelledby="queue-h">
           <CardHeader className="flex-row items-center gap-2 bg-amber-50">
             <CardTitle id="queue-h">คิว Ticket ที่ยังไม่มีผู้รับ</CardTitle>
             <Badge tone="yellow">{queue.length} รายการ</Badge>
           </CardHeader>
-          <div className="grid gap-3 p-4 md:grid-cols-2 lg:grid-cols-3">
-            {queue.map((r) => (
-              <TaskCard key={r.id} r={r} action={<form action={claimTicket.bind(null, r.id)}><Button size="sm" className="w-full">รับงาน</Button></form>} />
-            ))}
-          </div>
+          <table className="stack w-full">
+            <tbody>
+              {queue.map((r) => (
+                <tr key={r.id}>
+                  <td className="td grow-title"><Link className="font-medium text-primary underline" href={`/tasks/${r.id}`}>{r.title}</Link></td>
+                  <td className="td whitespace-nowrap" data-label="วันที่">
+                    <span className="block font-medium">{fmtDate(r.work_date)}</span>
+                    <span className="num block text-xs text-muted-foreground">{fmtTime(r.work_time)} น.</span>
+                  </td>
+                  <td className="td" data-label="หน่วยงาน">{r.requester_unit || "-"}</td>
+                  <td className="td"><StatusBadge status={r.status} priority={r.priority} /></td>
+                  <td className="td act sm:text-right">
+                    <form action={claimTicket.bind(null, r.id)}><Button size="sm">รับงาน</Button></form>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
         </Card>
       )}
 
@@ -63,16 +76,36 @@ export default async function TasksPage({ searchParams }: { searchParams: SP }) 
         </form>
       </Card>
 
-      {rows.length > 0 ? (
-        <div className="grid gap-3 md:grid-cols-2 lg:grid-cols-3">
-          {rows.map((r) => <TaskCard key={r.id} r={r} />)}
-        </div>
-      ) : (
-        <Card className="flex flex-col items-center gap-2 px-4 py-12 text-center text-muted-foreground">
-          <Inbox className="size-8" aria-hidden />
-          <p>ไม่พบรายการ</p>
-        </Card>
-      )}
+      <Card className="overflow-hidden">
+        <table className="stack w-full">
+          <thead>
+            <tr><th className="th">#</th><th className="th">วันที่ / เวลา</th><th className="th">ประเภท</th><th className="th">หัวข้อ</th>
+              <th className="th">หน่วยงาน</th><th className="th">สถานะ</th><th className="th">ผู้รับผิดชอบ</th></tr>
+          </thead>
+          <tbody>
+            {rows.map((r) => (
+              <tr key={r.id}>
+                <td className="td id-col num text-muted-foreground">{r.id}</td>
+                <td className="td whitespace-nowrap" data-label="วันที่">
+                    <span className="block font-medium">{fmtDate(r.work_date)}</span>
+                    <span className="num block text-xs text-muted-foreground">{fmtTime(r.work_time)} น.</span>
+                  </td>
+                <td className="td whitespace-nowrap" data-label="ประเภท">{r.type === "TICKET" ? "Ticket" : "งานประจำวัน"}</td>
+                <td className="td grow-title break-words"><Link className="font-medium text-primary underline" href={`/tasks/${r.id}`}>{r.title}</Link></td>
+                <td className="td" data-label="หน่วยงาน">{r.requester_unit || "-"}</td>
+                <td className="td"><StatusBadge status={r.status} priority={r.priority} /></td>
+                <td className="td" data-label="ผู้รับผิดชอบ">{r.assignee ?? "-"}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+        {rows.length === 0 && (
+          <div className="flex flex-col items-center gap-2 px-4 py-12 text-center text-muted-foreground">
+            <Inbox className="size-8" aria-hidden />
+            <p>ไม่พบรายการ</p>
+          </div>
+        )}
+      </Card>
       <p className="text-xs text-muted-foreground">แสดงสูงสุด 200 รายการล่าสุด</p>
     </div>
   );

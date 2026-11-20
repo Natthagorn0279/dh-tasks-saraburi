@@ -1,9 +1,14 @@
+import Link from "next/link";
 import { notFound } from "next/navigation";
+import { ArrowLeft } from "lucide-react";
 import { requireUser } from "@/lib/auth";
 import { getItem } from "@/lib/items";
 import { q } from "@/lib/db";
 import { STATUS_LABEL, PRIORITY_LABEL, TICKET_STATUSES, fmtDate, fmtDateTime, fmtTime } from "@/lib/labels";
 import { StatusBadge } from "@/components/badge";
+import { Button } from "@/components/ui/button";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Field } from "@/components/ui/label";
 import { Select } from "@/components/ui/select";
 import { updateTicket } from "@/app/actions";
 
@@ -20,69 +25,106 @@ export default async function DetailPage({ params }: { params: Promise<{ id: str
     u.role === "STAFF" ? [] : q<{ id: number; name: string }>("SELECT id, name FROM users WHERE active ORDER BY name"),
   ]);
   const ticket = item.type === "TICKET";
+  const canUpdate = ticket && (u.role !== "STAFF" || item.reporter_id === u.id || item.assignee_id === u.id);
+
+  const facts: [string, React.ReactNode][] = [
+    ["วันที่", fmtDate(item.work_date)],
+    ["เวลา", `${fmtTime(item.work_time)} น.`],
+    ["บันทึกเมื่อ", fmtDateTime(item.created_at)],
+    ["ความสำคัญ", ticket ? PRIORITY_LABEL[item.priority] : "-"],
+    ["หมวดหมู่", item.category ?? "-"],
+    ["เวลาที่ใช้", `${item.minutes_spent} นาที`],
+  ];
+  const people: [string, React.ReactNode][] = [
+    ["หน่วยงานที่แจ้ง", item.requester_unit || "-"],
+    ["ผู้แจ้ง", item.requester_name || "-"],
+    ["ผู้บันทึก", item.reporter],
+    ["ผู้รับผิดชอบ", item.assignee ?? (ticket ? <span className="italic text-muted-foreground">ยังไม่มีผู้รับงาน</span> : "-")],
+  ];
+  const list = (rows: [string, React.ReactNode][]) => (
+    <dl className="grid gap-x-6 gap-y-3 sm:grid-cols-2">
+      {rows.map(([k, v]) => (
+        <div key={k} className="min-w-0">
+          <dt className="text-xs text-muted-foreground">{k}</dt>
+          <dd className="break-words text-sm font-medium">{v}</dd>
+        </div>
+      ))}
+    </dl>
+  );
 
   return (
-    <div className="max-w-3xl space-y-4">
-      <div className="flex flex-wrap items-center gap-3">
-        <h1 className="text-xl font-bold break-words min-w-0">#{item.id} {item.title}</h1>
-        <StatusBadge status={item.status} priority={item.priority} />
-      </div>
+    <div className="space-y-4">
+      <Link href="/tasks" className="inline-flex items-center gap-1.5 text-sm text-muted-foreground hover:text-foreground">
+        <ArrowLeft className="size-4" aria-hidden />กลับไปรายการงาน
+      </Link>
 
-      <dl className="card grid sm:grid-cols-2 gap-x-6 gap-y-2 text-sm">
-        {[
-          ["ประเภท", ticket ? "Ticket" : "งานประจำวัน"],
-          ["วันที่", fmtDate(item.work_date)],
-          ["เวลา", `${fmtTime(item.work_time)} น.`],
-          ["บันทึกเมื่อ", fmtDateTime(item.created_at)],
-          ["ความสำคัญ", ticket ? PRIORITY_LABEL[item.priority] : "-"],
-          ["หมวดหมู่", item.category ?? "-"],
-          ["หน่วยงานที่แจ้ง", item.requester_unit || "-"],
-          ["ผู้แจ้ง", item.requester_name || "-"],
-          ["ผู้บันทึก", item.reporter],
-          ["ผู้รับผิดชอบ", item.assignee ?? "-"],
-          ["เวลาที่ใช้", `${item.minutes_spent} นาที`],
-        ].map(([k, v]) => (
-          <div key={k} className="flex gap-2"><dt className="text-ink2 w-32 shrink-0">{k}</dt><dd className="min-w-0 break-words">{v}</dd></div>
-        ))}
-        <div className="sm:col-span-2 whitespace-pre-wrap break-words border-t border-line pt-2">{item.description || "ไม่มีรายละเอียด"}</div>
-      </dl>
-
-      {ticket && (u.role !== "STAFF" || item.reporter_id === u.id || item.assignee_id === u.id) && (
-        <form action={updateTicket.bind(null, id)} className="card space-y-3">
-          <h2 className="font-semibold">อัปเดตงาน</h2>
-          <div className="grid sm:grid-cols-3 gap-3">
-            <div>
-              <label className="label" htmlFor="status">สถานะ</label>
-              <Select id="status" name="status" defaultValue={item.status}>
-                {TICKET_STATUSES.map((s) => <option key={s} value={s}>{STATUS_LABEL[s]}</option>)}
-              </Select>
-            </div>
-            {u.role !== "STAFF" && (
-              <div>
-                <label className="label" htmlFor="assignee_id">ผู้รับผิดชอบ</label>
-                <Select id="assignee_id" name="assignee_id" defaultValue={item.assignee_id ?? ""}>
-                  <option value="">-</option>
-                  {staff.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}
-                </Select>
-              </div>
-            )}
-            <div>
-              <label className="label" htmlFor="minutes">เวลาที่ใช้รวม (นาที)</label>
-              <input id="minutes" name="minutes" type="number" min={0} defaultValue={item.minutes_spent} className="input" />
-            </div>
+      <Card>
+        <CardContent className="flex flex-wrap items-start justify-between gap-3">
+          <div className="min-w-0 space-y-1">
+            <p className="text-sm text-muted-foreground"><span className="num">#{item.id}</span> · {ticket ? "Ticket" : "งานประจำวัน"}</p>
+            <h1 className="break-words text-2xl font-bold leading-snug tracking-tight">{item.title}</h1>
           </div>
-          <button className="btn">บันทึกการอัปเดต</button>
-        </form>
-      )}
+          <StatusBadge status={item.status} priority={item.priority} />
+        </CardContent>
+      </Card>
 
-      <section className="card">
-        <h2 className="font-semibold mb-2">ประวัติสถานะ</h2>
-        <ul className="text-sm space-y-1">
-          {log.map((l, i) => (
-            <li key={i}>{fmtDateTime(l.changed_at)} · {l.who} · {l.from_status ? `${STATUS_LABEL[l.from_status]} → ` : "สร้างเป็น "}{STATUS_LABEL[l.to_status]}</li>
-          ))}
-        </ul>
-      </section>
+      <div className="grid items-start gap-4 lg:grid-cols-3">
+        <div className="space-y-4 lg:col-span-2">
+          <Card>
+            <CardHeader><CardTitle>รายละเอียดงาน</CardTitle></CardHeader>
+            <CardContent className="space-y-5">
+              <p className="whitespace-pre-wrap break-words text-sm leading-relaxed">{item.description || <span className="text-muted-foreground">ไม่มีรายละเอียด</span>}</p>
+              <div className="border-t border-border pt-5">{list(facts)}</div>
+            </CardContent>
+          </Card>
+          <Card>
+            <CardHeader><CardTitle>ผู้เกี่ยวข้อง</CardTitle></CardHeader>
+            <CardContent>{list(people)}</CardContent>
+          </Card>
+        </div>
+
+        <div className="space-y-4">
+          {canUpdate && (
+            <Card>
+              <CardHeader><CardTitle>อัปเดตงาน</CardTitle></CardHeader>
+              <form action={updateTicket.bind(null, id)} className="space-y-4 p-5">
+                <Field label="สถานะ" htmlFor="status">
+                  <Select id="status" name="status" defaultValue={item.status}>
+                    {TICKET_STATUSES.map((s) => <option key={s} value={s}>{STATUS_LABEL[s]}</option>)}
+                  </Select>
+                </Field>
+                {u.role !== "STAFF" && (
+                  <Field label="ผู้รับผิดชอบ" htmlFor="assignee_id">
+                    <Select id="assignee_id" name="assignee_id" defaultValue={item.assignee_id ?? ""}>
+                      <option value="">-</option>
+                      {staff.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}
+                    </Select>
+                  </Field>
+                )}
+                <div>
+                  <label className="label" htmlFor="minutes">เวลาที่ใช้รวม (นาที)</label>
+                  <input id="minutes" name="minutes" type="number" min={0} defaultValue={item.minutes_spent} className="input" />
+                </div>
+                <Button className="w-full">บันทึกการอัปเดต</Button>
+              </form>
+            </Card>
+          )}
+          <Card>
+            <CardHeader><CardTitle>ประวัติสถานะ</CardTitle></CardHeader>
+            <CardContent>
+              <ol className="space-y-4 border-l-2 border-border pl-4">
+                {log.map((l, i) => (
+                  <li key={i} className="relative text-sm">
+                    <span className="absolute -left-[1.4rem] top-1.5 size-2.5 rounded-full bg-primary ring-4 ring-card" aria-hidden />
+                    <p className="font-bold">{l.from_status ? `${STATUS_LABEL[l.from_status]} → ` : "สร้างเป็น "}{STATUS_LABEL[l.to_status]}</p>
+                    <p className="text-xs text-muted-foreground">{fmtDateTime(l.changed_at)} · {l.who}</p>
+                  </li>
+                ))}
+              </ol>
+            </CardContent>
+          </Card>
+        </div>
+      </div>
     </div>
   );
 }
