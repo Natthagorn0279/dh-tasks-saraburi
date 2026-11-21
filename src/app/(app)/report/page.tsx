@@ -16,11 +16,13 @@ export default async function ReportPage({ searchParams }: { searchParams: SP })
   const from = isDate(sp.from) ? sp.from! : today.slice(0, 8) + "01";
   const to = isDate(sp.to) ? sp.to! : today;
   const type = sp.type === "TICKET" || sp.type === "DAILY" ? sp.type : "";
+  const field = ["title", "id", "requester"].includes(sp.field ?? "") ? sp.field! : "title";
+  const search = (sp.search ?? "").trim().slice(0, 100);
   const status = sp.status && sp.status in STATUS_LABEL ? sp.status : "";
   const priority = sp.priority && sp.priority in PRIORITY_LABEL ? sp.priority : "";
 
   // This page is about the signed-in person's own work (reported or assigned to them), for every role.
-  const rows = await listItems(u, { from, to, type, status, priority, userId: u.id }, 2000);
+  const rows = await listItems(u, { from, to, type, status, priority, search, field, userId: u.id }, 2000);
 
   // group by work day, newest first
   const byDay = new Map<string, typeof rows>();
@@ -28,7 +30,7 @@ export default async function ReportPage({ searchParams }: { searchParams: SP })
     const day = byDay.get(r.work_date);
     if (day) day.push(r); else byDay.set(r.work_date, [r]);
   }
-  const qs = new URLSearchParams({ from, to, ...(type && { type }), ...(status && { status }), ...(priority && { priority }) }).toString();
+  const qs = new URLSearchParams({ from, to, ...(type && { type }), ...(status && { status }), ...(priority && { priority }), ...(search && { search, field }) }).toString();
   const base = process.env.NEXT_PUBLIC_BASE_PATH ?? "";
   const minutes = rows.reduce((s, r) => s + r.minutes_spent, 0);
 
@@ -36,6 +38,17 @@ export default async function ReportPage({ searchParams }: { searchParams: SP })
     <div className="space-y-4">
       <h1 className="text-xl font-bold">รายงานกิจกรรม</h1>
       <form className="card flex flex-wrap gap-3 items-end no-print">
+        <div className="min-w-64 grow">
+          <label className="label label-accent" htmlFor="search">ค้นหา</label>
+          <div className="flex gap-2">
+            <Select id="field" name="field" defaultValue={field} className="w-36 shrink-0" aria-label="ค้นหาด้วย">
+              <option value="title">หัวข้อ</option>
+              <option value="id">เลขคำขอ</option>
+              <option value="requester">ผู้แจ้ง</option>
+            </Select>
+            <input id="search" name="search" defaultValue={search} className="input min-w-0 grow" />
+          </div>
+        </div>
         <div><label className="label label-accent" htmlFor="from">ตั้งแต่</label><DatePicker id="from" name="from" defaultValue={from} /></div>
         <div><label className="label label-accent" htmlFor="to">ถึง</label><DatePicker id="to" name="to" defaultValue={to} /></div>
         <div>

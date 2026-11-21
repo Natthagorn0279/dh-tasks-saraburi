@@ -16,7 +16,7 @@ export function PublicHeader({ current, signedIn }: { current: "request" | "trac
           {current !== "track" && <Link href="/track" className={link}><Search className="size-4" aria-hidden />ติดตามงาน</Link>}
           <Link href="/login" className={link}><LogIn className="size-4" aria-hidden />สำหรับเจ้าหน้าที่</Link>
           {signedIn && (
-            <form action={requesterLogout}>
+            <form action={requesterLogout} className="flex items-center">
               <button className={`${link} cursor-pointer`}><LogOut className="size-4" aria-hidden />ออกจากระบบ</button>
             </form>
           )}

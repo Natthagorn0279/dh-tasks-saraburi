@@ -19,6 +19,8 @@ export async function GET(req: Request) {
     to: isDate(p.get("to")) ? p.get("to")! : undefined,
     type: p.get("type") ?? undefined,
     status: p.get("status") ?? undefined,
+    search: p.get("search") ?? undefined,
+    field: p.get("field") ?? undefined,
     priority: p.get("priority") ?? undefined,
     userId: u.id, // the report is personal: own work only
   }, 20000);

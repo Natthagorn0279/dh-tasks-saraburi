@@ -57,6 +57,9 @@ export async function checkLogin(empId: string, password: string): Promise<Login
 const cache = new Map<string, { name: string; at: number }>();
 const TTL = 10 * 60 * 1000;
 
+// The HR table prefixes every first and last name with one extra character; drop it before use.
+const cut = (s: string | null) => (s ?? "").trim().slice(1).trim();
+
 /** EmpID -> "ชื่อ นามสกุล". IDs that cannot be resolved (intranet down, no HR row) are simply missing from the map. */
 export async function empNames(ids: string[]): Promise<Map<string, string>> {
   const out = new Map<string, string>();
@@ -73,7 +76,7 @@ export async function empNames(ids: string[]): Promise<Map<string, string>> {
       const r = await req.query<{ PAYROLLNO: string; f: string | null; l: string | null }>(
         `SELECT PAYROLLNO, FIRSTTHAINAME AS f, LASTTHAINAME AS l FROM dbo.PYREXT WHERE PAYROLLNO IN (${chunk.map((_, n) => `@p${n}`).join(",")})`);
       for (const row of r.recordset) {
-        const name = `${row.f ?? ""} ${row.l ?? ""}`.trim();
+        const name = `${cut(row.f)} ${cut(row.l)}`.trim();
         if (name) { const id = row.PAYROLLNO.trim(); cache.set(id, { name, at: Date.now() }); out.set(id, name); }
       }
     } catch (e) {
@@ -88,7 +91,7 @@ export async function empIdsByName(text: string): Promise<string[]> {
   try {
     const like = `%${text.replace(/[%_[\]]/g, "[$&]")}%`;
     const r = await (await pool()).request().input("t", sql.NVarChar(120), like)
-      .query<{ id: string }>("SELECT TOP 100 PAYROLLNO AS id FROM dbo.PYREXT WHERE FIRSTTHAINAME + ' ' + LASTTHAINAME LIKE @t");
+      .query<{ id: string }>("SELECT TOP 100 PAYROLLNO AS id FROM dbo.PYREXT WHERE SUBSTRING(LTRIM(RTRIM(FIRSTTHAINAME)), 2, 200) + ' ' + SUBSTRING(LTRIM(RTRIM(LASTTHAINAME)), 2, 200) LIKE @t");
     return r.recordset.map((x) => x.id.trim());
   } catch (e) {
     console.error("intranet name search failed", e instanceof Error ? e.message : e);
