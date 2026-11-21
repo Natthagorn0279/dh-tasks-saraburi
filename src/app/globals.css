@@ -125,6 +125,8 @@ input[type="time"].input { appearance: none; }
 * { scrollbar-width: thin; scrollbar-color: var(--input) transparent; }
 /* Reserve the scrollbar's space so short and long pages (e.g. Dashboard) center content identically. */
 html { scrollbar-gutter: stable; }
+/* Opening a dropdown locks page scroll and Radix pads the body to make up for the lost scrollbar; the gutter above already keeps that space, so cancel the padding or the page jumps sideways. */
+html body[data-scroll-locked] { padding-right: 0 !important; margin-right: 0 !important; }
 
 /* Active nav dot: pops in, then one soft ring ripples out. */
 .nav-dot { animation: dot-pop 0.28s cubic-bezier(0.34, 1.56, 0.64, 1) both; }
