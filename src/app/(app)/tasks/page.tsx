@@ -85,7 +85,7 @@ export default async function TasksPage({ searchParams }: { searchParams: SP }) 
             <Select id="type" name="type" defaultValue={sp.type ?? ""}>
               <option value="">ทั้งหมด</option>
               <option value="TICKET">คำขอ</option>
-              <option value="DAILY">งานประจำวัน</option>
+              <option value="DAILY">งานปกติ</option>
             </Select>
           </Field>
           <Field accent label="สถานะ" htmlFor="status">
@@ -134,7 +134,7 @@ export default async function TasksPage({ searchParams }: { searchParams: SP }) 
                     <span className="block font-medium">{fmtDate(r.work_date)}</span>
                     <span className="num block text-xs text-muted-foreground">{fmtTime(r.work_time)} น.</span>
                   </td>
-                <td className="td whitespace-nowrap" data-label="ประเภท">{r.type === "TICKET" ? "คำขอ" : "งานประจำวัน"}</td>
+                <td className="td whitespace-nowrap" data-label="ประเภท">{r.type === "TICKET" ? "คำขอ" : "งานปกติ"}</td>
                 <td className="td grow-title break-words"><Link className="font-medium text-primary underline" href={`/tasks/${r.id}`}>{r.title}</Link></td>
                 <td className="td" data-label="ผู้ร้องขอ">
                     <span className="block font-medium">{r.requester_name || "-"}</span>

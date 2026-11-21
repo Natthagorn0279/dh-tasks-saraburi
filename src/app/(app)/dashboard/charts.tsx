@@ -17,7 +17,7 @@ export function DailyChart({ data }: { data: Pt[] }) {
         <Tooltip contentStyle={tip} labelFormatter={(l) => th(String(l))} cursor={{ fill: "var(--line)", opacity: 0.4 }} />
         <Legend formatter={(v) => <span style={{ color: "var(--ink)" }}>{v}</span>} />
         <Bar dataKey="tickets" name="คำขอใหม่" fill="var(--series-1)" radius={[4, 4, 0, 0]} />
-        <Bar dataKey="daily" name="งานประจำวัน" fill="var(--series-2)" radius={[4, 4, 0, 0]} />
+        <Bar dataKey="daily" name="งานปกติ" fill="var(--series-2)" radius={[4, 4, 0, 0]} />
       </BarChart>
     </ResponsiveContainer>
   );

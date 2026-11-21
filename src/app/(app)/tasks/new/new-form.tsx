@@ -1,7 +1,6 @@
 "use client";
-import { useActionState, useState } from "react";
+import { useActionState } from "react";
 import { createItem } from "@/app/actions";
-import { PRIORITY_LABEL } from "@/lib/labels";
 import { Select } from "@/components/ui/select";
 import { TimePicker } from "@/components/ui/time-picker";
 import { DatePicker } from "@/components/ui/date-picker";
@@ -21,28 +20,17 @@ function Choice({ name, value, label, checked, defaultChecked, onChange }: {
 
 export default function NewForm({ categories, today, nowTime }: { categories: { id: number; name: string }[]; today: string; nowTime: string }) {
   const [state, action, pending] = useActionState(createItem, undefined);
-  const [type, setType] = useState("TICKET");
-  const ticket = type === "TICKET";
   return (
     <form action={action} className="card space-y-4">
+      <input type="hidden" name="type" value="DAILY" />
       <fieldset>
-        <legend className="label label-accent">ประเภท</legend>
+        <legend className="label label-accent">สถานะงาน</legend>
         <div className="flex flex-wrap gap-2">
-          {[["TICKET", "คำขอ"], ["DAILY", "งานปกติ (งานประจำวันหรืองานโปรเจค)"]].map(([v, l]) => (
-            <Choice key={v} name="type" value={v} label={l} checked={type === v} onChange={() => setType(v)} />
+          {[["DONE", "เสร็จสิ้นแล้ว"], ["IN_PROGRESS", "ยังไม่เสร็จ"]].map(([v, l]) => (
+            <Choice key={v} name="status" value={v} label={l} defaultChecked={v === "DONE"} />
           ))}
         </div>
       </fieldset>
-      {!ticket && (
-        <fieldset>
-          <legend className="label label-accent">สถานะงาน</legend>
-          <div className="flex flex-wrap gap-2">
-            {[["DONE", "เสร็จสิ้นแล้ว"], ["IN_PROGRESS", "ยังไม่เสร็จ"]].map(([v, l]) => (
-              <Choice key={v} name="status" value={v} label={l} defaultChecked={v === "DONE"} />
-            ))}
-          </div>
-        </fieldset>
-      )}
       <div>
         <label className="label label-accent" htmlFor="title">หัวข้อ *</label>
         <input id="title" name="title" autoComplete="off" className="input" required maxLength={200} />
@@ -59,29 +47,18 @@ export default function NewForm({ categories, today, nowTime }: { categories: { 
             {categories.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
           </Select>
         </div>
-        {ticket ? (
-          <div>
-            <label className="label label-accent" htmlFor="priority">ความสำคัญ</label>
-            <Select id="priority" name="priority" defaultValue="NORMAL">
-              {Object.entries(PRIORITY_LABEL).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
-            </Select>
-          </div>
-        ) : (
-          <>
-            <div>
-              <label className="label label-accent" htmlFor="work_date">วันที่ทำงาน</label>
-              <DatePicker id="work_date" name="work_date" defaultValue={today} max={today} />
-            </div>
-            <div>
-              <label className="label label-accent" htmlFor="work_time">เวลาที่ทำงาน</label>
-              <TimePicker id="work_time" name="work_time" defaultValue={nowTime} />
-            </div>
-            <div>
-              <label className="label label-accent" htmlFor="minutes">เวลาที่ใช้ (นาที)</label>
-              <input id="minutes" name="minutes" type="number" min={0} max={1440} defaultValue={30} className="input" />
-            </div>
-          </>
-        )}
+        <div>
+          <label className="label label-accent" htmlFor="work_date">วันที่ทำงาน</label>
+          <DatePicker id="work_date" name="work_date" defaultValue={today} max={today} />
+        </div>
+        <div>
+          <label className="label label-accent" htmlFor="work_time">เวลาที่ทำงาน</label>
+          <TimePicker id="work_time" name="work_time" defaultValue={nowTime} />
+        </div>
+        <div>
+          <label className="label label-accent" htmlFor="minutes">เวลาที่ใช้ (นาที)</label>
+          <input id="minutes" name="minutes" type="number" min={0} max={1440} defaultValue={30} className="input" />
+        </div>
         <div>
           <label className="label label-accent" htmlFor="requester_unit">หน่วยงานที่แจ้ง</label>
           <input id="requester_unit" name="requester_unit" autoComplete="off" className="input" />

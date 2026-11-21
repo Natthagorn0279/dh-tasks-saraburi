@@ -1,4 +1,4 @@
-export const TYPE_LABEL = { TICKET: "คำขอ (แจ้งปัญหา)", DAILY: "งานประจำวัน" } as const;
+export const TYPE_LABEL = { TICKET: "คำขอ (แจ้งปัญหา)", DAILY: "งานปกติ" } as const;
 export const STATUS_LABEL: Record<string, string> = {
   OPEN: "รอดำเนินการ", IN_PROGRESS: "กำลังดำเนินการ", RESOLVED: "แก้ไขแล้ว", CLOSED: "ปิดงาน", DONE: "เสร็จสิ้น", CANCELLED: "ยกเลิก",
 };

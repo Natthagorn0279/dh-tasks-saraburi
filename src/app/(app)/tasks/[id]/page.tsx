@@ -81,7 +81,7 @@ export default async function DetailPage({ params }: { params: Promise<{ id: str
       <Card>
         <CardContent className="flex flex-wrap items-start justify-between gap-3">
           <div className="min-w-0 space-y-1">
-            <p className="text-sm text-muted-foreground"><span className="num">#{item.id}</span> · {ticket ? "คำขอ" : "งานประจำวัน"}</p>
+            <p className="text-sm text-muted-foreground"><span className="num">#{item.id}</span> · {ticket ? "คำขอ" : "งานปกติ"}</p>
             <h1 className="break-words text-2xl font-bold leading-snug tracking-tight">{item.title}</h1>
           </div>
           <StatusBadge status={item.status} priority={item.priority} />

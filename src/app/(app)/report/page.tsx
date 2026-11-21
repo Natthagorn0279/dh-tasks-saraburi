@@ -54,7 +54,7 @@ export default async function ReportPage({ searchParams }: { searchParams: SP })
         <div>
           <label className="label label-accent" htmlFor="type">ประเภท</label>
           <Select id="type" name="type" defaultValue={type} className="w-full">
-            <option value="">ทั้งหมด</option><option value="TICKET">คำขอ</option><option value="DAILY">งานประจำวัน</option>
+            <option value="">ทั้งหมด</option><option value="TICKET">คำขอ</option><option value="DAILY">งานปกติ</option>
           </Select>
         </div>
         <div>
@@ -103,7 +103,7 @@ export default async function ReportPage({ searchParams }: { searchParams: SP })
                 </tr>
                 {items.map((r) => (
                   <tr key={r.id}>
-                    <td className="td" data-label="ประเภท">{r.type === "TICKET" ? "คำขอ" : "งานประจำวัน"}</td>
+                    <td className="td" data-label="ประเภท">{r.type === "TICKET" ? "คำขอ" : "งานปกติ"}</td>
                     <td className="td num whitespace-nowrap" data-label="เวลา">{fmtTime(r.work_time)} น.</td>
                     <td className="td grow-title break-words"><Link className="text-brand underline" href={`/tasks/${r.id}`}>{r.title}</Link>
                       {r.category && <span className="text-ink2 font-normal"> · {r.category}</span>}</td>
