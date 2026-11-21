@@ -18,14 +18,7 @@ const SELECT = `
     LEFT JOIN users a ON a.id = w.assignee_id
     LEFT JOIN categories c ON c.id = w.category_id`;
 
-/** Staff see only items they reported or hold; managers/admins see all. */
-function scope(u: User, params: unknown[], withQueue = false) {
-  if (u.role !== "STAFF") return "TRUE";
-  params.push(u.id);
-  const queue = withQueue ? " OR (w.type = 'TICKET' AND w.status = 'OPEN')" : "";
-  return `(w.reporter_id = $${params.length} OR w.assignee_id = $${params.length}${queue})`;
-}
-
+/** Everyone signed in can read every item; editing is limited separately (see updateTicket). */
 /** Open tickets waiting to be accepted (unassigned, or assigned to someone who has not accepted yet); visible to everyone so staff can claim them. */
 export async function listQueue(): Promise<Row[]> {
   return q<Row>(`${SELECT} WHERE w.type = 'TICKET' AND w.status = 'OPEN'
@@ -37,7 +30,7 @@ export type Filters = { type?: string; status?: string; search?: string; from?: 
 
 export async function listItems(u: User, f: Filters, limit = 200): Promise<Row[]> {
   const params: unknown[] = [];
-  const where = [scope(u, params)];
+  const where: string[] = ["TRUE"];
   const add = (sql: string, v: unknown) => { params.push(v); where.push(sql.replaceAll("?",`$${params.length}`)); };
   if (f.type === "TICKET" || f.type === "DAILY") add("w.type = ?", f.type);
   if (f.status) add("w.status = ?", f.status);
@@ -52,13 +45,12 @@ export async function listItems(u: User, f: Filters, limit = 200): Promise<Row[]
   else if (f.assignee) add("w.assignee_id = ?::int", parseInt(f.assignee, 10) || 0);
   if (f.from) add("w.work_date >= ?::date", f.from);
   if (f.to) add("w.work_date <= ?::date", f.to);
-  if (f.userId && u.role !== "STAFF") add("(w.reporter_id = ? OR w.assignee_id = ?)", f.userId);
+  if (f.userId) add("(w.reporter_id = ? OR w.assignee_id = ?)", f.userId);
   params.push(limit);
   return q<Row>(`${SELECT} WHERE ${where.join(" AND ")} ORDER BY w.work_date DESC, w.work_time DESC, w.id DESC LIMIT $${params.length}`, params);
 }
 
 export async function getItem(u: User, id: number): Promise<Row | undefined> {
-  const params: unknown[] = [id];
-  const rows = await q<Row>(`${SELECT} WHERE w.id = $1 AND ${scope(u, params, true)}`, params);
+  const rows = await q<Row>(`${SELECT} WHERE w.id = $1`, [id]);
   return rows[0];
 }

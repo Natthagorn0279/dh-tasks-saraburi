@@ -1,6 +1,5 @@
-import Link from "next/link";
 import { notFound } from "next/navigation";
-import { ArrowLeft } from "lucide-react";
+import BackLink from "@/components/back-link";
 import { requireUser } from "@/lib/auth";
 import { getItem } from "@/lib/items";
 import { q } from "@/lib/db";
@@ -54,9 +53,7 @@ export default async function DetailPage({ params }: { params: Promise<{ id: str
 
   return (
     <div className="space-y-4">
-      <Link href="/tasks" className="inline-flex items-center gap-1.5 text-sm text-muted-foreground hover:text-foreground">
-        <ArrowLeft className="size-4" aria-hidden />กลับไปรายการงาน
-      </Link>
+      <BackLink />
 
       <Card>
         <CardContent className="flex flex-wrap items-start justify-between gap-3">

@@ -7,7 +7,7 @@ import { DailyChart, HBar } from "./charts";
 type SP = Promise<Record<string, string | undefined>>;
 
 export default async function DashboardPage({ searchParams }: { searchParams: SP }) {
-  await requireUser("MANAGER");
+  await requireUser();
   const d = Number((await searchParams).days);
   const days = [7, 30, 90].includes(d) ? d : 30;
   // work_date is a Bangkok calendar date; the pool timezone is Asia/Bangkok
