@@ -92,7 +92,7 @@ export default async function ReportPage({ searchParams }: { searchParams: SP })
                     <td className="td num whitespace-nowrap" data-label="เวลา">{fmtTime(r.work_time)} น.</td>
                     <td className="td grow-title break-words"><Link className="text-brand underline" href={`/tasks/${r.id}`}>{r.title}</Link>
                       {r.category && <span className="text-ink2 font-normal"> · {r.category}</span>}</td>
-                    <td className="td" data-label="ผู้บันทึก">{r.reporter}</td>
+                    <td className="td" data-label="ผู้บันทึก">{r.reporter.startsWith("ผู้แจ้งภายนอก") ? r.requester_name || r.reporter : r.reporter}</td>
                     <td className="td num whitespace-nowrap" data-label="ใช้เวลา">{r.minutes_spent ? `${r.minutes_spent} นาที` : "-"}</td>
                     <td className="td"><StatusBadge status={r.status} priority={r.priority} /></td>
                   </tr>
