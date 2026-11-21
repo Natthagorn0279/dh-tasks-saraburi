@@ -34,6 +34,20 @@ export default async function DetailPage({ params }: { params: Promise<{ id: str
   const base = process.env.NEXT_PUBLIC_BASE_PATH ?? ""; // plain <a> does not get basePath added for us
   const canUpdate = (u.role !== "STAFF" || item.reporter_id === u.id || item.assignee_id === u.id);
 
+  const requesterFiles = files.filter((a) => a.by_requester);
+  const staffFiles = files.filter((a) => !a.by_requester);
+  const fileRow = (a: (typeof files)[number]) => (
+                  <div key={a.id} className="flex flex-wrap items-center gap-2 text-sm">
+                    <Paperclip className="size-4 shrink-0 text-muted-foreground" aria-hidden />
+                    <a className="min-w-0 break-all font-medium text-primary underline" href={`${base}/attachments/${a.id}`}>{a.filename}</a>
+                    <span className="text-xs text-muted-foreground">{fmtSize(a.size)} · {a.by_requester ? "" : `${a.uploader ?? "-"} · `}{fmtDateTime(a.created_at)}</span>
+                    {canUpdate && (
+                      <form action={deleteAttachment.bind(null, id, a.id)} className="ml-auto">
+                        <Button size="sm" variant="ghost" className="text-destructive hover:bg-red-50" aria-label={`ลบไฟล์ ${a.filename}`}><Trash2 aria-hidden />ลบ</Button>
+                      </form>
+                    )}
+                  </div>
+  );
   const facts: [string, React.ReactNode][] = [
     ["วันที่", fmtDate(item.work_date)],
     ["เวลา", `${fmtTime(item.work_time)} น.`],
@@ -83,22 +97,19 @@ export default async function DetailPage({ params }: { params: Promise<{ id: str
               <div className="border-t border-border pt-5">{list(facts)}</div>
             </CardContent>
           </Card>
-          {(files.length > 0 || notes.length > 0) && (
+          {requesterFiles.length > 0 && (
             <Card>
-              <CardHeader><CardTitle>ไฟล์แนบและข้อความ</CardTitle></CardHeader>
+              <CardHeader><CardTitle>ไฟล์แนบจากผู้ร้องขอ</CardTitle></CardHeader>
               <CardContent className="space-y-2">
-                {files.map((a) => (
-                  <div key={a.id} className="flex flex-wrap items-center gap-2 text-sm">
-                    <Paperclip className="size-4 shrink-0 text-muted-foreground" aria-hidden />
-                    <a className="min-w-0 break-all font-medium text-primary underline" href={`${base}/attachments/${a.id}`}>{a.filename}</a>
-                    <span className="text-xs text-muted-foreground">{fmtSize(a.size)} · {a.by_requester ? "ผู้แจ้ง" : a.uploader ?? "-"} · {fmtDateTime(a.created_at)}</span>
-                    {canUpdate && (
-                      <form action={deleteAttachment.bind(null, id, a.id)} className="ml-auto">
-                        <Button size="sm" variant="ghost" className="text-destructive hover:bg-red-50" aria-label={`ลบไฟล์ ${a.filename}`}><Trash2 aria-hidden />ลบ</Button>
-                      </form>
-                    )}
-                  </div>
-                ))}
+                {requesterFiles.map((a) => fileRow(a))}
+              </CardContent>
+            </Card>
+          )}
+          {(staffFiles.length > 0 || notes.length > 0) && (
+            <Card>
+              <CardHeader><CardTitle>ไฟล์แนบและข้อความจากเจ้าหน้าที่</CardTitle></CardHeader>
+              <CardContent className="space-y-2">
+                {staffFiles.map((a) => fileRow(a))}
                 {notes.map((n) => (
                   <div key={n.id} className="flex flex-wrap items-start gap-2 rounded-lg bg-muted px-3 py-2">
                     <div className="min-w-0 flex-1 space-y-1">

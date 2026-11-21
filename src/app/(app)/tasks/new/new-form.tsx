@@ -12,7 +12,7 @@ function Choice({ name, value, label, checked, defaultChecked, onChange }: {
   name: string; value: string; label: string; checked?: boolean; defaultChecked?: boolean; onChange?: () => void;
 }) {
   return (
-    <label className="flex min-h-11 cursor-pointer items-center rounded-lg border border-input bg-card px-4 py-2 text-sm font-medium transition-colors hover:border-primary/50 has-[:checked]:border-primary has-[:checked]:bg-primary/5 has-[:checked]:font-bold has-[:checked]:text-primary has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-ring">
+    <label className="flex min-h-9 cursor-pointer items-center rounded-lg border border-input bg-card px-3 py-1.5 text-sm font-medium transition-colors hover:border-primary/40 has-[:checked]:border-primary/50 has-[:checked]:bg-primary/5 has-[:checked]:font-bold has-[:checked]:text-primary has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-ring">
       <input type="radio" className="sr-only" name={name} value={value} checked={checked} defaultChecked={defaultChecked} onChange={onChange} />
       {label}
     </label>
@@ -27,7 +27,7 @@ export default function NewForm({ categories, today, nowTime }: { categories: { 
     <form action={action} className="card space-y-4">
       <fieldset>
         <legend className="label label-accent">ประเภท</legend>
-        <div className="grid gap-2 sm:grid-cols-2">
+        <div className="flex flex-wrap gap-2">
           {[["TICKET", "คำขอ"], ["DAILY", "งานปกติ (งานประจำวันหรืองานโปรเจค)"]].map(([v, l]) => (
             <Choice key={v} name="type" value={v} label={l} checked={type === v} onChange={() => setType(v)} />
           ))}
@@ -36,7 +36,7 @@ export default function NewForm({ categories, today, nowTime }: { categories: { 
       {!ticket && (
         <fieldset>
           <legend className="label label-accent">สถานะงาน</legend>
-          <div className="grid gap-2 sm:grid-cols-2">
+          <div className="flex flex-wrap gap-2">
             {[["DONE", "เสร็จสิ้นแล้ว"], ["IN_PROGRESS", "ยังไม่เสร็จ"]].map(([v, l]) => (
               <Choice key={v} name="status" value={v} label={l} defaultChecked={v === "DONE"} />
             ))}

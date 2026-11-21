@@ -80,8 +80,14 @@ export default async function TrackPage() {
                     </dl>
                     {(files.some((a) => a.work_item_id === r.id) || notes.some((n) => n.work_item_id === r.id)) && (
                       <div className="space-y-1.5 text-sm">
-                        <p className="text-xs text-muted-foreground">ไฟล์แนบและข้อความ</p>
-                        {files.filter((a) => a.work_item_id === r.id).map((a) => (
+                        {files.some((a) => a.work_item_id === r.id && a.by_requester) && <p className="text-xs text-muted-foreground">ไฟล์ที่คุณแนบ</p>}
+                        {files.filter((a) => a.work_item_id === r.id && a.by_requester).map((a) => (
+                          <p key={a.id} className="flex items-center gap-2"><Paperclip className="size-4 shrink-0 text-muted-foreground" aria-hidden />
+                            <a className="break-all font-medium text-primary underline" href={`${base}/attachments/${a.id}`}>{a.filename}</a>
+                            <span className="text-xs text-muted-foreground">{fmtSize(a.size)}</span></p>
+                        ))}
+                        {(files.some((a) => a.work_item_id === r.id && !a.by_requester) || notes.some((n) => n.work_item_id === r.id)) && <p className="pt-1 text-xs text-muted-foreground">ไฟล์แนบและข้อความจากเจ้าหน้าที่</p>}
+                        {files.filter((a) => a.work_item_id === r.id && !a.by_requester).map((a) => (
                           <p key={a.id} className="flex items-center gap-2"><Paperclip className="size-4 shrink-0 text-muted-foreground" aria-hidden />
                             <a className="break-all font-medium text-primary underline" href={`${base}/attachments/${a.id}`}>{a.filename}</a>
                             <span className="text-xs text-muted-foreground">{fmtSize(a.size)}</span></p>
