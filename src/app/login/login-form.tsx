@@ -9,7 +9,7 @@ export default function LoginForm() {
   const [state, action, pending] = useActionState(login, undefined);
   return (
     <form action={action} className="space-y-4">
-      <Field label="ชื่อผู้ใช้" htmlFor="username">
+      <Field label={<>ชื่อผู้ใช้ <span className="font-normal text-muted-foreground">(เฉพาะเจ้าหน้าที่กลุ่มงานสุขภาพดิจิทัล)</span></>} htmlFor="username">
         <Input id="username" name="username" autoComplete="username" required />
       </Field>
       <Field label="รหัสผ่าน" htmlFor="password">

@@ -78,7 +78,7 @@ export default function RequestForm({ categories, staff, requester }: { categori
             <span className="text-muted-foreground">ผู้แจ้ง </span>
             <strong>{requester.name || "ไม่พบชื่อในระบบ intranet"}</strong>
             <span className="text-muted-foreground"> · รหัส {requester.empId}</span>
-            <p className="mt-0.5 text-xs text-muted-foreground">ตรวจสอบว่าชื่อถูกต้อง ถ้าไม่ใช่คุณ ให้ออกจากระบบแล้วเข้าใหม่ด้วยรหัสของตัวเอง</p>
+            <p className="mt-0.5 text-xs text-muted-foreground">ตรวจสอบรายละเอียดของผู้แจ้งคำขอ และใช้รหัสเจ้าหน้าที่เดียวกันในการติดตามงาน</p>
           </div>
           <div className="grid gap-4 sm:grid-cols-2">
             <Field label="หน่วยงาน *" htmlFor="requester_unit"><Input id="requester_unit" name="requester_unit" autoComplete="organization" required maxLength={100} /></Field>

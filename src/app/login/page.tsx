@@ -21,7 +21,7 @@ export default async function LoginPage() {
           <LoginForm />
         </Card>
         <div className="rounded-xl border border-dashed border-input p-4 text-center">
-          <p className="mb-3 text-sm text-muted-foreground">ต้องการแจ้งปัญหา ขอรับบริการ หรือติดตามคำขอ? ไม่ต้องเข้าสู่ระบบ</p>
+          <p className="mb-3 text-sm text-muted-foreground">ต้องการแจ้งปัญหา ขอรับบริการ หรือติดตามคำขอ? เลือกปุ่มด้านล่าง</p>
           <div className="flex flex-wrap justify-center gap-2">
             <Link href="/request" className={buttonVariants({ variant: "outline" })}><ClipboardPlus aria-hidden />แจ้งคำขอ</Link>
             <Link href="/track" className={buttonVariants({ variant: "outline" })}><Search aria-hidden />ติดตามงาน</Link>

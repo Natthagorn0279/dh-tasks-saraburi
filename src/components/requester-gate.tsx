@@ -16,7 +16,7 @@ export default function RequesterGate({ next, title }: { next: "/request" | "/tr
         <input type="hidden" name="next" value={next} />
         <div className="space-y-1">
           <h2 className="text-lg font-semibold">{title}</h2>
-          <p className="text-sm text-muted-foreground">เข้าสู่ระบบด้วยรหัสเจ้าหน้าที่และรหัสผ่านเดียวกับ intranet ระบบไม่เก็บรหัสผ่านของคุณ</p>
+          <p className="text-sm text-muted-foreground">เข้าสู่ระบบด้วยรหัสเจ้าหน้าที่และรหัสผ่านเดียวกับ intranet เพื่อใช้บริการ</p>
         </div>
         <Field label="รหัสเจ้าหน้าที่" htmlFor="emp_id"><Input id="emp_id" name="emp_id" autoComplete="username" autoCapitalize="characters" required maxLength={20} /></Field>
         <Field label="รหัสผ่าน" htmlFor="password"><Input id="password" name="password" type="password" autoComplete="current-password" required maxLength={100} /></Field>

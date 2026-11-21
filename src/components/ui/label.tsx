@@ -6,7 +6,7 @@ export function Label({ className, accent, ...props }: React.ComponentProps<"lab
 }
 /** Label + control + optional hint, so every field is built the same way. */
 export function Field({ label, htmlFor, hint, children, className, accent }:
-  { label: string; htmlFor: string; hint?: string; children: React.ReactNode; className?: string; accent?: boolean }) {
+  { label: React.ReactNode; htmlFor: string; hint?: string; children: React.ReactNode; className?: string; accent?: boolean }) {
   return (
     <div className={className}>
       <Label htmlFor={htmlFor} accent={accent}>{label}</Label>
