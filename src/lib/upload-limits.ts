@@ -3,7 +3,8 @@ export const MAX_FILE_BYTES = 50 * 1024 * 1024; // per file
 export const MAX_FILES_PER_SUBMIT = 5;
 export const MAX_TOTAL_BYTES = 100 * 1024 * 1024; // per submit
 export const MAX_FILES_PER_ITEM = 20;
-export const MAX_LINKS_PER_ITEM = 20;
+export const MAX_NOTES_PER_ITEM = 20;
+export const MAX_NOTE_CHARS = 2000;
 
 // Files that run code when opened. Blocked by extension here, and by content (MZ / ELF / #!) on the server.
 export const BLOCKED_EXT = [

@@ -1,6 +1,6 @@
 import "server-only";
 import { q } from "./db";
-import { checkFileList, MAX_FILES_PER_ITEM, MAX_LINKS_PER_ITEM } from "./upload-limits";
+import { checkFileList, MAX_FILES_PER_ITEM, MAX_NOTES_PER_ITEM, MAX_NOTE_CHARS } from "./upload-limits";
 
 export type Upload = { name: string; type: string; size: number; buf: Buffer };
 
@@ -34,35 +34,30 @@ export async function saveUploads(itemId: number, files: Upload[], by: { userId:
   return null;
 }
 
-/** One link per line; only http(s) is kept. */
-export function parseLinks(text: string): { links: string[] } | { error: string } {
-  const links: string[] = [];
-  for (const line of text.split(/\r?\n/).map((l) => l.trim()).filter(Boolean)) {
-    let u: URL;
-    try { u = new URL(line); } catch { return { error: `ลิงก์ไม่ถูกต้อง: ${line.slice(0, 60)}` }; }
-    if (u.protocol !== "http:" && u.protocol !== "https:") return { error: `รองรับเฉพาะลิงก์ http/https: ${line.slice(0, 60)}` };
-    if (line.length > 500) return { error: "ลิงก์ยาวเกิน 500 ตัวอักษร" };
-    links.push(u.toString());
-  }
-  return { links };
+/** A free-text note (message, intranet link, UNC path...). Kept as typed; links are only made clickable when shown. */
+export function parseNote(text: string): { note: string } | { error: string } {
+  const note = text.trim();
+  if (note.length > MAX_NOTE_CHARS) return { error: `ข้อความยาวเกิน ${MAX_NOTE_CHARS} ตัวอักษร` };
+  return { note };
 }
 
-export async function saveLinks(itemId: number, links: string[], userId: number | null): Promise<string | null> {
-  if (!links.length) return null;
-  const [{ n }] = await q<{ n: number }>("SELECT count(*)::int AS n FROM work_item_links WHERE work_item_id = $1", [itemId]);
-  if (n + links.length > MAX_LINKS_PER_ITEM) return `แนบลิงก์ได้รวมไม่เกิน ${MAX_LINKS_PER_ITEM} ลิงก์ต่อรายการ`;
-  for (const l of links) await q("INSERT INTO work_item_links (work_item_id, url, added_by) VALUES ($1,$2,$3)", [itemId, l, userId]);
+export async function saveNote(itemId: number, note: string, userId: number | null): Promise<string | null> {
+  if (!note) return null;
+  const [{ n }] = await q<{ n: number }>("SELECT count(*)::int AS n FROM work_item_notes WHERE work_item_id = $1", [itemId]);
+  if (n + 1 > MAX_NOTES_PER_ITEM) return `แนบข้อความได้รวมไม่เกิน ${MAX_NOTES_PER_ITEM} รายการต่อรายการงาน`;
+  await q("INSERT INTO work_item_notes (work_item_id, body, added_by) VALUES ($1,$2,$3)", [itemId, note, userId]);
   return null;
 }
 
 export type AttachmentRow = { id: number; filename: string; size: number; by_requester: boolean; uploader: string | null; created_at: string };
-export type LinkRow = { id: number; url: string; adder: string | null; created_at: string };
+
+export type NoteRow = { id: number; body: string; adder: string | null; created_at: string };
 
 export async function listAttachments(itemIds: number[]): Promise<(AttachmentRow & { work_item_id: number })[]> {
   return q(`SELECT a.id, a.work_item_id, a.filename, a.size, a.by_requester, u.name AS uploader, a.created_at
               FROM attachments a LEFT JOIN users u ON u.id = a.uploaded_by WHERE a.work_item_id = ANY($1::int[]) ORDER BY a.id`, [itemIds]);
 }
-export async function listLinks(itemIds: number[]): Promise<(LinkRow & { work_item_id: number })[]> {
-  return q(`SELECT l.id, l.work_item_id, l.url, u.name AS adder, l.created_at
-              FROM work_item_links l LEFT JOIN users u ON u.id = l.added_by WHERE l.work_item_id = ANY($1::int[]) ORDER BY l.id`, [itemIds]);
+export async function listNotes(itemIds: number[]): Promise<(NoteRow & { work_item_id: number })[]> {
+  return q(`SELECT n.id, n.work_item_id, n.body, u.name AS adder, n.created_at
+              FROM work_item_notes n LEFT JOIN users u ON u.id = n.added_by WHERE n.work_item_id = ANY($1::int[]) ORDER BY n.id`, [itemIds]);
 }

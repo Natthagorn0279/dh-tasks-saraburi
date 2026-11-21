@@ -75,7 +75,7 @@ export default async function DashboardPage({ searchParams }: { searchParams: SP
 
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
         {tiles.map(([label, v, unit], i) => (
-          <div key={String(label)} className={`card ${i === 0 && Number(v) > 0 ? "tile-warn" : ""}`}>
+          <div key={String(label)} className={`card ${i === 0 && Number(v) > 0 ? "tile-warn" : i === 1 ? "tile-yellow" : i === 2 ? "tile-green" : ""}`}>
             <div className="text-sm text-ink2">{label}</div>
             <div className="text-3xl font-bold tabular-nums">{v} <span className="text-sm font-normal text-ink2">{unit}</span></div>
           </div>

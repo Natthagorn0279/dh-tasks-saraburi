@@ -79,6 +79,8 @@ tbody tr:last-child .td { border-bottom: 0; }
 tbody tr:hover .td { background: color-mix(in srgb, var(--muted) 55%, transparent); }
 .num { font-variant-numeric: tabular-nums; }
 .tile-warn { background: #fff7ed; border-color: #fdba74; }
+.tile-yellow { background: #fefce8; border-color: #fde047; }
+.tile-green { background: #f0fdf4; border-color: #86efac; }
 
 /* Skip link: visible only when focused */
 .skip { position: absolute; left: 0.5rem; top: -4rem; z-index: 50; background: var(--card); color: var(--primary); border: 2px solid var(--primary); border-radius: 0.5rem; padding: 0.5rem 1rem; font-weight: 600; }

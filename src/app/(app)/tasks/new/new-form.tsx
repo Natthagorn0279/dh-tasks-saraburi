@@ -7,26 +7,40 @@ import { TimePicker } from "@/components/ui/time-picker";
 import { DatePicker } from "@/components/ui/date-picker";
 import FilePicker from "@/components/file-picker";
 
+// Radio choices drawn as selectable cards (real radio inputs underneath, so keyboard and screen readers still work).
+function Choice({ name, value, label, checked, defaultChecked, onChange }: {
+  name: string; value: string; label: string; checked?: boolean; defaultChecked?: boolean; onChange?: () => void;
+}) {
+  return (
+    <label className="flex min-h-11 cursor-pointer items-center rounded-lg border border-input bg-card px-4 py-2 text-sm font-medium transition-colors hover:border-primary/50 has-[:checked]:border-primary has-[:checked]:bg-primary/5 has-[:checked]:font-bold has-[:checked]:text-primary has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-ring">
+      <input type="radio" className="sr-only" name={name} value={value} checked={checked} defaultChecked={defaultChecked} onChange={onChange} />
+      {label}
+    </label>
+  );
+}
+
 export default function NewForm({ categories, today, nowTime }: { categories: { id: number; name: string }[]; today: string; nowTime: string }) {
   const [state, action, pending] = useActionState(createItem, undefined);
   const [type, setType] = useState("TICKET");
   const ticket = type === "TICKET";
   return (
     <form action={action} className="card space-y-4">
-      <fieldset className="flex gap-4">
+      <fieldset>
         <legend className="label label-accent">ประเภท</legend>
-        {[["TICKET", "คำขอ (ปัญหาที่มีผู้แจ้ง)"], ["DAILY", "งานประจำวัน (งานที่ทำเอง ทั้งเสร็จแล้วและยังไม่เสร็จ)"]].map(([v, l]) => (
-          <label key={v} className="flex items-center gap-2">
-            <input type="radio" name="type" value={v} checked={type === v} onChange={() => setType(v)} /> {l}
-          </label>
-        ))}
+        <div className="grid gap-2 sm:grid-cols-2">
+          {[["TICKET", "คำขอ"], ["DAILY", "งานปกติ (งานประจำวันหรืองานโปรเจค)"]].map(([v, l]) => (
+            <Choice key={v} name="type" value={v} label={l} checked={type === v} onChange={() => setType(v)} />
+          ))}
+        </div>
       </fieldset>
       {!ticket && (
-        <fieldset className="flex flex-wrap gap-x-4 gap-y-1">
+        <fieldset>
           <legend className="label label-accent">สถานะงาน</legend>
-          {[["DONE", "เสร็จสิ้นแล้ว"], ["IN_PROGRESS", "ยังไม่เสร็จ (กำลังดำเนินการ เช่น โปรเจกต์ที่ใช้เวลาหลายวัน)"]].map(([v, l]) => (
-            <label key={v} className="flex items-center gap-2"><input type="radio" name="status" value={v} defaultChecked={v === "DONE"} /> {l}</label>
-          ))}
+          <div className="grid gap-2 sm:grid-cols-2">
+            {[["DONE", "เสร็จสิ้นแล้ว"], ["IN_PROGRESS", "ยังไม่เสร็จ"]].map(([v, l]) => (
+              <Choice key={v} name="status" value={v} label={l} defaultChecked={v === "DONE"} />
+            ))}
+          </div>
         </fieldset>
       )}
       <div>

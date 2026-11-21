@@ -35,7 +35,7 @@ export default async function TasksPage({ searchParams }: { searchParams: SP }) 
       {queue.length > 0 && (
         <Card className="overflow-hidden border-amber-300" aria-labelledby="queue-h">
           <CardHeader className="flex-row items-center gap-2 bg-amber-50">
-            <CardTitle id="queue-h">คิวคำขอรอรับงาน</CardTitle>
+            <CardTitle id="queue-h">คำขอที่รอดำเนินการ</CardTitle>
             <Badge tone="yellow">{queue.length} รายการ</Badge>
           </CardHeader>
           <table className="stack w-full">

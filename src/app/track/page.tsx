@@ -6,8 +6,9 @@ import { PublicHeader } from "@/components/public-header";
 import RequesterGate from "@/components/requester-gate";
 import { StatusBadge } from "@/components/badge";
 import { Card } from "@/components/ui/card";
-import { Link2, Paperclip } from "lucide-react";
-import { listAttachments, listLinks } from "@/lib/attachments";
+import { Paperclip } from "lucide-react";
+import { listAttachments, listNotes } from "@/lib/attachments";
+import { Linkified } from "@/components/linkified";
 import { fmtSize } from "@/lib/upload-limits";
 
 export const dynamic = "force-dynamic";
@@ -42,7 +43,7 @@ export default async function TrackPage() {
     ? await q<Log>("SELECT work_item_id, from_status, to_status, changed_at FROM work_item_status_log WHERE work_item_id = ANY($1::int[]) ORDER BY id", [items.map((i) => i.id)])
     : [];
   const ids = items.map((i) => i.id);
-  const [files, links] = ids.length ? await Promise.all([listAttachments(ids), listLinks(ids)]) : [[], []];
+  const [files, notes] = ids.length ? await Promise.all([listAttachments(ids), listNotes(ids)]) : [[], []];
   const base = process.env.NEXT_PUBLIC_BASE_PATH ?? "";
   return (
     <>
@@ -77,17 +78,16 @@ export default async function TrackPage() {
                         <div key={k}><dt className="text-xs text-muted-foreground">{k}</dt><dd className="text-sm font-medium">{v}</dd></div>
                       ))}
                     </dl>
-                    {(files.some((a) => a.work_item_id === r.id) || links.some((l) => l.work_item_id === r.id)) && (
+                    {(files.some((a) => a.work_item_id === r.id) || notes.some((n) => n.work_item_id === r.id)) && (
                       <div className="space-y-1.5 text-sm">
-                        <p className="text-xs text-muted-foreground">ไฟล์แนบและลิงก์</p>
+                        <p className="text-xs text-muted-foreground">ไฟล์แนบและข้อความ</p>
                         {files.filter((a) => a.work_item_id === r.id).map((a) => (
                           <p key={a.id} className="flex items-center gap-2"><Paperclip className="size-4 shrink-0 text-muted-foreground" aria-hidden />
                             <a className="break-all font-medium text-primary underline" href={`${base}/attachments/${a.id}`}>{a.filename}</a>
                             <span className="text-xs text-muted-foreground">{fmtSize(a.size)}</span></p>
                         ))}
-                        {links.filter((l) => l.work_item_id === r.id).map((l) => (
-                          <p key={l.id} className="flex items-center gap-2"><Link2 className="size-4 shrink-0 text-muted-foreground" aria-hidden />
-                            <a className="break-all font-medium text-primary underline" href={l.url} target="_blank" rel="noopener noreferrer">{l.url}</a></p>
+                        {notes.filter((n) => n.work_item_id === r.id).map((n) => (
+                          <div key={n.id} className="rounded-lg bg-muted px-3 py-2"><Linkified text={n.body} /></div>
                         ))}
                       </div>
                     )}

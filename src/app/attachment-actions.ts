@@ -2,7 +2,7 @@
 import { revalidatePath } from "next/cache";
 import { q } from "@/lib/db";
 import { requireUser, type User } from "@/lib/auth";
-import { parseLinks, readUploads, saveLinks, saveUploads } from "@/lib/attachments";
+import { parseNote, readUploads, saveNote, saveUploads } from "@/lib/attachments";
 
 export type AttachState = { error?: string; ok?: boolean } | undefined;
 
@@ -17,10 +17,10 @@ export async function addAttachments(itemId: number, _: AttachState, f: FormData
   if (!(await canEdit(u, itemId))) return { error: "ไม่มีสิทธิ์แก้ไขรายการนี้" };
   const up = await readUploads(f);
   if ("error" in up) return up;
-  const ln = parseLinks(String(f.get("links") ?? ""));
-  if ("error" in ln) return ln;
-  if (!up.files.length && !ln.links.length) return { error: "เลือกไฟล์หรือใส่ลิงก์อย่างน้อยหนึ่งรายการ" };
-  const err = (await saveUploads(itemId, up.files, { userId: u.id, requester: false })) ?? (await saveLinks(itemId, ln.links, u.id));
+  const nt = parseNote(String(f.get("note") ?? ""));
+  if ("error" in nt) return nt;
+  if (!up.files.length && !nt.note) return { error: "เลือกไฟล์หรือพิมพ์ข้อความอย่างน้อยหนึ่งรายการ" };
+  const err = (await saveUploads(itemId, up.files, { userId: u.id, requester: false })) ?? (await saveNote(itemId, nt.note, u.id));
   if (err) return { error: err };
   revalidatePath(`/tasks/${itemId}`);
   return { ok: true };
@@ -33,9 +33,9 @@ export async function deleteAttachment(itemId: number, attId: number) {
   revalidatePath(`/tasks/${itemId}`);
 }
 
-export async function deleteLink(itemId: number, linkId: number) {
+export async function deleteNote(itemId: number, noteId: number) {
   const u = await requireUser();
   if (!(await canEdit(u, itemId))) return;
-  await q("DELETE FROM work_item_links WHERE id = $1 AND work_item_id = $2", [linkId, itemId]);
+  await q("DELETE FROM work_item_notes WHERE id = $1 AND work_item_id = $2", [noteId, itemId]);
   revalidatePath(`/tasks/${itemId}`);
 }

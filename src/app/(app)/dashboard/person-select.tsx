@@ -7,7 +7,7 @@ export default function PersonSelect({ days, value, people }: { days: number; va
   const router = useRouter();
   return (
     <Select name="user" defaultValue={value ?? ""} className="w-52" aria-label="มุมมอง"
-      onValueChange={(v) => router.push(`/dashboard?days=${days}${v ? `&user=${v}` : ""}`)}>
+      onValueChange={(v) => router.push(`/dashboard?days=${days}${v ? `&user=${v}` : ""}`, { scroll: false })}>
       <option value="">ทั้งกลุ่มงาน</option>
       {people.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
     </Select>

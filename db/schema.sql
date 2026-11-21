@@ -93,11 +93,19 @@ CREATE TABLE IF NOT EXISTS attachments (
   created_at   timestamptz NOT NULL DEFAULT now()
 );
 CREATE INDEX IF NOT EXISTS attachments_item_idx ON attachments (work_item_id);
-CREATE TABLE IF NOT EXISTS work_item_links (
+-- Free-text notes on a work item (delivery message, intranet link, anything). Replaces the earlier links-only table.
+CREATE TABLE IF NOT EXISTS work_item_notes (
   id           serial PRIMARY KEY,
   work_item_id int NOT NULL REFERENCES work_items(id) ON DELETE CASCADE,
-  url          text NOT NULL,
+  body         text NOT NULL,
   added_by     int REFERENCES users(id) ON DELETE SET NULL,
   created_at   timestamptz NOT NULL DEFAULT now()
 );
-CREATE INDEX IF NOT EXISTS work_item_links_item_idx ON work_item_links (work_item_id);
+CREATE INDEX IF NOT EXISTS work_item_notes_item_idx ON work_item_notes (work_item_id);
+DO $$ BEGIN
+  IF to_regclass('public.work_item_links') IS NOT NULL THEN
+    INSERT INTO work_item_notes (work_item_id, body, added_by, created_at)
+      SELECT work_item_id, url, added_by, created_at FROM work_item_links ORDER BY id;
+    DROP TABLE work_item_links;
+  END IF;
+END $$;

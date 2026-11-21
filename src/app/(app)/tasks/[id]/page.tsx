@@ -5,8 +5,9 @@ import { getItem } from "@/lib/items";
 import { q } from "@/lib/db";
 import { STATUS_LABEL, PRIORITY_LABEL, TICKET_STATUSES, DAILY_STATUSES, fmtDate, fmtDateTime, fmtTime } from "@/lib/labels";
 import { fmtSize } from "@/lib/upload-limits";
-import { listAttachments, listLinks } from "@/lib/attachments";
-import { deleteAttachment, deleteLink } from "@/app/attachment-actions";
+import { listAttachments, listNotes } from "@/lib/attachments";
+import { Linkified } from "@/components/linkified";
+import { deleteAttachment, deleteNote } from "@/app/attachment-actions";
 import AttachForm from "./attach-form";
 import { StatusBadge } from "@/components/badge";
 import { Button } from "@/components/ui/button";
@@ -14,7 +15,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Field } from "@/components/ui/label";
 import { Select } from "@/components/ui/select";
 import { updateTicket } from "@/app/actions";
-import { Paperclip, Link2, Trash2 } from "lucide-react";
+import { Paperclip, Trash2 } from "lucide-react";
 
 export default async function DetailPage({ params }: { params: Promise<{ id: string }> }) {
   const u = await requireUser();
@@ -22,7 +23,7 @@ export default async function DetailPage({ params }: { params: Promise<{ id: str
   const item = Number.isInteger(id) ? await getItem(u, id) : undefined;
   if (!item) notFound();
 
-  const [files, links] = await Promise.all([listAttachments([id]), listLinks([id])]);
+  const [files, notes] = await Promise.all([listAttachments([id]), listNotes([id])]);
   const [log, staff] = await Promise.all([
     q<{ from_status: string | null; to_status: string; who: string; changed_at: string }>(
       `SELECT l.from_status, l.to_status, COALESCE(u.name, 'ผู้แจ้ง') AS who, l.changed_at FROM work_item_status_log l
@@ -82,9 +83,9 @@ export default async function DetailPage({ params }: { params: Promise<{ id: str
               <div className="border-t border-border pt-5">{list(facts)}</div>
             </CardContent>
           </Card>
-          {(files.length > 0 || links.length > 0) && (
+          {(files.length > 0 || notes.length > 0) && (
             <Card>
-              <CardHeader><CardTitle>ไฟล์แนบและลิงก์</CardTitle></CardHeader>
+              <CardHeader><CardTitle>ไฟล์แนบและข้อความ</CardTitle></CardHeader>
               <CardContent className="space-y-2">
                 {files.map((a) => (
                   <div key={a.id} className="flex flex-wrap items-center gap-2 text-sm">
@@ -98,14 +99,15 @@ export default async function DetailPage({ params }: { params: Promise<{ id: str
                     )}
                   </div>
                 ))}
-                {links.map((l) => (
-                  <div key={l.id} className="flex flex-wrap items-center gap-2 text-sm">
-                    <Link2 className="size-4 shrink-0 text-muted-foreground" aria-hidden />
-                    <a className="min-w-0 break-all font-medium text-primary underline" href={l.url} target="_blank" rel="noopener noreferrer">{l.url}</a>
-                    <span className="text-xs text-muted-foreground">{l.adder ?? "-"} · {fmtDateTime(l.created_at)}</span>
+                {notes.map((n) => (
+                  <div key={n.id} className="flex flex-wrap items-start gap-2 rounded-lg bg-muted px-3 py-2">
+                    <div className="min-w-0 flex-1 space-y-1">
+                      <Linkified text={n.body} />
+                      <p className="text-xs text-muted-foreground">{n.adder ?? "-"} · {fmtDateTime(n.created_at)}</p>
+                    </div>
                     {canUpdate && (
-                      <form action={deleteLink.bind(null, id, l.id)} className="ml-auto">
-                        <Button size="sm" variant="ghost" className="text-destructive hover:bg-red-50" aria-label={`ลบลิงก์ ${l.url}`}><Trash2 aria-hidden />ลบ</Button>
+                      <form action={deleteNote.bind(null, id, n.id)}>
+                        <Button size="sm" variant="ghost" className="text-destructive hover:bg-red-50" aria-label="ลบข้อความ"><Trash2 aria-hidden />ลบ</Button>
                       </form>
                     )}
                   </div>
