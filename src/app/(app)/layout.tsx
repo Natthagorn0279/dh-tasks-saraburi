@@ -15,8 +15,8 @@ export default async function AppLayout({ children }: { children: React.ReactNod
   const links = [
     { href: "/tasks", label: "งานทั้งหมด", badge: waiting, show: true },
     { href: "/tasks/new", label: "บันทึกงาน", show: true },
-    { href: "/report", label: "รายงานกิจกรรม", show: true },
-    { href: "/dashboard", label: "Dashboard", show: true },
+    { href: "/report", label: "ดูงานที่รับผิดชอบ", show: true },
+    { href: "/dashboard", label: "สรุปข้อมูล", show: true },
     { href: "/settings", label: "ตั้งค่า", show: true },
   ].filter((l) => l.show);
   return (

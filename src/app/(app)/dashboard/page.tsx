@@ -69,7 +69,7 @@ export default async function DashboardPage({ searchParams }: { searchParams: SP
     <div className="space-y-6">
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div className="space-y-0.5">
-          <h1 className="text-2xl font-bold tracking-tight">Dashboard</h1>
+          <h1 className="text-2xl font-bold tracking-tight">สรุปข้อมูล</h1>
           <p className="text-sm text-muted-foreground">{who ? `ภาพรวมงานของ ${who.name}` : "ภาพรวมงานทั้งกลุ่มงาน"} · ย้อนหลัง {days} วัน</p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
@@ -124,12 +124,12 @@ export default async function DashboardPage({ searchParams }: { searchParams: SP
       <div className="grid gap-4 lg:grid-cols-2">
         <Card>
           <CardHeader><CardTitle>คำขอแยกตามหมวดหมู่</CardTitle></CardHeader>
-          <CardContent>{cats.length ? <HBar data={cats} unit="รายการ" /> : empty}</CardContent>
+          <CardContent>{cats.length ? <HBar data={cats} unit="รายการ" color="var(--series-3)" /> : empty}</CardContent>
         </Card>
         {!who && (
           <Card>
             <CardHeader><CardTitle>ชั่วโมงทำงานรวมแยกตามเจ้าหน้าที่</CardTitle></CardHeader>
-            <CardContent>{staff.length ? <HBar data={staff.map((s) => ({ name: s.name, value: s.hours }))} unit="ชม." color="var(--primary)" /> : empty}</CardContent>
+            <CardContent>{staff.length ? <HBar data={staff.map((s) => ({ name: s.name, value: s.hours }))} unit="ชม." color="var(--series-1)" /> : empty}</CardContent>
           </Card>
         )}
       </div>

@@ -23,8 +23,9 @@
   --input: #c5d2cf;
   --ring: #0f766e;
   --destructive: #b42318;
-  --series-1: #2a78d6;
-  --series-2: #eb6834;
+  --series-1: #0f766e;
+  --series-2: #6ee7b7;
+  --series-3: #2f9e87;
 }
 
 @theme inline {

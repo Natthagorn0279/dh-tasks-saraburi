@@ -9,13 +9,13 @@ import { Card, CardContent } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Field } from "@/components/ui/label";
 
-export default async function CategoriesPage({ searchParams }: { searchParams: Promise<{ error?: string; hide?: string }> }) {
+export default async function CategoriesPage({ searchParams }: { searchParams: Promise<{ error?: string; show?: string }> }) {
   await requireUser("ADMIN");
-  const { error, hide } = await searchParams;
-  const hideOff = hide === "1";
+  const { error, show } = await searchParams;
+  const showOff = show === "1"; // inactive categories stay hidden until asked for
   const cats = await q<{ id: number; name: string; active: boolean }>("SELECT id, name, active FROM categories ORDER BY name");
   const inactive = cats.filter((c) => !c.active).length;
-  const shown = hideOff ? cats.filter((c) => c.active) : cats;
+  const shown = showOff ? cats : cats.filter((c) => c.active);
   return (
     <div className="max-w-2xl space-y-4">
       {error && <p role="alert" className="rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm font-medium text-red-800">{error}</p>}
@@ -27,9 +27,9 @@ export default async function CategoriesPage({ searchParams }: { searchParams: P
       </Card>
       {inactive > 0 && (
         <div className="flex justify-end">
-          <Link href={hideOff ? "/settings/categories" : "/settings/categories?hide=1"} className={buttonVariants({ variant: "outline", size: "sm" })}>
-            {hideOff ? <Eye aria-hidden /> : <EyeOff aria-hidden />}
-            {hideOff ? `แสดงหมวดหมู่ที่ปิดการใช้งาน (${inactive})` : `ซ่อนหมวดหมู่ที่ปิดการใช้งาน (${inactive})`}
+          <Link href={showOff ? "/settings/categories" : "/settings/categories?show=1"} className={buttonVariants({ variant: "outline", size: "sm" })}>
+            {showOff ? <EyeOff aria-hidden /> : <Eye aria-hidden />}
+            {showOff ? `ซ่อนหมวดหมู่ที่ปิดการใช้งาน (${inactive})` : `แสดงหมวดหมู่ที่ปิดการใช้งาน (${inactive})`}
           </Link>
         </div>
       )}
