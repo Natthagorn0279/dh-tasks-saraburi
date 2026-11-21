@@ -28,7 +28,7 @@ export function DatePicker({ name, id, defaultValue, max, min, className, cleara
         "cursor-pointer hover:border-primary/50 focus-visible:outline-2 focus-visible:outline-ring data-[state=open]:border-ring data-[state=open]:outline-2 data-[state=open]:outline-ring",
         className,
       )}>
-        <span className={value ? "" : "text-muted-foreground"}>{value ? show(value) : placeholder}</span>
+        <span className={value ? "whitespace-nowrap" : "text-muted-foreground"}>{value ? show(value) : placeholder}</span>
         <CalendarDays className={cn("size-4 shrink-0 text-muted-foreground", clearable && value && "invisible")} aria-hidden />
       </Popover.Trigger>
       {clearable && value && (

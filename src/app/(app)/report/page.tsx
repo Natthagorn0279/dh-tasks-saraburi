@@ -37,11 +37,11 @@ export default async function ReportPage({ searchParams }: { searchParams: SP })
   return (
     <div className="space-y-4">
       <h1 className="text-xl font-bold">รายงานกิจกรรม</h1>
-      <form className="card flex flex-wrap gap-3 items-end no-print">
-        <div className="min-w-64 grow">
+      <form className="card grid grid-cols-2 gap-3 no-print sm:grid-cols-3 lg:grid-cols-[minmax(0,2.3fr)_repeat(2,minmax(0,1.3fr))_repeat(3,minmax(0,0.9fr))]">
+        <div className="col-span-full lg:col-span-1">
           <label className="label label-accent" htmlFor="search">ค้นหา</label>
           <div className="flex gap-2">
-            <Select id="field" name="field" defaultValue={field} className="w-36 shrink-0" aria-label="ค้นหาด้วย">
+            <Select id="field" name="field" defaultValue={field} className="w-28 shrink-0" aria-label="ค้นหาด้วย">
               <option value="title">หัวข้อ</option>
               <option value="id">เลขคำขอ</option>
               <option value="requester">ผู้แจ้ง</option>
@@ -49,30 +49,32 @@ export default async function ReportPage({ searchParams }: { searchParams: SP })
             <input id="search" name="search" defaultValue={search} className="input min-w-0 grow" />
           </div>
         </div>
-        <div><label className="label label-accent" htmlFor="from">ตั้งแต่</label><DatePicker id="from" name="from" defaultValue={from} /></div>
-        <div><label className="label label-accent" htmlFor="to">ถึง</label><DatePicker id="to" name="to" defaultValue={to} /></div>
+        <div><label className="label label-accent" htmlFor="from">ตั้งแต่</label><DatePicker id="from" name="from" defaultValue={from} className="min-w-0" /></div>
+        <div><label className="label label-accent" htmlFor="to">ถึง</label><DatePicker id="to" name="to" defaultValue={to} className="min-w-0" /></div>
         <div>
           <label className="label label-accent" htmlFor="type">ประเภท</label>
-          <Select id="type" name="type" defaultValue={type} className="w-40">
+          <Select id="type" name="type" defaultValue={type} className="w-full">
             <option value="">ทั้งหมด</option><option value="TICKET">คำขอ</option><option value="DAILY">งานประจำวัน</option>
           </Select>
         </div>
         <div>
           <label className="label label-accent" htmlFor="status">สถานะ</label>
-          <Select id="status" name="status" defaultValue={status} className="w-40">
+          <Select id="status" name="status" defaultValue={status} className="w-full">
             <option value="">ทั้งหมด</option>
             {Object.entries(STATUS_LABEL).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
           </Select>
         </div>
         <div>
           <label className="label label-accent" htmlFor="priority">ความเร่งด่วน</label>
-          <Select id="priority" name="priority" defaultValue={priority} className="w-40">
+          <Select id="priority" name="priority" defaultValue={priority} className="w-full">
             <option value="">ทั้งหมด</option>
             {Object.entries(PRIORITY_LABEL).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
           </Select>
         </div>
-        <button className="btn">แสดงรายงาน</button>
-        <a className="btn btn-ghost" href={`${base}/report/csv?${qs}`}>ดาวน์โหลด CSV</a>
+        <div className="col-span-full flex flex-wrap gap-3">
+          <button className="btn">แสดงรายการ</button>
+          <a className="btn btn-ghost" href={`${base}/report/csv?${qs}`}>ดาวน์โหลด CSV</a>
+        </div>
       </form>
 
       <p className="text-sm text-ink2">
@@ -87,10 +89,10 @@ export default async function ReportPage({ searchParams }: { searchParams: SP })
         <div className="card p-0 overflow-hidden">
           <table className="stack w-full table-fixed">
             <colgroup>
-              <col className="w-28" /><col className="w-24" /><col /><col className="w-40" /><col className="w-24" /><col className="w-44" />
+              <col className="w-28" /><col className="w-24" /><col /><col className="w-48" /><col className="w-24" /><col className="w-44" />
             </colgroup>
             <thead>
-              <tr><th className="th">ประเภท</th><th className="th">เวลา</th><th className="th">หัวข้อ</th><th className="th">ผู้บันทึก</th><th className="th">ใช้เวลา</th><th className="th">สถานะ</th></tr>
+              <tr><th className="th">ประเภท</th><th className="th">เวลา</th><th className="th">หัวข้อ</th><th className="th">ผู้ร้องขอ</th><th className="th">ใช้เวลา</th><th className="th">สถานะ</th></tr>
             </thead>
             {[...byDay.entries()].map(([day, items]) => (
               <tbody key={day}>
@@ -105,7 +107,10 @@ export default async function ReportPage({ searchParams }: { searchParams: SP })
                     <td className="td num whitespace-nowrap" data-label="เวลา">{fmtTime(r.work_time)} น.</td>
                     <td className="td grow-title break-words"><Link className="text-brand underline" href={`/tasks/${r.id}`}>{r.title}</Link>
                       {r.category && <span className="text-ink2 font-normal"> · {r.category}</span>}</td>
-                    <td className="td" data-label="ผู้บันทึก">{r.reporter ?? (r.requester_name || "-")}</td>
+                    <td className="td" data-label="ผู้ร้องขอ">
+                      <span className="block font-medium">{r.requester_name || "-"}</span>
+                      <span className="block text-xs text-muted-foreground">{r.requester_unit || "-"}</span>
+                    </td>
                     <td className="td num whitespace-nowrap" data-label="ใช้เวลา">{r.minutes_spent ? `${r.minutes_spent} นาที` : "-"}</td>
                     <td className="td"><StatusBadge status={r.status} priority={r.priority} /></td>
                   </tr>

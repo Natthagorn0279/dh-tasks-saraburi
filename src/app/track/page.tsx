@@ -53,7 +53,7 @@ export default async function TrackPage() {
           <p className="text-muted-foreground">คำขอทั้งหมดของ <strong className="text-foreground">{names.get(emp) ?? emp}</strong> (รหัส {emp}) กดที่รายการเพื่อดูประวัติ</p>
         </div>
         {items.length === 0 ? (
-          <Card className="p-6 text-center text-muted-foreground">ยังไม่มีคำขอที่แจ้งด้วยรหัสนี้ (คำขอที่แจ้งก่อนระบบเข้าสู่ระบบจะไม่แสดงที่นี่)</Card>
+          <Card className="p-6 text-center text-muted-foreground">ไม่พบคำขอที่แจ้งด้วยรหัสนี้</Card>
         ) : (
           <div className="space-y-3">
             {items.map((r) => (
