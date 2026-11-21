@@ -1,17 +1,21 @@
-import { Pencil, Plus } from "lucide-react";
+import Link from "next/link";
+import { Eye, EyeOff, Pencil, Plus } from "lucide-react";
 import { requireUser } from "@/lib/auth";
 import { q } from "@/lib/db";
 import { createCategory, toggleCategory, updateCategory } from "@/app/actions";
 import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
+import { Button, buttonVariants } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Field } from "@/components/ui/label";
 
-export default async function CategoriesPage({ searchParams }: { searchParams: Promise<{ error?: string }> }) {
+export default async function CategoriesPage({ searchParams }: { searchParams: Promise<{ error?: string; hide?: string }> }) {
   await requireUser("ADMIN");
-  const { error } = await searchParams;
+  const { error, hide } = await searchParams;
+  const hideOff = hide === "1";
   const cats = await q<{ id: number; name: string; active: boolean }>("SELECT id, name, active FROM categories ORDER BY name");
+  const inactive = cats.filter((c) => !c.active).length;
+  const shown = hideOff ? cats.filter((c) => c.active) : cats;
   return (
     <div className="max-w-2xl space-y-4">
       {error && <p role="alert" className="rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm font-medium text-red-800">{error}</p>}
@@ -21,9 +25,17 @@ export default async function CategoriesPage({ searchParams }: { searchParams: P
           <Button><Plus aria-hidden />เพิ่ม</Button>
         </form>
       </Card>
+      {inactive > 0 && (
+        <div className="flex justify-end">
+          <Link href={hideOff ? "/settings/categories" : "/settings/categories?hide=1"} className={buttonVariants({ variant: "outline", size: "sm" })}>
+            {hideOff ? <Eye aria-hidden /> : <EyeOff aria-hidden />}
+            {hideOff ? `แสดงหมวดหมู่ที่ปิดการใช้งาน (${inactive})` : `ซ่อนหมวดหมู่ที่ปิดการใช้งาน (${inactive})`}
+          </Link>
+        </div>
+      )}
       <Card>
         <ul className="divide-y divide-border">
-          {cats.map((c) => (
+          {shown.map((c) => (
             <li key={c.id} className="flex flex-wrap items-center gap-2 px-4 py-3">
               {/* Rename and enable/disable are separate forms: one button must not submit the other's field. */}
               <form action={updateCategory.bind(null, c.id)} className="flex min-w-0 grow items-center gap-2">
@@ -39,7 +51,7 @@ export default async function CategoriesPage({ searchParams }: { searchParams: P
             </li>
           ))}
         </ul>
-        {cats.length === 0 && <CardContent className="text-center text-muted-foreground">ยังไม่มีหมวดหมู่</CardContent>}
+        {shown.length === 0 && <CardContent className="text-center text-muted-foreground">ยังไม่มีหมวดหมู่</CardContent>}
       </Card>
     </div>
   );
