@@ -8,7 +8,7 @@ import { Card } from "@/components/ui/card";
 import { Field } from "@/components/ui/label";
 import { Input, Select, Textarea } from "@/components/ui/input";
 
-export default function RequestForm({ categories }: { categories: { id: number; name: string }[] }) {
+export default function RequestForm({ categories, staff }: { categories: { id: number; name: string }[]; staff: { id: number; name: string }[] }) {
   const [state, action, pending] = useActionState(submitRequest, undefined);
 
   if (state?.id) {
@@ -48,6 +48,12 @@ export default function RequestForm({ categories }: { categories: { id: number; 
               </Select>
             </Field>
           </div>
+          <Field label="ผู้ดำเนินการ" htmlFor="assignee_id" hint="ไม่บังคับ ระบุเมื่ออยากให้เจ้าหน้าที่คนใดคนหนึ่งดูแลงานนี้ หากไม่ระบุ เจ้าหน้าที่จะรับงานตามคิว">
+            <Select id="assignee_id" name="assignee_id" defaultValue="">
+              <option value="">ไม่ระบุ (ให้เจ้าหน้าที่รับตามคิว)</option>
+              {staff.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}
+            </Select>
+          </Field>
         </fieldset>
         <hr className="border-border" />
         <fieldset className="space-y-4">

@@ -2,28 +2,34 @@ import Link from "next/link";
 import { Inbox, Plus, Search } from "lucide-react";
 import { requireUser } from "@/lib/auth";
 import { listItems, listQueue } from "@/lib/items";
+import { q } from "@/lib/db";
 import { claimTicket } from "@/app/actions";
-import { STATUS_LABEL, fmtDate, fmtTime } from "@/lib/labels";
+import { STATUS_LABEL, PRIORITY_LABEL, fmtDate, fmtTime } from "@/lib/labels";
 import { StatusBadge } from "@/components/badge";
 import { Badge } from "@/components/ui/badge";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Card, CardHeader, CardTitle } from "@/components/ui/card";
 import { Field } from "@/components/ui/label";
 import { Input, Select } from "@/components/ui/input";
+import { DatePicker } from "@/components/ui/date-picker";
 
 type SP = Promise<Record<string, string | undefined>>;
 
 export default async function TasksPage({ searchParams }: { searchParams: SP }) {
   const u = await requireUser();
   const sp = await searchParams;
-  const [rows, queue] = await Promise.all([
-    listItems(u, { type: sp.type, status: sp.status, search: sp.search }),
+  const dateOk = (s?: string) => (s && /^\d{4}-\d{2}-\d{2}$/.test(s) ? s : "");
+  const [rows, queue, people, cats] = await Promise.all([
+    listItems(u, { type: sp.type, status: sp.status, search: sp.search, field: sp.field, from: dateOk(sp.from), to: dateOk(sp.to),
+      priority: sp.priority, assignee: sp.assignee, category: sp.category }),
     listQueue(),
+    q<{ id: number; name: string }>("SELECT id, name FROM users WHERE active ORDER BY name"),
+    q<{ id: number; name: string }>("SELECT id, name FROM categories ORDER BY name"),
   ]);
   return (
     <div className="space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <h1 className="text-2xl font-bold tracking-tight">{u.role === "STAFF" ? "งานของฉัน" : "งานทั้งหมด"}</h1>
+        <h1 className="text-2xl font-bold tracking-tight">งานทั้งหมด</h1>
         <Link href="/tasks/new" className={buttonVariants()}><Plus aria-hidden />บันทึกงาน</Link>
       </div>
 
@@ -42,7 +48,10 @@ export default async function TasksPage({ searchParams }: { searchParams: SP }) 
                     <span className="block font-medium">{fmtDate(r.work_date)}</span>
                     <span className="num block text-xs text-muted-foreground">{fmtTime(r.work_time)} น.</span>
                   </td>
-                  <td className="td" data-label="หน่วยงาน">{r.requester_unit || "-"}</td>
+                  <td className="td" data-label="ผู้ร้องขอ">
+                    <span className="block font-medium">{r.requester_name || "-"}</span>
+                    <span className="block text-xs text-muted-foreground">{r.requester_unit || "-"}</span>
+                  </td>
                   <td className="td"><StatusBadge status={r.status} priority={r.priority} /></td>
                   <td className="td act sm:text-right">
                     <form action={claimTicket.bind(null, r.id)}><Button size="sm">รับงาน</Button></form>
@@ -55,10 +64,21 @@ export default async function TasksPage({ searchParams }: { searchParams: SP }) 
       )}
 
       <Card>
-        <form className="flex flex-wrap items-end gap-3 p-4">
-          <Field accent label="ค้นหา (หัวข้อ/หน่วยงาน)" htmlFor="search" className="min-w-48 grow">
-            <Input id="search" name="search" defaultValue={sp.search} />
-          </Field>
+        <form className="grid gap-3 p-4 sm:grid-cols-2 lg:grid-cols-4">
+          <div className="sm:col-span-2">
+            <Field accent label="ค้นหา" htmlFor="search">
+              <div className="flex gap-2">
+                <Select id="field" name="field" defaultValue={sp.field ?? "title"} className="w-36 shrink-0" aria-label="ค้นหาด้วย">
+                  <option value="title">หัวข้อ</option>
+                  <option value="id">เลขคำขอ</option>
+                  <option value="requester">ผู้แจ้ง</option>
+                </Select>
+                <Input id="search" name="search" defaultValue={sp.search} className="min-w-0 grow" />
+              </div>
+            </Field>
+          </div>
+          <Field accent label="วันที่ส่งคำขอ ตั้งแต่" htmlFor="from"><DatePicker id="from" name="from" defaultValue={dateOk(sp.from)} max={dateOk(sp.to) || undefined} clearable /></Field>
+          <Field accent label="ถึง" htmlFor="to"><DatePicker id="to" name="to" defaultValue={dateOk(sp.to)} min={dateOk(sp.from) || undefined} clearable /></Field>
           <Field accent label="ประเภท" htmlFor="type">
             <Select id="type" name="type" defaultValue={sp.type ?? ""}>
               <option value="">ทั้งหมด</option>
@@ -72,7 +92,29 @@ export default async function TasksPage({ searchParams }: { searchParams: SP }) 
               {Object.entries(STATUS_LABEL).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
             </Select>
           </Field>
-          <Button variant="secondary"><Search aria-hidden />กรอง</Button>
+          <Field accent label="ความเร่งด่วน" htmlFor="priority">
+            <Select id="priority" name="priority" defaultValue={sp.priority ?? ""}>
+              <option value="">ทั้งหมด</option>
+              {Object.entries(PRIORITY_LABEL).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
+            </Select>
+          </Field>
+          <Field accent label="ผู้รับผิดชอบ" htmlFor="assignee">
+            <Select id="assignee" name="assignee" defaultValue={sp.assignee ?? ""}>
+              <option value="">ทั้งหมด</option>
+              <option value="none">ยังไม่มีผู้รับงาน</option>
+              {people.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
+            </Select>
+          </Field>
+          <Field accent label="หมวดหมู่" htmlFor="category">
+            <Select id="category" name="category" defaultValue={sp.category ?? ""}>
+              <option value="">ทั้งหมด</option>
+              {cats.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
+            </Select>
+          </Field>
+          <div className="flex items-end gap-2 sm:col-span-2 lg:col-span-4">
+            <Button variant="secondary"><Search aria-hidden />กรอง</Button>
+            <Link href="/tasks" className={buttonVariants({ variant: "ghost" })}>ล้างตัวกรอง</Link>
+          </div>
         </form>
       </Card>
 
@@ -80,7 +122,7 @@ export default async function TasksPage({ searchParams }: { searchParams: SP }) 
         <table className="stack w-full">
           <thead>
             <tr><th className="th">#</th><th className="th">วันที่ / เวลา</th><th className="th">ประเภท</th><th className="th">หัวข้อ</th>
-              <th className="th">หน่วยงาน</th><th className="th">สถานะ</th><th className="th">ผู้รับผิดชอบ</th></tr>
+              <th className="th">ผู้ร้องขอ</th><th className="th">สถานะ</th><th className="th">ผู้รับผิดชอบ</th></tr>
           </thead>
           <tbody>
             {rows.map((r) => (
@@ -92,9 +134,12 @@ export default async function TasksPage({ searchParams }: { searchParams: SP }) 
                   </td>
                 <td className="td whitespace-nowrap" data-label="ประเภท">{r.type === "TICKET" ? "คำขอ" : "งานประจำวัน"}</td>
                 <td className="td grow-title break-words"><Link className="font-medium text-primary underline" href={`/tasks/${r.id}`}>{r.title}</Link></td>
-                <td className="td" data-label="หน่วยงาน">{r.requester_unit || "-"}</td>
+                <td className="td" data-label="ผู้ร้องขอ">
+                    <span className="block font-medium">{r.requester_name || "-"}</span>
+                    <span className="block text-xs text-muted-foreground">{r.requester_unit || "-"}</span>
+                  </td>
                 <td className="td"><StatusBadge status={r.status} priority={r.priority} /></td>
-                <td className="td" data-label="ผู้รับผิดชอบ">{r.assignee ?? "-"}</td>
+                <td className="td" data-label="ผู้รับผิดชอบ">{r.assignee ?? (r.type === "TICKET" ? <span className="italic text-muted-foreground">ยังไม่มีผู้รับงาน</span> : "-")}</td>
               </tr>
             ))}
           </tbody>

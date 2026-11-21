@@ -83,7 +83,7 @@ export default async function DashboardPage({ searchParams }: { searchParams: SP
                 <tr key={r.id}>
                   <td className="td grow-title"><Link className="text-brand underline" href={`/tasks/${r.id}`}>{r.title}</Link></td>
                   <td className="td" data-label="หน่วยงาน">{r.requester_unit || "-"}</td>
-                  <td className="td" data-label="ผู้รับผิดชอบ">{r.assignee ?? "ยังไม่มีผู้รับ"}</td>
+                  <td className="td" data-label="ผู้รับผิดชอบ">{r.assignee ?? <span className="italic text-muted-foreground">ยังไม่มีผู้รับงาน</span>}</td>
                   <td className="td"><StatusBadge status={r.status} priority={r.priority} /></td>
                 </tr>
               ))}

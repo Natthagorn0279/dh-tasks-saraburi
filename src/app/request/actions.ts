@@ -37,11 +37,13 @@ export async function submitRequest(_: RequestState, f: FormData): Promise<Reque
   if (recent[0].n >= MAX_PER_10_MIN) return { error: "มีคำขอเข้ามามากผิดปกติ กรุณาลองใหม่ภายหลัง หรือโทรแจ้งเจ้าหน้าที่โดยตรง" };
 
   const catId = parseInt(str(f, "category_id")) || null;
+  const assigneeId = parseInt(str(f, "assignee_id")) || null;
   const description = `เบอร์ติดต่อ: ${phone}\n\n${str(f, "description")}`.trim();
   const rows = await q<{ id: number }>(
-    `INSERT INTO work_items (type,title,description,category_id,requester_unit,requester_name,priority,status,reporter_id)
-     VALUES ('TICKET',$1,$2,(SELECT id FROM categories WHERE id=$3 AND active),$4,$5,$6,'OPEN',$7) RETURNING id`,
-    [title, description, catId, unit, name, priority, uid]);
+    `INSERT INTO work_items (type,title,description,category_id,requester_unit,requester_name,priority,status,reporter_id,assignee_id)
+     VALUES ('TICKET',$1,$2,(SELECT id FROM categories WHERE id=$3 AND active),$4,$5,$6,'OPEN',$7,
+             (SELECT id FROM users WHERE id=$8 AND active)) RETURNING id`,
+    [title, description, catId, unit, name, priority, uid, assigneeId]);
   await q("INSERT INTO work_item_status_log (work_item_id,from_status,to_status,changed_by) VALUES ($1,NULL,'OPEN',$2)",
     [rows[0].id, uid]);
   return { id: rows[0].id };

@@ -10,6 +10,7 @@ export const metadata = { title: "แจ้งคำขอ – กลุ่ม�
 // Public page: deliberately no requireUser().
 export default async function RequestPage() {
   const cats = await q<{ id: number; name: string }>("SELECT id, name FROM categories WHERE active ORDER BY name");
+  const staff = await q<{ id: number; name: string }>("SELECT id, name FROM users WHERE active ORDER BY name");
   return (
     <>
       <header className="border-b border-border bg-card">
@@ -25,7 +26,7 @@ export default async function RequestPage() {
           <h1 className="text-2xl font-bold tracking-tight">แจ้งคำขอ</h1>
           <p className="text-muted-foreground">แจ้งปัญหาหรือขอรับบริการจากกลุ่มงานสุขภาพดิจิทัล ไม่ต้องเข้าสู่ระบบ เจ้าหน้าที่จะติดต่อกลับตามเบอร์ที่ระบุ</p>
         </div>
-        <RequestForm categories={cats} />
+        <RequestForm categories={cats} staff={staff} />
       </main>
     </>
   );

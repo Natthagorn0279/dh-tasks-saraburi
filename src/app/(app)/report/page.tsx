@@ -71,7 +71,7 @@ export default async function ReportPage({ searchParams }: { searchParams: SP })
         <div className="card p-0 overflow-hidden">
           <table className="stack w-full table-fixed">
             <colgroup>
-              <col className="w-28" /><col className="w-16" /><col /><col className="w-40" /><col className="w-24" /><col className="w-44" />
+              <col className="w-28" /><col className="w-24" /><col /><col className="w-40" /><col className="w-24" /><col className="w-44" />
             </colgroup>
             <thead>
               <tr><th className="th">ประเภท</th><th className="th">เวลา</th><th className="th">หัวข้อ</th><th className="th">ผู้รับผิดชอบ</th><th className="th">ใช้เวลา</th><th className="th">สถานะ</th></tr>

@@ -32,7 +32,8 @@ export async function listQueue(): Promise<Row[]> {
                   ORDER BY w.priority = 'URGENT' DESC, w.priority = 'HIGH' DESC, w.id LIMIT 50`);
 }
 
-export type Filters = { type?: string; status?: string; search?: string; from?: string; to?: string; userId?: number };
+export type Filters = { type?: string; status?: string; search?: string; from?: string; to?: string; userId?: number;
+  field?: string; priority?: string; assignee?: string; category?: string };
 
 export async function listItems(u: User, f: Filters, limit = 200): Promise<Row[]> {
   const params: unknown[] = [];
@@ -40,7 +41,15 @@ export async function listItems(u: User, f: Filters, limit = 200): Promise<Row[]
   const add = (sql: string, v: unknown) => { params.push(v); where.push(sql.replaceAll("?",`$${params.length}`)); };
   if (f.type === "TICKET" || f.type === "DAILY") add("w.type = ?", f.type);
   if (f.status) add("w.status = ?", f.status);
-  if (f.search) add("(w.title ILIKE ? OR w.requester_unit ILIKE ?)", `%${f.search}%`);
+  if (f.search) {
+    if (f.field === "id") { const n = parseInt(f.search.replace("#", ""), 10); add("w.id = ?::int", Number.isFinite(n) && n < 2147483647 ? n : 0); }
+    else if (f.field === "requester") add("(w.requester_name ILIKE ? OR w.requester_unit ILIKE ?)", `%${f.search}%`);
+    else add("w.title ILIKE ?", `%${f.search}%`);
+  }
+  if (f.priority) add("w.priority = ?", f.priority);
+  if (f.category) add("w.category_id = ?::int", parseInt(f.category, 10) || 0);
+  if (f.assignee === "none") where.push("w.assignee_id IS NULL");
+  else if (f.assignee) add("w.assignee_id = ?::int", parseInt(f.assignee, 10) || 0);
   if (f.from) add("w.work_date >= ?::date", f.from);
   if (f.to) add("w.work_date <= ?::date", f.to);
   if (f.userId && u.role !== "STAFF") add("(w.reporter_id = ? OR w.assignee_id = ?)", f.userId);
