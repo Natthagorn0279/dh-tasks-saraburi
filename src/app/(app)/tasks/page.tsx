@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { Inbox, Plus, Search } from "lucide-react";
+import { Inbox, Search } from "lucide-react";
 import { requireUser } from "@/lib/auth";
 import { listItems, listQueue } from "@/lib/items";
 import { q } from "@/lib/db";
@@ -30,7 +30,6 @@ export default async function TasksPage({ searchParams }: { searchParams: SP }) 
     <div className="space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <h1 className="text-2xl font-bold tracking-tight">งานทั้งหมด</h1>
-        <Link href="/tasks/new" className={buttonVariants()}><Plus aria-hidden />บันทึกงาน</Link>
       </div>
 
       {queue.length > 0 && (

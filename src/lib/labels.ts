@@ -7,6 +7,8 @@ export const PRIORITY_LABEL: Record<string, string> = {
 };
 export const ROLE_LABEL: Record<string, string> = { STAFF: "เจ้าหน้าที่", MANAGER: "หัวหน้างาน", ADMIN: "ผู้ดูแลระบบ" };
 export const TICKET_STATUSES = ["OPEN", "IN_PROGRESS", "RESOLVED", "CLOSED", "CANCELLED"] as const;
+// Daily work can stay in progress for days (big projects) before it is done.
+export const DAILY_STATUSES = ["IN_PROGRESS", "DONE", "CANCELLED"] as const;
 
 export const fmtDate = (d: string | Date) =>
   new Date(d).toLocaleDateString("th-TH", { day: "numeric", month: "short", year: "numeric", timeZone: "Asia/Bangkok" });

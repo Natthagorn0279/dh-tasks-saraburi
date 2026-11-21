@@ -2,7 +2,7 @@ import Link from "next/link";
 import { requireUser } from "@/lib/auth";
 import { q } from "@/lib/db";
 import { StatusBadge } from "@/components/badge";
-import { Select } from "@/components/ui/select";
+import PersonSelect from "./person-select";
 import { DailyChart, HBar } from "./charts";
 
 type SP = Promise<Record<string, string | undefined>>;
@@ -63,20 +63,13 @@ export default async function DashboardPage({ searchParams }: { searchParams: SP
   return (
     <div className="space-y-4">
       <div className="flex flex-wrap items-center gap-3">
-        <h1 className="text-xl font-bold">Dashboard{who && <span className="font-normal text-ink2"> · {who.name}</span>}</h1>
-        <form className="flex items-center gap-2">
-          <input type="hidden" name="days" value={days} />
-          <Select name="user" defaultValue={uid ?? ""} className="w-52" aria-label="มุมมอง">
-            <option value="">ทั้งกลุ่มงาน</option>
-            {people.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
-          </Select>
-          <button className="btn btn-ghost">แสดง</button>
-        </form>
-        <div className="flex gap-2 ml-auto">
+        <h1 className="text-xl font-bold">Dashboard</h1>
+        <div className="flex flex-wrap items-center gap-2 ml-auto">
           {[7, 30, 90].map((n) => (
             <Link key={n} href={`/dashboard?days=${n}${uid ? `&user=${uid}` : ""}`} aria-current={n === days ? "page" : undefined}
               className={`btn ${n === days ? "" : "btn-ghost"} inline-flex items-center`}>{n} วัน</Link>
           ))}
+          <PersonSelect days={days} value={uid} people={people} />
         </div>
       </div>
 

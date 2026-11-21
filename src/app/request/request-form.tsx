@@ -10,6 +10,7 @@ import { Field } from "@/components/ui/label";
 import { Input, Select, Textarea } from "@/components/ui/input";
 import { SelectOption } from "@/components/ui/select";
 import { Badge } from "@/components/ui/badge";
+import FilePicker from "@/components/file-picker";
 
 export default function RequestForm({ categories, staff, requester }: { categories: { id: number; name: string }[]; staff: { id: number; name: string; nickname: string; duties: string[] }[]; requester: { empId: string; name: string } }) {
   const [state, action, pending] = useActionState(submitRequest, undefined);
@@ -65,6 +66,10 @@ export default function RequestForm({ categories, staff, requester }: { categori
               ))}
             </Select>
           </Field>
+          <div>
+            <span className="mb-1.5 block text-sm font-medium">ไฟล์แนบ</span>
+            <FilePicker label="แนบไฟล์" />
+          </div>
         </fieldset>
         <hr className="border-border" />
         <fieldset className="space-y-4">

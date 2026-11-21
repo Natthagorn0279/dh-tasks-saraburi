@@ -4,6 +4,7 @@ import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
 import { q, pool } from "@/lib/db";
 import { createSession, destroySession, requireUser, type Role } from "@/lib/auth";
+import { readUploads, saveUploads } from "@/lib/attachments";
 
 export type FormState = { error?: string } | undefined;
 
@@ -36,6 +37,11 @@ export async function createItem(_: FormState, f: FormData): Promise<FormState> 
   const workDate = /^\d{4}-\d{2}-\d{2}$/.test(str(f, "work_date")) ? str(f, "work_date") : null;
   const workTime = /^\d{2}:\d{2}$/.test(str(f, "work_time")) ? str(f, "work_time") : null;
   const daily = type === "DAILY";
+  // Daily work may be logged as still in progress (multi-day projects with no fixed end).
+  const dailyStatus = str(f, "status") === "IN_PROGRESS" ? "IN_PROGRESS" : "DONE";
+  const status = daily ? dailyStatus : "OPEN";
+  const up = await readUploads(f);
+  if ("error" in up) return up;
   const rows = await q<{ id: number }>(
     `INSERT INTO work_items (type,title,description,category_id,requester_unit,requester_name,priority,status,
         reporter_id,assignee_id,work_date,minutes_spent,resolved_at,work_time)
@@ -43,10 +49,11 @@ export async function createItem(_: FormState, f: FormData): Promise<FormState> 
         COALESCE($14::time, now()::time(0)))
      RETURNING id`,
     [type, title, str(f, "description"), parseInt(str(f, "category_id")) || null, str(f, "requester_unit"),
-     str(f, "requester_name"), daily ? "NORMAL" : priority, daily ? "DONE" : "OPEN", u.id,
-     daily ? u.id : null, workDate, daily ? minutes : 0, daily, daily ? workTime : null]);
+     str(f, "requester_name"), daily ? "NORMAL" : priority, status, u.id,
+     daily ? u.id : null, workDate, daily ? minutes : 0, daily && status === "DONE", daily ? workTime : null]);
   await q("INSERT INTO work_item_status_log (work_item_id,from_status,to_status,changed_by) VALUES ($1,NULL,$2,$3)",
-    [rows[0].id, daily ? "DONE" : "OPEN", u.id]);
+    [rows[0].id, status, u.id]);
+  await saveUploads(rows[0].id, up.files, { userId: u.id, requester: false });
   revalidatePath("/", "layout");
   redirect(`/tasks/${rows[0].id}`);
 }
@@ -54,27 +61,29 @@ export async function createItem(_: FormState, f: FormData): Promise<FormState> 
 export async function updateTicket(id: number, f: FormData) {
   const u = await requireUser();
   const status = str(f, "status");
-  if (!oneOf(status, ["OPEN", "IN_PROGRESS", "RESOLVED", "CLOSED", "CANCELLED"] as const)) return;
-  const setAssignee = u.role !== "STAFF";
-  const assignee = parseInt(str(f, "assignee_id")) || null;
   const minutes = Math.max(0, Math.min(100000, parseInt(str(f, "minutes")) || 0));
+  const assignee = parseInt(str(f, "assignee_id")) || null;
   const c = await pool.connect();
   try {
     await c.query("BEGIN");
-    // Staff may only touch tickets they reported or are assigned to.
+    // Staff may only touch items they reported or are assigned to.
     const cur = await c.query(
-      `SELECT status FROM work_items WHERE id=$1 AND type='TICKET'
+      `SELECT status, type FROM work_items WHERE id=$1
          AND ($2::boolean OR reporter_id=$3 OR assignee_id=$3) FOR UPDATE`, [id, u.role !== "STAFF", u.id]);
     if (!cur.rows[0]) { await c.query("ROLLBACK"); return; }
+    const ticket = cur.rows[0].type === "TICKET";
+    const allowed = ticket ? ["OPEN", "IN_PROGRESS", "RESOLVED", "CLOSED", "CANCELLED"] : ["IN_PROGRESS", "DONE", "CANCELLED"];
+    if (!oneOf(status, allowed as readonly string[])) { await c.query("ROLLBACK"); return; }
+    const setAssignee = ticket && u.role !== "STAFF"; // only tickets have a hand-picked assignee
     await c.query(
       `UPDATE work_items SET status=$2, minutes_spent=$3, updated_at=now(),
          -- Moving a ticket to "in progress" without an owner makes the person doing it the owner (same as "รับงาน"),
          -- so it can never sit in progress with nobody assigned.
          assignee_id = COALESCE(CASE WHEN $4::boolean THEN $5::int ELSE assignee_id END,
-                                CASE WHEN $2='IN_PROGRESS' THEN $6::int END),
+                                CASE WHEN $2='IN_PROGRESS' AND $7::boolean THEN $6::int END),
          started_at  = CASE WHEN $2='IN_PROGRESS' AND started_at IS NULL THEN now() ELSE started_at END,
-         resolved_at = CASE WHEN $2 IN ('RESOLVED','CLOSED') THEN COALESCE(resolved_at, now()) ELSE NULL END
-       WHERE id=$1`, [id, status, minutes, setAssignee, assignee, u.id]);
+         resolved_at = CASE WHEN $2 IN ('RESOLVED','CLOSED','DONE') THEN COALESCE(resolved_at, now()) ELSE NULL END
+       WHERE id=$1`, [id, status, minutes, setAssignee, assignee, u.id, ticket]);
     if (cur.rows[0].status !== status)
       await c.query("INSERT INTO work_item_status_log (work_item_id,from_status,to_status,changed_by) VALUES ($1,$2,$3,$4)",
         [id, cur.rows[0].status, status, u.id]);

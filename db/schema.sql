@@ -79,3 +79,25 @@ DELETE FROM users WHERE username = 'public-request';
 -- Failed sign-ins on the public pages, used to throttle password guessing.
 CREATE TABLE IF NOT EXISTS login_attempts (key text NOT NULL, at timestamptz NOT NULL DEFAULT now());
 CREATE INDEX IF NOT EXISTS login_attempts_idx ON login_attempts (key, at);
+
+-- Files attached to a request or work item (kept in the database, so one backup covers everything), and delivery links.
+CREATE TABLE IF NOT EXISTS attachments (
+  id           serial PRIMARY KEY,
+  work_item_id int NOT NULL REFERENCES work_items(id) ON DELETE CASCADE,
+  filename     text NOT NULL,
+  content_type text NOT NULL DEFAULT 'application/octet-stream',
+  size         int NOT NULL,
+  data         bytea NOT NULL,
+  uploaded_by  int REFERENCES users(id) ON DELETE SET NULL,
+  by_requester boolean NOT NULL DEFAULT false,
+  created_at   timestamptz NOT NULL DEFAULT now()
+);
+CREATE INDEX IF NOT EXISTS attachments_item_idx ON attachments (work_item_id);
+CREATE TABLE IF NOT EXISTS work_item_links (
+  id           serial PRIMARY KEY,
+  work_item_id int NOT NULL REFERENCES work_items(id) ON DELETE CASCADE,
+  url          text NOT NULL,
+  added_by     int REFERENCES users(id) ON DELETE SET NULL,
+  created_at   timestamptz NOT NULL DEFAULT now()
+);
+CREATE INDEX IF NOT EXISTS work_item_links_item_idx ON work_item_links (work_item_id);

@@ -3,13 +3,18 @@ import BackLink from "@/components/back-link";
 import { requireUser } from "@/lib/auth";
 import { getItem } from "@/lib/items";
 import { q } from "@/lib/db";
-import { STATUS_LABEL, PRIORITY_LABEL, TICKET_STATUSES, fmtDate, fmtDateTime, fmtTime } from "@/lib/labels";
+import { STATUS_LABEL, PRIORITY_LABEL, TICKET_STATUSES, DAILY_STATUSES, fmtDate, fmtDateTime, fmtTime } from "@/lib/labels";
+import { fmtSize } from "@/lib/upload-limits";
+import { listAttachments, listLinks } from "@/lib/attachments";
+import { deleteAttachment, deleteLink } from "@/app/attachment-actions";
+import AttachForm from "./attach-form";
 import { StatusBadge } from "@/components/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Field } from "@/components/ui/label";
 import { Select } from "@/components/ui/select";
 import { updateTicket } from "@/app/actions";
+import { Paperclip, Link2, Trash2 } from "lucide-react";
 
 export default async function DetailPage({ params }: { params: Promise<{ id: string }> }) {
   const u = await requireUser();
@@ -17,6 +22,7 @@ export default async function DetailPage({ params }: { params: Promise<{ id: str
   const item = Number.isInteger(id) ? await getItem(u, id) : undefined;
   if (!item) notFound();
 
+  const [files, links] = await Promise.all([listAttachments([id]), listLinks([id])]);
   const [log, staff] = await Promise.all([
     q<{ from_status: string | null; to_status: string; who: string; changed_at: string }>(
       `SELECT l.from_status, l.to_status, COALESCE(u.name, 'ผู้แจ้ง') AS who, l.changed_at FROM work_item_status_log l
@@ -24,7 +30,8 @@ export default async function DetailPage({ params }: { params: Promise<{ id: str
     u.role === "STAFF" ? [] : q<{ id: number; name: string }>("SELECT id, name FROM users WHERE active ORDER BY name"),
   ]);
   const ticket = item.type === "TICKET";
-  const canUpdate = ticket && (u.role !== "STAFF" || item.reporter_id === u.id || item.assignee_id === u.id);
+  const base = process.env.NEXT_PUBLIC_BASE_PATH ?? ""; // plain <a> does not get basePath added for us
+  const canUpdate = (u.role !== "STAFF" || item.reporter_id === u.id || item.assignee_id === u.id);
 
   const facts: [string, React.ReactNode][] = [
     ["วันที่", fmtDate(item.work_date)],
@@ -75,6 +82,37 @@ export default async function DetailPage({ params }: { params: Promise<{ id: str
               <div className="border-t border-border pt-5">{list(facts)}</div>
             </CardContent>
           </Card>
+          {(files.length > 0 || links.length > 0) && (
+            <Card>
+              <CardHeader><CardTitle>ไฟล์แนบและลิงก์</CardTitle></CardHeader>
+              <CardContent className="space-y-2">
+                {files.map((a) => (
+                  <div key={a.id} className="flex flex-wrap items-center gap-2 text-sm">
+                    <Paperclip className="size-4 shrink-0 text-muted-foreground" aria-hidden />
+                    <a className="min-w-0 break-all font-medium text-primary underline" href={`${base}/attachments/${a.id}`}>{a.filename}</a>
+                    <span className="text-xs text-muted-foreground">{fmtSize(a.size)} · {a.by_requester ? "ผู้แจ้ง" : a.uploader ?? "-"} · {fmtDateTime(a.created_at)}</span>
+                    {canUpdate && (
+                      <form action={deleteAttachment.bind(null, id, a.id)} className="ml-auto">
+                        <Button size="sm" variant="ghost" className="text-destructive hover:bg-red-50" aria-label={`ลบไฟล์ ${a.filename}`}><Trash2 aria-hidden />ลบ</Button>
+                      </form>
+                    )}
+                  </div>
+                ))}
+                {links.map((l) => (
+                  <div key={l.id} className="flex flex-wrap items-center gap-2 text-sm">
+                    <Link2 className="size-4 shrink-0 text-muted-foreground" aria-hidden />
+                    <a className="min-w-0 break-all font-medium text-primary underline" href={l.url} target="_blank" rel="noopener noreferrer">{l.url}</a>
+                    <span className="text-xs text-muted-foreground">{l.adder ?? "-"} · {fmtDateTime(l.created_at)}</span>
+                    {canUpdate && (
+                      <form action={deleteLink.bind(null, id, l.id)} className="ml-auto">
+                        <Button size="sm" variant="ghost" className="text-destructive hover:bg-red-50" aria-label={`ลบลิงก์ ${l.url}`}><Trash2 aria-hidden />ลบ</Button>
+                      </form>
+                    )}
+                  </div>
+                ))}
+              </CardContent>
+            </Card>
+          )}
           <Card>
             <CardHeader><CardTitle>ผู้เกี่ยวข้อง</CardTitle></CardHeader>
             <CardContent>{list(people)}</CardContent>
@@ -88,10 +126,10 @@ export default async function DetailPage({ params }: { params: Promise<{ id: str
               <form key={`${item.status}-${item.assignee_id}-${item.minutes_spent}`} action={updateTicket.bind(null, id)} className="space-y-4 p-5">
                 <Field label="สถานะ" htmlFor="status">
                   <Select id="status" name="status" defaultValue={item.status}>
-                    {TICKET_STATUSES.map((s) => <option key={s} value={s}>{STATUS_LABEL[s]}</option>)}
+                    {(ticket ? TICKET_STATUSES : DAILY_STATUSES).map((s) => <option key={s} value={s}>{STATUS_LABEL[s]}</option>)}
                   </Select>
                 </Field>
-                {u.role !== "STAFF" && (
+                {ticket && u.role !== "STAFF" && (
                   <Field label="ผู้รับผิดชอบ" htmlFor="assignee_id">
                     <Select id="assignee_id" name="assignee_id" defaultValue={item.assignee_id ?? ""}>
                       <option value="">-</option>
@@ -105,6 +143,7 @@ export default async function DetailPage({ params }: { params: Promise<{ id: str
                 </div>
                 <Button className="w-full">บันทึกการอัปเดต</Button>
               </form>
+              <div className="px-5 pb-5"><AttachForm itemId={id} /></div>
             </Card>
           )}
           <Card>

@@ -1,6 +1,7 @@
 "use server";
 import { q } from "@/lib/db";
 import { getRequester } from "@/lib/requester";
+import { readUploads, saveUploads } from "@/lib/attachments";
 
 export type RequestState = { error?: string; id?: number } | undefined;
 
@@ -21,6 +22,8 @@ export async function submitRequest(_: RequestState, f: FormData): Promise<Reque
   if (unit.length > 100 || phone.length > 50 || title.length > 200 || str(f, "description").length > 5000)
     return { error: "ข้อความยาวเกินไป" };
 
+  const up = await readUploads(f);
+  if ("error" in up) return up;
   const priority = PRIORITIES.includes(str(f, "priority")) ? str(f, "priority") : "NORMAL";
   const recent = await q<{ n: number }>(
     "SELECT count(*)::int AS n FROM work_items WHERE requester_emp_id=$1 AND created_at > now() - interval '10 minutes'", [emp]);
@@ -35,5 +38,7 @@ export async function submitRequest(_: RequestState, f: FormData): Promise<Reque
              (SELECT id FROM users WHERE id=$7 AND active)) RETURNING id`,
     [title, description, catId, unit, emp, priority, assigneeId]);
   await q("INSERT INTO work_item_status_log (work_item_id,from_status,to_status,changed_by) VALUES ($1,NULL,'OPEN',NULL)", [rows[0].id]);
+  const err = await saveUploads(rows[0].id, up.files, { userId: null, requester: true });
+  void err; // a new request cannot exceed the per-item file limit (5 per submit)
   return { id: rows[0].id };
 }
