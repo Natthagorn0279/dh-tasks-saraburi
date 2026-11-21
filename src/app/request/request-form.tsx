@@ -11,7 +11,7 @@ import { Input, Select, Textarea } from "@/components/ui/input";
 import { SelectOption } from "@/components/ui/select";
 import { Badge } from "@/components/ui/badge";
 
-export default function RequestForm({ categories, staff }: { categories: { id: number; name: string }[]; staff: { id: number; name: string; nickname: string; duties: string[] }[] }) {
+export default function RequestForm({ categories, staff, requester }: { categories: { id: number; name: string }[]; staff: { id: number; name: string; nickname: string; duties: string[] }[]; requester: { empId: string; name: string } }) {
   const [state, action, pending] = useActionState(submitRequest, undefined);
 
   if (state?.id) {
@@ -69,8 +69,13 @@ export default function RequestForm({ categories, staff }: { categories: { id: n
         <hr className="border-border" />
         <fieldset className="space-y-4">
           <legend className="mb-1 text-sm font-semibold text-primary">2. ข้อมูลผู้แจ้ง</legend>
+          <div className="rounded-lg border border-border bg-muted px-3 py-2 text-sm">
+            <span className="text-muted-foreground">ผู้แจ้ง </span>
+            <strong>{requester.name || "ไม่พบชื่อในระบบ intranet"}</strong>
+            <span className="text-muted-foreground"> · รหัส {requester.empId}</span>
+            <p className="mt-0.5 text-xs text-muted-foreground">ตรวจสอบว่าชื่อถูกต้อง ถ้าไม่ใช่คุณ ให้ออกจากระบบแล้วเข้าใหม่ด้วยรหัสของตัวเอง</p>
+          </div>
           <div className="grid gap-4 sm:grid-cols-2">
-            <Field label="ชื่อผู้แจ้ง *" htmlFor="requester_name"><Input id="requester_name" name="requester_name" autoComplete="name" required maxLength={100} /></Field>
             <Field label="หน่วยงาน *" htmlFor="requester_unit"><Input id="requester_unit" name="requester_unit" autoComplete="organization" required maxLength={100} /></Field>
             <Field label="เบอร์โทรติดต่อกลับ *" htmlFor="phone" hint="เช่น เบอร์ภายใน หรือมือถือ"><Input id="phone" name="phone" type="tel" autoComplete="tel" required maxLength={50} /></Field>
           </div>

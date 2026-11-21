@@ -1,28 +1,39 @@
 import "server-only";
 import { q } from "./db";
 import type { User } from "./auth";
+import { empIdsByName, empNames } from "./intranet";
 
 export type Row = {
   id: number; type: "TICKET" | "DAILY"; title: string; description: string; status: string; priority: string;
   category: string | null; requester_unit: string; requester_name: string; work_date: string;
   minutes_spent: number; work_time: string; created_at: string; resolved_at: string | null;
-  reporter: string; assignee: string | null; reporter_id: number; assignee_id: number | null;
+  reporter: string | null; assignee: string | null; reporter_id: number | null; assignee_id: number | null;
+  requester_emp_id: string | null;
 };
 
 const SELECT = `
   SELECT w.id, w.type, w.title, w.description, w.status, w.priority, c.name AS category, w.requester_unit,
          w.requester_name, w.work_date, w.work_time::text AS work_time, w.minutes_spent, w.created_at, w.resolved_at,
-         r.name AS reporter, a.name AS assignee, w.reporter_id, w.assignee_id
+         r.name AS reporter, a.name AS assignee, w.reporter_id, w.assignee_id, w.requester_emp_id
     FROM work_items w
-    JOIN users r ON r.id = w.reporter_id
+    LEFT JOIN users r ON r.id = w.reporter_id
     LEFT JOIN users a ON a.id = w.assignee_id
     LEFT JOIN categories c ON c.id = w.category_id`;
+
+/** Requests filed with an intranet EmpID keep no name; fill it in from the intranet (falls back to the EmpID if it is unreachable). */
+async function withNames(rows: Row[]): Promise<Row[]> {
+  const ids = rows.filter((r) => r.requester_emp_id && !r.requester_name).map((r) => r.requester_emp_id!);
+  if (!ids.length) return rows;
+  const names = await empNames(ids);
+  for (const r of rows) if (r.requester_emp_id && !r.requester_name) r.requester_name = names.get(r.requester_emp_id) ?? r.requester_emp_id;
+  return rows;
+}
 
 /** Everyone signed in can read every item; editing is limited separately (see updateTicket). */
 /** Open tickets waiting to be accepted (unassigned, or assigned to someone who has not accepted yet); visible to everyone so staff can claim them. */
 export async function listQueue(): Promise<Row[]> {
-  return q<Row>(`${SELECT} WHERE w.type = 'TICKET' AND w.status = 'OPEN'
-                  ORDER BY w.priority = 'URGENT' DESC, w.priority = 'HIGH' DESC, w.id LIMIT 50`);
+  return withNames(await q<Row>(`${SELECT} WHERE w.type = 'TICKET' AND w.status = 'OPEN'
+                  ORDER BY w.priority = 'URGENT' DESC, w.priority = 'HIGH' DESC, w.id LIMIT 50`));
 }
 
 export type Filters = { type?: string; status?: string; search?: string; from?: string; to?: string; userId?: number;
@@ -36,7 +47,13 @@ export async function listItems(u: User, f: Filters, limit = 200): Promise<Row[]
   if (f.status) add("w.status = ?", f.status);
   if (f.search) {
     if (f.field === "id") { const n = parseInt(f.search.replace("#", ""), 10); add("w.id = ?::int", Number.isFinite(n) && n < 2147483647 ? n : 0); }
-    else if (f.field === "requester") add("(w.requester_name ILIKE ? OR w.requester_unit ILIKE ?)", `%${f.search}%`);
+    else if (f.field === "requester") {
+      // New requests store only the EmpID, so also match people whose intranet name contains the text.
+      const like = `%${f.search}%`;
+      params.push(like); const a = params.length;
+      params.push(await empIdsByName(f.search)); const b = params.length;
+      where.push(`(w.requester_name ILIKE $${a} OR w.requester_unit ILIKE $${a} OR w.requester_emp_id ILIKE $${a} OR w.requester_emp_id = ANY($${b}::text[]))`);
+    }
     else add("w.title ILIKE ?", `%${f.search}%`);
   }
   if (f.priority) add("w.priority = ?", f.priority);
@@ -47,10 +64,10 @@ export async function listItems(u: User, f: Filters, limit = 200): Promise<Row[]
   if (f.to) add("w.work_date <= ?::date", f.to);
   if (f.userId) add("(w.reporter_id = ? OR w.assignee_id = ?)", f.userId);
   params.push(limit);
-  return q<Row>(`${SELECT} WHERE ${where.join(" AND ")} ORDER BY w.work_date DESC, w.work_time DESC, w.id DESC LIMIT $${params.length}`, params);
+  return withNames(await q<Row>(`${SELECT} WHERE ${where.join(" AND ")} ORDER BY w.work_date DESC, w.work_time DESC, w.id DESC LIMIT $${params.length}`, params));
 }
 
 export async function getItem(u: User, id: number): Promise<Row | undefined> {
-  const rows = await q<Row>(`${SELECT} WHERE w.id = $1`, [id]);
+  const rows = await withNames(await q<Row>(`${SELECT} WHERE w.id = $1`, [id]));
   return rows[0];
 }

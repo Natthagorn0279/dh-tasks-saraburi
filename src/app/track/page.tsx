@@ -1,33 +1,91 @@
-import Link from "next/link";
-import { ClipboardPlus, LogIn } from "lucide-react";
-import { Brand } from "@/components/brand";
-import TrackForm from "./track-form";
+import { q } from "@/lib/db";
+import { empNames } from "@/lib/intranet";
+import { getRequester } from "@/lib/requester";
+import { STATUS_LABEL, PRIORITY_LABEL, fmtDate, fmtDateTime, fmtTime } from "@/lib/labels";
+import { PublicHeader } from "@/components/public-header";
+import RequesterGate from "@/components/requester-gate";
+import { StatusBadge } from "@/components/badge";
+import { Card } from "@/components/ui/card";
 
+export const dynamic = "force-dynamic";
 export const metadata = { title: "ติดตามงาน – กลุ่มงานสุขภาพดิจิทัล" };
 
-// Public page: deliberately no requireUser().
-export default function TrackPage() {
+type Req = { id: number; title: string; status: string; priority: string; category: string | null; assignee: string | null;
+  work_date: string; work_time: string; created_at: string };
+type Log = { work_item_id: number; from_status: string | null; to_status: string; changed_at: string };
+
+// Public page, signed in with the intranet EmpID: shows every request filed under that ID.
+export default async function TrackPage() {
+  const emp = await getRequester();
+  if (!emp) {
+    return (
+      <>
+        <PublicHeader current="track" signedIn={false} />
+        <main className="mx-auto max-w-2xl space-y-6 px-4 py-8">
+          <h1 className="text-2xl font-bold tracking-tight">ติดตามงาน</h1>
+          <RequesterGate next="/track" title="เข้าสู่ระบบเพื่อติดตามงาน" />
+        </main>
+      </>
+    );
+  }
+  const [items, names] = await Promise.all([
+    q<Req>(`SELECT w.id, w.title, w.status, w.priority, c.name AS category, a.name AS assignee, w.work_date,
+                   w.work_time::text AS work_time, w.created_at
+              FROM work_items w LEFT JOIN categories c ON c.id = w.category_id LEFT JOIN users a ON a.id = w.assignee_id
+             WHERE w.type = 'TICKET' AND w.requester_emp_id = $1 ORDER BY w.id DESC LIMIT 100`, [emp]),
+    empNames([emp]),
+  ]);
+  const logs = items.length
+    ? await q<Log>("SELECT work_item_id, from_status, to_status, changed_at FROM work_item_status_log WHERE work_item_id = ANY($1::int[]) ORDER BY id", [items.map((i) => i.id)])
+    : [];
   return (
     <>
-      <header className="border-b border-border bg-card">
-        <div className="mx-auto flex max-w-2xl items-center justify-between px-4 py-3">
-          <Brand />
-          <div className="flex items-center gap-4">
-            <Link href="/request" className="inline-flex items-center gap-1.5 text-sm text-muted-foreground hover:text-foreground">
-              <ClipboardPlus className="size-4" aria-hidden />แจ้งคำขอ
-            </Link>
-            <Link href="/login" className="inline-flex items-center gap-1.5 text-sm text-muted-foreground hover:text-foreground">
-              <LogIn className="size-4" aria-hidden />สำหรับเจ้าหน้าที่
-            </Link>
-          </div>
-        </div>
-      </header>
+      <PublicHeader current="track" signedIn />
       <main className="mx-auto max-w-2xl space-y-6 px-4 py-8">
         <div className="space-y-1">
           <h1 className="text-2xl font-bold tracking-tight">ติดตามงาน</h1>
-          <p className="text-muted-foreground">กรอกเลขที่คำขอที่ได้รับหลังแจ้ง และเบอร์โทรที่ระบุไว้ เพื่อดูสถานะล่าสุด</p>
+          <p className="text-muted-foreground">คำขอทั้งหมดของ <strong className="text-foreground">{names.get(emp) ?? emp}</strong> (รหัส {emp}) กดที่รายการเพื่อดูประวัติ</p>
         </div>
-        <TrackForm />
+        {items.length === 0 ? (
+          <Card className="p-6 text-center text-muted-foreground">ยังไม่มีคำขอที่แจ้งด้วยรหัสนี้ (คำขอที่แจ้งก่อนระบบเข้าสู่ระบบจะไม่แสดงที่นี่)</Card>
+        ) : (
+          <div className="space-y-3">
+            {items.map((r) => (
+              <Card key={r.id} className="overflow-hidden">
+                <details className="group">
+                  <summary className="flex cursor-pointer flex-wrap items-center justify-between gap-2 p-4 hover:bg-muted/50">
+                    <span className="min-w-0">
+                      <span className="block break-words font-semibold"><span className="num text-muted-foreground">#{r.id}</span> {r.title}</span>
+                      <span className="block text-xs text-muted-foreground">{fmtDate(r.work_date)} {fmtTime(r.work_time)} น.{r.category ? ` · ${r.category}` : ""}</span>
+                    </span>
+                    <StatusBadge status={r.status} priority={r.priority} />
+                  </summary>
+                  <div className="space-y-4 border-t border-border p-4">
+                    <dl className="grid gap-x-6 gap-y-3 sm:grid-cols-2">
+                      {([
+                        ["สถานะ", STATUS_LABEL[r.status]],
+                        ["ผู้ดำเนินการ", r.assignee ?? "ยังไม่มีผู้รับงาน"],
+                        ["ความเร่งด่วน", PRIORITY_LABEL[r.priority]],
+                        ["แจ้งเมื่อ", fmtDateTime(r.created_at)],
+                      ] as [string, string][]).map(([k, v]) => (
+                        <div key={k}><dt className="text-xs text-muted-foreground">{k}</dt><dd className="text-sm font-medium">{v}</dd></div>
+                      ))}
+                    </dl>
+                    <ol className="space-y-3 border-l-2 border-border pl-4">
+                      {logs.filter((l) => l.work_item_id === r.id).map((l, i) => (
+                        <li key={i} className="relative text-sm">
+                          <span className="absolute -left-[1.4rem] top-1.5 size-2.5 rounded-full bg-primary ring-4 ring-card" aria-hidden />
+                          <p className="font-bold">{l.from_status ? `${STATUS_LABEL[l.from_status]} → ` : "รับคำขอ: "}{STATUS_LABEL[l.to_status]}</p>
+                          <p className="text-xs text-muted-foreground">{fmtDateTime(l.changed_at)}</p>
+                        </li>
+                      ))}
+                    </ol>
+                  </div>
+                </details>
+              </Card>
+            ))}
+          </div>
+        )}
       </main>
     </>
   );

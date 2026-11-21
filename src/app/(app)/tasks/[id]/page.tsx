@@ -19,8 +19,8 @@ export default async function DetailPage({ params }: { params: Promise<{ id: str
 
   const [log, staff] = await Promise.all([
     q<{ from_status: string | null; to_status: string; who: string; changed_at: string }>(
-      `SELECT l.from_status, l.to_status, u.name AS who, l.changed_at FROM work_item_status_log l
-         JOIN users u ON u.id = l.changed_by WHERE l.work_item_id = $1 ORDER BY l.id`, [id]),
+      `SELECT l.from_status, l.to_status, COALESCE(u.name, 'ผู้แจ้ง') AS who, l.changed_at FROM work_item_status_log l
+         LEFT JOIN users u ON u.id = l.changed_by WHERE l.work_item_id = $1 ORDER BY l.id`, [id]),
     u.role === "STAFF" ? [] : q<{ id: number; name: string }>("SELECT id, name FROM users WHERE active ORDER BY name"),
   ]);
   const ticket = item.type === "TICKET";
@@ -37,7 +37,8 @@ export default async function DetailPage({ params }: { params: Promise<{ id: str
   const people: [string, React.ReactNode][] = [
     ["หน่วยงานที่แจ้ง", item.requester_unit || "-"],
     ["ผู้แจ้ง", item.requester_name || "-"],
-    ["ผู้บันทึก", item.reporter],
+    ...(item.requester_emp_id ? [["รหัสผู้แจ้ง", item.requester_emp_id] as [string, React.ReactNode]] : []),
+    ["ผู้บันทึก", item.reporter ?? item.requester_name ?? "-"],
     ["ผู้รับผิดชอบ", item.assignee ?? (ticket ? <span className="italic text-muted-foreground">ยังไม่มีผู้รับงาน</span> : "-")],
   ];
   const list = (rows: [string, React.ReactNode][]) => (

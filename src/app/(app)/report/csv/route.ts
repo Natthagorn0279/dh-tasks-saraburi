@@ -24,7 +24,7 @@ export async function GET(req: Request) {
   }, 20000);
   const head = ["รหัส", "วันที่", "เวลา", "ประเภท", "หัวข้อ", "หมวดหมู่", "หน่วยงาน", "ผู้แจ้ง", "สถานะ", "ผู้บันทึก", "ผู้รับผิดชอบ", "นาที"];
   const lines = rows.map((r) => [r.id, r.work_date, r.work_time.slice(0, 5), r.type, r.title, r.category, r.requester_unit, r.requester_name,
-    STATUS_LABEL[r.status], r.reporter, r.assignee, r.minutes_spent].map(cell).join(","));
+    STATUS_LABEL[r.status], r.reporter ?? r.requester_name, r.assignee, r.minutes_spent].map(cell).join(","));
   return new Response("﻿" + [head.map(cell).join(","), ...lines].join("\r\n"), {
     headers: { "Content-Type": "text/csv; charset=utf-8", "Content-Disposition": 'attachment; filename="activity-report.csv"' },
   });

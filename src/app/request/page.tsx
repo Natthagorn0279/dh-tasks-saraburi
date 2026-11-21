@@ -1,38 +1,42 @@
-import Link from "next/link";
-import { LogIn, Search } from "lucide-react";
 import { q } from "@/lib/db";
-import { Brand } from "@/components/brand";
+import { empNames } from "@/lib/intranet";
+import { getRequester } from "@/lib/requester";
+import { PublicHeader } from "@/components/public-header";
+import RequesterGate from "@/components/requester-gate";
 import RequestForm from "./request-form";
 
 export const dynamic = "force-dynamic"; // categories come from the DB; don't prerender at build time
 export const metadata = { title: "แจ้งคำขอ – กลุ่มงานสุขภาพดิจิทัล" };
 
-// Public page: deliberately no requireUser().
+// Public page, but visitors sign in with their intranet EmpID first; the ID comes from the signed cookie.
 export default async function RequestPage() {
-  const cats = await q<{ id: number; name: string }>("SELECT id, name FROM categories WHERE active ORDER BY name");
-  const staff = await q<{ id: number; name: string; nickname: string; duties: string[] }>(
-    "SELECT id, name, nickname, duties FROM users WHERE active AND username <> 'public-request' ORDER BY name");
+  const emp = await getRequester();
+  if (!emp) {
+    return (
+      <>
+        <PublicHeader current="request" signedIn={false} />
+        <main className="mx-auto max-w-2xl space-y-6 px-4 py-8">
+          <h1 className="text-2xl font-bold tracking-tight">แจ้งคำขอ</h1>
+          <RequesterGate next="/request" title="เข้าสู่ระบบเพื่อแจ้งคำขอ" />
+        </main>
+      </>
+    );
+  }
+  const [cats, staff, names] = await Promise.all([
+    q<{ id: number; name: string }>("SELECT id, name FROM categories WHERE active ORDER BY name"),
+    q<{ id: number; name: string; nickname: string; duties: string[] }>(
+      "SELECT id, name, nickname, duties FROM users WHERE active ORDER BY name"),
+    empNames([emp]),
+  ]);
   return (
     <>
-      <header className="border-b border-border bg-card">
-        <div className="mx-auto flex max-w-2xl items-center justify-between px-4 py-3">
-          <Brand />
-          <div className="flex items-center gap-4">
-            <Link href="/track" className="inline-flex items-center gap-1.5 text-sm text-muted-foreground hover:text-foreground">
-              <Search className="size-4" aria-hidden />ติดตามงาน
-            </Link>
-            <Link href="/login" className="inline-flex items-center gap-1.5 text-sm text-muted-foreground hover:text-foreground">
-              <LogIn className="size-4" aria-hidden />สำหรับเจ้าหน้าที่
-            </Link>
-          </div>
-        </div>
-      </header>
+      <PublicHeader current="request" signedIn />
       <main className="mx-auto max-w-2xl space-y-6 px-4 py-8">
         <div className="space-y-1">
           <h1 className="text-2xl font-bold tracking-tight">แจ้งคำขอ</h1>
-          <p className="text-muted-foreground">แจ้งปัญหาหรือขอรับบริการจากกลุ่มงานสุขภาพดิจิทัล ไม่ต้องเข้าสู่ระบบ เจ้าหน้าที่จะติดต่อกลับตามเบอร์ที่ระบุ</p>
+          <p className="text-muted-foreground">แจ้งปัญหาหรือขอรับบริการจากกลุ่มงานสุขภาพดิจิทัล เจ้าหน้าที่จะติดต่อกลับตามเบอร์ที่ระบุ</p>
         </div>
-        <RequestForm categories={cats} staff={staff} />
+        <RequestForm categories={cats} staff={staff} requester={{ empId: emp, name: names.get(emp) ?? "" }} />
       </main>
     </>
   );

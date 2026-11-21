@@ -65,3 +65,17 @@ ALTER TABLE work_items ADD CONSTRAINT work_items_status_check
 -- Nickname (shown in the public request form) and short duty tags per staff member.
 ALTER TABLE users ADD COLUMN IF NOT EXISTS nickname text NOT NULL DEFAULT '';
 ALTER TABLE users ADD COLUMN IF NOT EXISTS duties text[] NOT NULL DEFAULT '{}';
+
+-- Public requests now come from a signed-in intranet EmpID (no name stored; names are read from the intranet when shown).
+ALTER TABLE work_items ADD COLUMN IF NOT EXISTS requester_emp_id text;
+CREATE INDEX IF NOT EXISTS work_items_requester_emp_idx ON work_items (requester_emp_id);
+-- Requests no longer need a system "public-request" user as their reporter.
+ALTER TABLE work_items ALTER COLUMN reporter_id DROP NOT NULL;
+ALTER TABLE work_item_status_log ALTER COLUMN changed_by DROP NOT NULL;
+UPDATE work_items SET reporter_id = NULL WHERE reporter_id IN (SELECT id FROM users WHERE username = 'public-request');
+UPDATE work_item_status_log SET changed_by = NULL WHERE changed_by IN (SELECT id FROM users WHERE username = 'public-request');
+DELETE FROM users WHERE username = 'public-request';
+
+-- Failed sign-ins on the public pages, used to throttle password guessing.
+CREATE TABLE IF NOT EXISTS login_attempts (key text NOT NULL, at timestamptz NOT NULL DEFAULT now());
+CREATE INDEX IF NOT EXISTS login_attempts_idx ON login_attempts (key, at);
