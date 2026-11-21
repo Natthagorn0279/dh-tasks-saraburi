@@ -44,12 +44,13 @@ export default async function DashboardPage({ searchParams }: { searchParams: SP
       `SELECT COALESCE(c.name,'ไม่ระบุ') AS name, count(*)::int AS value
          FROM work_items w LEFT JOIN categories c ON c.id = w.category_id
         WHERE w.type='TICKET' AND w.work_date >= ${since} AND ${mine("w.")} GROUP BY 1 ORDER BY 2 DESC LIMIT 10`, [days, uid]),
-    q<{ name: string; tickets: number; hours: number }>(
+    q<{ name: string; tickets: number; hours: number; id: number; avatar_v: number | null }>(
       `SELECT u.name,
               count(w.id) FILTER (WHERE w.type='TICKET' AND w.status IN ('RESOLVED','CLOSED'))::int AS tickets,
-              round(COALESCE(sum(w.minutes_spent),0)/60.0, 1) AS hours
+              round(COALESCE(sum(w.minutes_spent),0)/60.0, 1) AS hours,
+              u.id, extract(epoch FROM u.avatar_at)::bigint AS avatar_v
          FROM users u LEFT JOIN work_items w ON COALESCE(w.assignee_id, w.reporter_id) = u.id AND w.work_date >= ${since}
-        WHERE u.active AND ($2::int IS NULL OR u.id = $2) GROUP BY u.id, u.name HAVING count(w.id) > 0 ORDER BY 3 DESC`, [days, uid]),
+        WHERE u.active AND ($2::int IS NULL OR u.id = $2) GROUP BY u.id, u.name, u.avatar_at HAVING count(w.id) > 0 ORDER BY 3 DESC`, [days, uid]),
     // Unfinished tickets, most urgent then oldest first: what a manager should look at today.
     q<{ id: number; title: string; status: string; priority: string; requester_unit: string; work_date: string; assignee: string | null; assignee_id: number | null; avatar_v: number | null }>(
       `SELECT w.id, w.title, w.status, w.priority, w.requester_unit, w.work_date, a.name AS assignee, w.assignee_id, extract(epoch FROM a.avatar_at)::bigint AS avatar_v
@@ -141,7 +142,7 @@ export default async function DashboardPage({ searchParams }: { searchParams: SP
           <div className="overflow-x-auto">
             <table className="w-full text-sm">
               <thead><tr><th className="th">เจ้าหน้าที่</th><th className="th">คำขอที่แก้ไขแล้ว</th><th className="th">ชั่วโมงรวม</th></tr></thead>
-              <tbody>{staff.map((s) => <tr key={s.name}><td className="td font-medium">{s.name}</td><td className="td num">{s.tickets}</td><td className="td num">{s.hours}</td></tr>)}</tbody>
+              <tbody>{staff.map((s) => <tr key={s.id}><td className="td font-medium"><Assignee id={s.id} name={s.name} v={s.avatar_v} /></td><td className="td num">{s.tickets}</td><td className="td num">{s.hours}</td></tr>)}</tbody>
             </table>
           </div>
         </Card>
