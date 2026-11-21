@@ -3,6 +3,7 @@ import { requireUser } from "@/lib/auth";
 import { q } from "@/lib/db";
 import { AlertTriangle, CircleCheck, Hourglass, Loader, Timer } from "lucide-react";
 import { StatusBadge } from "@/components/badge";
+import { Assignee } from "@/components/assignee-cell";
 import { buttonVariants } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { cn } from "@/lib/utils";
@@ -50,8 +51,8 @@ export default async function DashboardPage({ searchParams }: { searchParams: SP
          FROM users u LEFT JOIN work_items w ON COALESCE(w.assignee_id, w.reporter_id) = u.id AND w.work_date >= ${since}
         WHERE u.active AND ($2::int IS NULL OR u.id = $2) GROUP BY u.id, u.name HAVING count(w.id) > 0 ORDER BY 3 DESC`, [days, uid]),
     // Unfinished tickets, most urgent then oldest first: what a manager should look at today.
-    q<{ id: number; title: string; status: string; priority: string; requester_unit: string; work_date: string; assignee: string | null }>(
-      `SELECT w.id, w.title, w.status, w.priority, w.requester_unit, w.work_date, a.name AS assignee
+    q<{ id: number; title: string; status: string; priority: string; requester_unit: string; work_date: string; assignee: string | null; assignee_id: number | null; avatar_v: number | null }>(
+      `SELECT w.id, w.title, w.status, w.priority, w.requester_unit, w.work_date, a.name AS assignee, w.assignee_id, extract(epoch FROM a.avatar_at)::bigint AS avatar_v
          FROM work_items w LEFT JOIN users a ON a.id = w.assignee_id
         WHERE w.type='TICKET' AND w.status IN ('OPEN','IN_PROGRESS') AND ($1::int IS NULL OR w.assignee_id = $1 OR w.reporter_id = $1)
         ORDER BY CASE w.priority WHEN 'URGENT' THEN 0 WHEN 'HIGH' THEN 1 WHEN 'NORMAL' THEN 2 ELSE 3 END, w.created_at LIMIT 8`, [uid]),
@@ -107,7 +108,7 @@ export default async function DashboardPage({ searchParams }: { searchParams: SP
                 <tr key={r.id}>
                   <td className="td grow-title"><Link className="font-medium text-primary underline" href={`/tasks/${r.id}`}>{r.title}</Link></td>
                   <td className="td" data-label="หน่วยงาน">{r.requester_unit || "-"}</td>
-                  <td className="td" data-label="ผู้รับผิดชอบ">{r.assignee ?? <span className="italic text-muted-foreground">ยังไม่มีผู้รับงาน</span>}</td>
+                  <td className="td" data-label="ผู้รับผิดชอบ"><Assignee id={r.assignee_id} name={r.assignee} v={r.avatar_v} empty={<span className="italic text-muted-foreground">ยังไม่มีผู้รับงาน</span>} /></td>
                   <td className="td"><StatusBadge status={r.status} priority={r.priority} /></td>
                 </tr>
               ))}

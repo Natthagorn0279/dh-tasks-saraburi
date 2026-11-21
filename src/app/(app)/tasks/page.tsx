@@ -7,6 +7,7 @@ import { claimTicket } from "@/app/actions";
 import { STATUS_LABEL, PRIORITY_LABEL, fmtDate, fmtTime } from "@/lib/labels";
 import { StatusBadge } from "@/components/badge";
 import { Badge } from "@/components/ui/badge";
+import { Assignee } from "@/components/assignee-cell";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Card, CardHeader, CardTitle } from "@/components/ui/card";
 import { Field } from "@/components/ui/label";
@@ -52,7 +53,7 @@ export default async function TasksPage({ searchParams }: { searchParams: SP }) 
                     <span className="block text-xs text-muted-foreground">{r.requester_unit || "-"}</span>
                   </td>
                   <td className="td"><StatusBadge status={r.status} priority={r.priority} /></td>
-                  <td className="td" data-label="ผู้ดำเนินการ">{r.assignee ?? <span className="italic text-muted-foreground">ยังไม่มีผู้รับงาน</span>}</td>
+                  <td className="td" data-label="ผู้ดำเนินการ"><Assignee id={r.assignee_id} name={r.assignee} v={r.assignee_avatar_v} empty={<span className="italic text-muted-foreground">ยังไม่มีผู้รับงาน</span>} /></td>
                   <td className="td act sm:text-right">
                     {r.assignee_id == null || r.assignee_id === u.id
                       ? <form action={claimTicket.bind(null, r.id)}><Button size="sm" variant="outline">รับงาน</Button></form>
@@ -141,7 +142,7 @@ export default async function TasksPage({ searchParams }: { searchParams: SP }) 
                     <span className="block text-xs text-muted-foreground">{r.requester_unit || "-"}</span>
                   </td>
                 <td className="td"><StatusBadge status={r.status} priority={r.priority} /></td>
-                <td className="td" data-label="ผู้รับผิดชอบ">{r.assignee ?? (r.type === "TICKET" ? <span className="italic text-muted-foreground">ยังไม่มีผู้รับงาน</span> : "-")}</td>
+                <td className="td" data-label="ผู้รับผิดชอบ"><Assignee id={r.assignee_id} name={r.assignee} v={r.assignee_avatar_v} empty={r.type === "TICKET" ? <span className="italic text-muted-foreground">ยังไม่มีผู้รับงาน</span> : "-"} /></td>
               </tr>
             ))}
           </tbody>
