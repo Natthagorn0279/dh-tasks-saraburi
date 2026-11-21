@@ -9,7 +9,10 @@ const EMPTY = "__empty__";
 const enc = (v: string) => (v === "" ? EMPTY : v);
 const dec = (v: string) => (v === EMPTY ? "" : v);
 
-type Opt = { value: string; label: React.ReactNode };
+type Opt = { value: string; label: React.ReactNode; extra?: React.ReactNode };
+
+/** Like <option>, plus `extra` (e.g. badges) that shows in the open list but not in the closed trigger. */
+export function SelectOption(_: { value: string | number; extra?: React.ReactNode; children: React.ReactNode }) { return null; }
 
 /**
  * Drop-in for <select>: pass <option> children, `name` and `defaultValue`.
@@ -24,6 +27,7 @@ export function Select({ name, id, defaultValue = "", children, className, "aria
     if (!React.isValidElement(c)) return;
     const p = c.props as { value?: string | number; children?: React.ReactNode };
     if (c.type === "option") options.push({ value: String(p.value ?? p.children ?? ""), label: p.children });
+    else if (c.type === SelectOption) options.push({ value: String(p.value), label: p.children, extra: (c.props as { extra?: React.ReactNode }).extra });
     else React.Children.forEach(p.children, walk);
   });
   const [value, setValue] = React.useState(String(defaultValue ?? ""));
@@ -49,7 +53,10 @@ export function Select({ name, id, defaultValue = "", children, className, "aria
                 "relative flex min-h-9 cursor-pointer select-none items-center rounded-lg py-1.5 pl-3 pr-9 text-sm outline-none max-sm:min-h-11",
                 "data-[highlighted]:bg-secondary data-[highlighted]:text-secondary-foreground data-[state=checked]:font-bold",
               )}>
-                <SelectPrimitive.ItemText>{o.label}</SelectPrimitive.ItemText>
+                <span className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1">
+                  <SelectPrimitive.ItemText>{o.label}</SelectPrimitive.ItemText>
+                  {o.extra}
+                </span>
                 <SelectPrimitive.ItemIndicator className="absolute right-3"><Check className="size-4 text-primary" aria-hidden /></SelectPrimitive.ItemIndicator>
               </SelectPrimitive.Item>
             ))}

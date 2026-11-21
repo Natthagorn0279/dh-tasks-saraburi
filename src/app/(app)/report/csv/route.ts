@@ -18,7 +18,9 @@ export async function GET(req: Request) {
     from: isDate(p.get("from")) ? p.get("from")! : undefined,
     to: isDate(p.get("to")) ? p.get("to")! : undefined,
     type: p.get("type") ?? undefined,
-    userId: Number(p.get("user")) || undefined,
+    status: p.get("status") ?? undefined,
+    priority: p.get("priority") ?? undefined,
+    userId: u.id, // the report is personal: own work only
   }, 20000);
   const head = ["รหัส", "วันที่", "เวลา", "ประเภท", "หัวข้อ", "หมวดหมู่", "หน่วยงาน", "ผู้แจ้ง", "สถานะ", "ผู้บันทึก", "ผู้รับผิดชอบ", "นาที"];
   const lines = rows.map((r) => [r.id, r.work_date, r.work_time.slice(0, 5), r.type, r.title, r.category, r.requester_unit, r.requester_name,

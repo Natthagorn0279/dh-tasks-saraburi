@@ -3,13 +3,15 @@ import { ROLE_LABEL } from "@/lib/labels";
 import { Avatar } from "@/components/avatar";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import AvatarForm from "./avatar-form";
+import NicknameForm from "./nickname-form";
 
 export default async function ProfilePage() {
   const u = await requireUser();
   return (
     <Card className="max-w-xl">
       <CardHeader><CardTitle>โปรไฟล์</CardTitle></CardHeader>
-      <CardContent className="flex flex-wrap items-center gap-5">
+      <CardContent className="space-y-5">
+        <div className="flex flex-wrap items-center gap-5">
         <Avatar id={u.id} name={u.name} v={u.avatarV} className="size-24 text-3xl" />
         <div className="min-w-0 space-y-3">
           <div>
@@ -18,6 +20,8 @@ export default async function ProfilePage() {
           </div>
           <AvatarForm hasAvatar={u.avatarV !== null} />
         </div>
+        </div>
+        <NicknameForm nickname={u.nickname} />
       </CardContent>
     </Card>
   );

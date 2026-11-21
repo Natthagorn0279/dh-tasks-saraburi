@@ -4,12 +4,13 @@ import { ROLE_LABEL } from "@/lib/labels";
 import { updateUser } from "@/app/actions";
 import { Select } from "@/components/ui/select";
 import NewUserForm from "./new-user-form";
+import DutiesInput from "./duties-input";
 
 export default async function UsersPage({ searchParams }: { searchParams: Promise<{ error?: string }> }) {
   await requireUser("ADMIN");
   const { error } = await searchParams;
-  const users = await q<{ id: number; username: string; name: string; role: string; active: boolean }>(
-    "SELECT id, username, name, role, active FROM users ORDER BY id");
+  const users = await q<{ id: number; username: string; name: string; role: string; active: boolean; duties: string[] }>(
+    "SELECT id, username, name, role, active, duties FROM users ORDER BY id");
   return (
     <div className="space-y-4">
       <h1 className="text-xl font-bold">จัดการผู้ใช้</h1>
@@ -17,7 +18,7 @@ export default async function UsersPage({ searchParams }: { searchParams: Promis
       <NewUserForm />
       <div className="card p-0 overflow-x-auto">
         <table className="w-full text-sm">
-          <thead><tr><th className="th">ผู้ใช้</th><th className="th">ชื่อ</th><th className="th">สิทธิ์ / สถานะ / รหัสผ่านใหม่</th></tr></thead>
+          <thead><tr><th className="th">ผู้ใช้</th><th className="th">ชื่อ</th><th className="th">สิทธิ์ / สถานะ / รหัสผ่านใหม่ / หน้าที่รับผิดชอบ</th></tr></thead>
           <tbody>
             {users.map((u) => (
               <tr key={u.id}>
@@ -30,6 +31,7 @@ export default async function UsersPage({ searchParams }: { searchParams: Promis
                     </Select>
                     <label className="flex items-center gap-1"><input type="checkbox" name="active" defaultChecked={u.active} /> ใช้งาน</label>
                     <input name="password" type="password" placeholder="รหัสผ่านใหม่ (ถ้าต้องการ)…" className="input w-52" autoComplete="new-password" aria-label="รหัสผ่านใหม่" />
+                    <DutiesInput name="duties" defaultValue={u.duties} className="basis-full" />
                     <button className="btn btn-ghost">บันทึกผู้ใช้</button>
                   </form>
                 </td>

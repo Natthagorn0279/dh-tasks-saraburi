@@ -109,6 +109,17 @@ export async function createUser(_: FormState, f: FormData): Promise<FormState> 
   revalidatePath("/settings/users");
 }
 
+export type ProfileState = { error?: string; ok?: boolean } | undefined;
+
+export async function updateNickname(_: ProfileState, f: FormData): Promise<ProfileState> {
+  const u = await requireUser();
+  const nickname = str(f, "nickname");
+  if (nickname.length > 30) return { error: "ชื่อเล่นยาวเกิน 30 ตัวอักษร" };
+  await q("UPDATE users SET nickname=$2 WHERE id=$1", [u.id, nickname]);
+  revalidatePath("/", "layout");
+  return { ok: true };
+}
+
 export async function updateUser(id: number, f: FormData) {
   const me = await requireUser("ADMIN");
   const role = str(f, "role") as Role;
@@ -118,8 +129,10 @@ export async function updateUser(id: number, f: FormData) {
   if (id === me.id && (!active || role !== "ADMIN")) back("ไม่สามารถปิดบัญชีหรือลดสิทธิ์ของตัวเองได้"); // never lock yourself out
   const pw = str(f, "password");
   if (pw && pw.length < 8) back("รหัสผ่านใหม่ต้องยาวอย่างน้อย 8 ตัวอักษร");
-  await q("UPDATE users SET role=$2, active=$3, password_hash = COALESCE($4, password_hash) WHERE id=$1",
-    [id, role, active, pw ? await bcrypt.hash(pw, 10) : null]);
+  // Duties arrive as one tag per line; keep them short and few.
+  const duties = [...new Set(String(f.get("duties") ?? "").split("\n").map((d) => d.trim().slice(0, 40)).filter(Boolean))].slice(0, 20);
+  await q("UPDATE users SET role=$2, active=$3, password_hash = COALESCE($4, password_hash), duties=$5::text[] WHERE id=$1",
+    [id, role, active, pw ? await bcrypt.hash(pw, 10) : null, duties]);
   revalidatePath("/settings/users");
 }
 

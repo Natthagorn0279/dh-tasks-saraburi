@@ -6,7 +6,7 @@ import { SignJWT, jwtVerify } from "jose";
 import { q } from "./db";
 
 export type Role = "STAFF" | "MANAGER" | "ADMIN";
-export type User = { id: number; username: string; name: string; role: Role; avatarV: number | null };
+export type User = { id: number; username: string; name: string; role: Role; avatarV: number | null; nickname: string };
 
 const COOKIE = "dh_session";
 const MAX_AGE = 60 * 60 * 8;
@@ -40,7 +40,7 @@ export const getUser = cache(async (): Promise<User | null> => {
   try {
     const { payload } = await jwtVerify(token, key());
     const rows = await q<User>(
-      "SELECT id, username, name, role, extract(epoch FROM avatar_at)::bigint AS \"avatarV\" FROM users WHERE id = $1 AND active",
+      "SELECT id, username, name, nickname, role, extract(epoch FROM avatar_at)::bigint AS \"avatarV\" FROM users WHERE id = $1 AND active",
       [Number(payload.sub)],
     );
     return rows[0] ?? null;

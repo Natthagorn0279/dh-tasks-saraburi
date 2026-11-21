@@ -61,3 +61,7 @@ ALTER TABLE work_items ALTER COLUMN work_time SET DEFAULT (now()::time(0));
 ALTER TABLE work_items DROP CONSTRAINT IF EXISTS work_items_status_check;
 ALTER TABLE work_items ADD CONSTRAINT work_items_status_check
   CHECK (status IN ('OPEN','IN_PROGRESS','RESOLVED','CLOSED','DONE','CANCELLED'));
+
+-- Nickname (shown in the public request form) and short duty tags per staff member.
+ALTER TABLE users ADD COLUMN IF NOT EXISTS nickname text NOT NULL DEFAULT '';
+ALTER TABLE users ADD COLUMN IF NOT EXISTS duties text[] NOT NULL DEFAULT '{}';

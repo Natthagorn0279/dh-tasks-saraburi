@@ -56,7 +56,7 @@ export default async function TasksPage({ searchParams }: { searchParams: SP }) 
                   <td className="td" data-label="ผู้ดำเนินการ">{r.assignee ?? <span className="italic text-muted-foreground">ยังไม่มีผู้รับงาน</span>}</td>
                   <td className="td act sm:text-right">
                     {r.assignee_id == null || r.assignee_id === u.id
-                      ? <form action={claimTicket.bind(null, r.id)}><Button size="sm">รับงาน</Button></form>
+                      ? <form action={claimTicket.bind(null, r.id)}><Button size="sm" variant="outline">รับงาน</Button></form>
                       : <span className="text-xs text-muted-foreground">รอ {r.assignee} รับงาน</span>}
                   </td>
                 </tr>
@@ -80,7 +80,7 @@ export default async function TasksPage({ searchParams }: { searchParams: SP }) 
               </div>
             </Field>
           </div>
-          <Field accent label="วันที่ส่งคำขอ ตั้งแต่" htmlFor="from"><DatePicker id="from" name="from" defaultValue={dateOk(sp.from)} max={dateOk(sp.to) || undefined} clearable /></Field>
+          <Field accent label="ตั้งแต่" htmlFor="from"><DatePicker id="from" name="from" defaultValue={dateOk(sp.from)} max={dateOk(sp.to) || undefined} clearable /></Field>
           <Field accent label="ถึง" htmlFor="to"><DatePicker id="to" name="to" defaultValue={dateOk(sp.to)} min={dateOk(sp.from) || undefined} clearable /></Field>
           <Field accent label="ประเภท" htmlFor="type">
             <Select id="type" name="type" defaultValue={sp.type ?? ""}>

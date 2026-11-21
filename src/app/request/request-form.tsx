@@ -1,14 +1,17 @@
 "use client";
 import { useActionState } from "react";
-import { CircleCheck, Send } from "lucide-react";
+import Link from "next/link";
+import { CircleCheck, Search, Send } from "lucide-react";
 import { submitRequest } from "./actions";
 import { PRIORITY_LABEL } from "@/lib/labels";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Field } from "@/components/ui/label";
 import { Input, Select, Textarea } from "@/components/ui/input";
+import { SelectOption } from "@/components/ui/select";
+import { Badge } from "@/components/ui/badge";
 
-export default function RequestForm({ categories, staff }: { categories: { id: number; name: string }[]; staff: { id: number; name: string }[] }) {
+export default function RequestForm({ categories, staff }: { categories: { id: number; name: string }[]; staff: { id: number; name: string; nickname: string; duties: string[] }[] }) {
   const [state, action, pending] = useActionState(submitRequest, undefined);
 
   if (state?.id) {
@@ -16,8 +19,11 @@ export default function RequestForm({ categories, staff }: { categories: { id: n
       <Card className="space-y-3 p-6 text-center" role="status">
         <CircleCheck className="mx-auto size-10 text-primary" aria-hidden />
         <h2 className="text-lg font-bold">ส่งคำขอเรียบร้อยแล้ว</h2>
-        <p className="text-muted-foreground">เลขที่คำขอ <strong className="text-foreground">#{state.id}</strong> เจ้าหน้าที่จะติดต่อกลับตามเบอร์ที่ระบุ</p>
-        <a className={buttonVariants({ variant: "outline" })} href="">แจ้งคำขอใหม่</a>
+        <p className="text-muted-foreground">เลขที่คำขอ <strong className="text-foreground">#{state.id}</strong> เจ้าหน้าที่จะติดต่อกลับตามเบอร์ที่ระบุ จดเลขที่คำขอไว้เพื่อใช้ติดตามงาน</p>
+        <div className="flex flex-wrap justify-center gap-2">
+          <Link className={buttonVariants({ variant: "default" })} href="/track"><Search aria-hidden />ติดตามงาน</Link>
+          <a className={buttonVariants({ variant: "outline" })} href="">แจ้งคำขอใหม่</a>
+        </div>
       </Card>
     );
   }
@@ -48,10 +54,15 @@ export default function RequestForm({ categories, staff }: { categories: { id: n
               </Select>
             </Field>
           </div>
-          <Field label="ผู้ดำเนินการ" htmlFor="assignee_id" hint="ไม่บังคับ ระบุเมื่ออยากให้เจ้าหน้าที่คนใดคนหนึ่งดูแลงานนี้ หากไม่ระบุ เจ้าหน้าที่จะรับงานตามคิว">
+          <Field label="ผู้ดำเนินการ" htmlFor="assignee_id">
             <Select id="assignee_id" name="assignee_id" defaultValue="">
-              <option value="">ไม่ระบุ (ให้เจ้าหน้าที่รับตามคิว)</option>
-              {staff.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}
+              <option value="">ไม่ระบุ</option>
+              {staff.map((s) => (
+                <SelectOption key={s.id} value={s.id}
+                  extra={s.duties.map((d) => <Badge key={d} tone="blue" className="px-2 py-0 text-[11px]">{d}</Badge>)}>
+                  {s.name}{s.nickname ? ` (${s.nickname})` : ""}
+                </SelectOption>
+              ))}
             </Select>
           </Field>
         </fieldset>

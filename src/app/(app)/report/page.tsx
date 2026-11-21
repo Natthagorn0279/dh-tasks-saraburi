@@ -1,8 +1,7 @@
 import Link from "next/link";
 import { requireUser } from "@/lib/auth";
 import { listItems } from "@/lib/items";
-import { q } from "@/lib/db";
-import { fmtDate, fmtTime, todayBkk } from "@/lib/labels";
+import { STATUS_LABEL, PRIORITY_LABEL, fmtDate, fmtTime, todayBkk } from "@/lib/labels";
 import { StatusBadge } from "@/components/badge";
 import { Select } from "@/components/ui/select";
 import { DatePicker } from "@/components/ui/date-picker";
@@ -17,12 +16,11 @@ export default async function ReportPage({ searchParams }: { searchParams: SP })
   const from = isDate(sp.from) ? sp.from! : today.slice(0, 8) + "01";
   const to = isDate(sp.to) ? sp.to! : today;
   const type = sp.type === "TICKET" || sp.type === "DAILY" ? sp.type : "";
-  const userId = u.role !== "STAFF" ? Number(sp.user) || undefined : undefined;
+  const status = sp.status && sp.status in STATUS_LABEL ? sp.status : "";
+  const priority = sp.priority && sp.priority in PRIORITY_LABEL ? sp.priority : "";
 
-  const [rows, staff] = await Promise.all([
-    listItems(u, { from, to, type, userId }, 2000),
-    u.role === "STAFF" ? [] : q<{ id: number; name: string }>("SELECT id, name FROM users WHERE active ORDER BY name"),
-  ]);
+  // This page is about the signed-in person's own work (reported or assigned to them), for every role.
+  const rows = await listItems(u, { from, to, type, status, priority, userId: u.id }, 2000);
 
   // group by work day, newest first
   const byDay = new Map<string, typeof rows>();
@@ -30,7 +28,7 @@ export default async function ReportPage({ searchParams }: { searchParams: SP })
     const day = byDay.get(r.work_date);
     if (day) day.push(r); else byDay.set(r.work_date, [r]);
   }
-  const qs = new URLSearchParams({ from, to, ...(type && { type }), ...(userId && { user: String(userId) }) }).toString();
+  const qs = new URLSearchParams({ from, to, ...(type && { type }), ...(status && { status }), ...(priority && { priority }) }).toString();
   const base = process.env.NEXT_PUBLIC_BASE_PATH ?? "";
   const minutes = rows.reduce((s, r) => s + r.minutes_spent, 0);
 
@@ -46,15 +44,20 @@ export default async function ReportPage({ searchParams }: { searchParams: SP })
             <option value="">ทั้งหมด</option><option value="TICKET">คำขอ</option><option value="DAILY">งานประจำวัน</option>
           </Select>
         </div>
-        {u.role !== "STAFF" && (
-          <div>
-            <label className="label label-accent" htmlFor="user">เจ้าหน้าที่</label>
-            <Select id="user" name="user" defaultValue={userId ?? ""} className="w-48">
-              <option value="">ทั้งหมด</option>
-              {staff.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}
-            </Select>
-          </div>
-        )}
+        <div>
+          <label className="label label-accent" htmlFor="status">สถานะ</label>
+          <Select id="status" name="status" defaultValue={status} className="w-40">
+            <option value="">ทั้งหมด</option>
+            {Object.entries(STATUS_LABEL).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
+          </Select>
+        </div>
+        <div>
+          <label className="label label-accent" htmlFor="priority">ความเร่งด่วน</label>
+          <Select id="priority" name="priority" defaultValue={priority} className="w-40">
+            <option value="">ทั้งหมด</option>
+            {Object.entries(PRIORITY_LABEL).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
+          </Select>
+        </div>
         <button className="btn">แสดงรายงาน</button>
         <a className="btn btn-ghost" href={`${base}/report/csv?${qs}`}>ดาวน์โหลด CSV</a>
       </form>
