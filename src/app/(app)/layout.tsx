@@ -11,7 +11,7 @@ import { logout } from "../actions";
 export default async function AppLayout({ children }: { children: React.ReactNode }) {
   const u = await requireUser();
   // Tickets nobody has picked up yet: the same queue the "งานของฉัน" page lists.
-  const [{ n: waiting }] = await q<{ n: number }>("SELECT count(*)::int AS n FROM work_items WHERE type='TICKET' AND status='OPEN' AND assignee_id IS NULL");
+  const [{ n: waiting }] = await q<{ n: number }>("SELECT count(*)::int AS n FROM work_items WHERE type='TICKET' AND status='OPEN'");
   const links = [
     { href: "/tasks", label: "งานทั้งหมด", badge: waiting, show: true },
     { href: "/tasks/new", label: "บันทึกงาน", show: true },

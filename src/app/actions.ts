@@ -88,7 +88,7 @@ export async function claimTicket(id: number) {
   // The WHERE clause makes this atomic: if two people click at once, only one row updates.
   const rows = await q<{ id: number }>(
     `UPDATE work_items SET assignee_id=$2, status='IN_PROGRESS', started_at=COALESCE(started_at, now()), updated_at=now()
-      WHERE id=$1 AND type='TICKET' AND assignee_id IS NULL AND status='OPEN' RETURNING id`, [id, u.id]);
+      WHERE id=$1 AND type='TICKET' AND status='OPEN' AND (assignee_id IS NULL OR assignee_id=$2) RETURNING id`, [id, u.id]);
   if (rows[0])
     await q("INSERT INTO work_item_status_log (work_item_id,from_status,to_status,changed_by) VALUES ($1,'OPEN','IN_PROGRESS',$2)",
       [id, u.id]);

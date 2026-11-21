@@ -22,13 +22,13 @@ const SELECT = `
 function scope(u: User, params: unknown[], withQueue = false) {
   if (u.role !== "STAFF") return "TRUE";
   params.push(u.id);
-  const queue = withQueue ? " OR (w.type = 'TICKET' AND w.assignee_id IS NULL AND w.status = 'OPEN')" : "";
+  const queue = withQueue ? " OR (w.type = 'TICKET' AND w.status = 'OPEN')" : "";
   return `(w.reporter_id = $${params.length} OR w.assignee_id = $${params.length}${queue})`;
 }
 
-/** Open tickets nobody has picked up yet; visible to everyone so staff can claim them. */
+/** Open tickets waiting to be accepted (unassigned, or assigned to someone who has not accepted yet); visible to everyone so staff can claim them. */
 export async function listQueue(): Promise<Row[]> {
-  return q<Row>(`${SELECT} WHERE w.type = 'TICKET' AND w.assignee_id IS NULL AND w.status = 'OPEN'
+  return q<Row>(`${SELECT} WHERE w.type = 'TICKET' AND w.status = 'OPEN'
                   ORDER BY w.priority = 'URGENT' DESC, w.priority = 'HIGH' DESC, w.id LIMIT 50`);
 }
 

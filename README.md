@@ -33,7 +33,7 @@ npm run dev
    - `DATABASE_URL` ชี้ไปที่ฐานข้อมูลข้อ 1
    - `SESSION_SECRET` สุ่มด้วย `openssl rand -base64 32` (แอปจะไม่เริ่มทำงานถ้ายังเป็นค่าตัวอย่าง)
    - `SEED_ADMIN_PASSWORD` ใช้ครั้งแรกครั้งเดียว ลบออกจาก `.env` หลังรัน deploy แล้ว
-   - `COOKIE_SECURE=true` ถ้าเข้าผ่าน HTTPS, `NEXT_PUBLIC_BASE_PATH` ถ้าใช้ subpath (เช่น `/dh-tasks`)
+   - `COOKIE_SECURE=true` ถ้าเข้าผ่าน HTTPS, `NEXT_PUBLIC_BASE_PATH` ถ้าใช้ subpath (เช่น `/dh-sbh`)
 3. `sudo cp deploy/dh-tasks.service /etc/systemd/system/ && sudo systemctl enable dh-tasks`
 4. ในโฟลเดอร์ `/opt/dh-tasks/src` รัน `deploy/deploy.sh` (build, migration, รีสตาร์ตบริการ)
 5. เพิ่ม `deploy/nginx-dh-tasks.conf` ใน server block เดิม แล้ว `sudo nginx -t && sudo systemctl reload nginx`

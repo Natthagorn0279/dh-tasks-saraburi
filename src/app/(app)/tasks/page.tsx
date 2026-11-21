@@ -36,7 +36,7 @@ export default async function TasksPage({ searchParams }: { searchParams: SP }) 
       {queue.length > 0 && (
         <Card className="overflow-hidden border-amber-300" aria-labelledby="queue-h">
           <CardHeader className="flex-row items-center gap-2 bg-amber-50">
-            <CardTitle id="queue-h">คิวคำขอที่ยังไม่มีผู้รับ</CardTitle>
+            <CardTitle id="queue-h">คิวคำขอรอรับงาน</CardTitle>
             <Badge tone="yellow">{queue.length} รายการ</Badge>
           </CardHeader>
           <table className="stack w-full">
@@ -53,8 +53,11 @@ export default async function TasksPage({ searchParams }: { searchParams: SP }) 
                     <span className="block text-xs text-muted-foreground">{r.requester_unit || "-"}</span>
                   </td>
                   <td className="td"><StatusBadge status={r.status} priority={r.priority} /></td>
+                  <td className="td" data-label="ผู้ดำเนินการ">{r.assignee ?? <span className="italic text-muted-foreground">ยังไม่มีผู้รับงาน</span>}</td>
                   <td className="td act sm:text-right">
-                    <form action={claimTicket.bind(null, r.id)}><Button size="sm">รับงาน</Button></form>
+                    {r.assignee_id == null || r.assignee_id === u.id
+                      ? <form action={claimTicket.bind(null, r.id)}><Button size="sm">รับงาน</Button></form>
+                      : <span className="text-xs text-muted-foreground">รอ {r.assignee} รับงาน</span>}
                   </td>
                 </tr>
               ))}
