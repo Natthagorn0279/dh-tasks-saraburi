@@ -1,12 +1,23 @@
 "use client";
 import Link from "next/link";
+import * as React from "react";
 import { usePathname } from "next/navigation";
 import { cn } from "@/lib/utils";
 
 type NavItem = { href: string; label: string; badge?: number };
 
 export default function NavLinks({ links }: { links: NavItem[] }) {
-  const path = usePathname();
+  const current = usePathname();
+  // A work item's detail page belongs to whichever tab the user came from (list, report, dashboard...), not always "งานทั้งหมด".
+  const isDetail = /^\/tasks\/\d+/.test(current);
+  const [origin, setOrigin] = React.useState<string | null>(null);
+  React.useEffect(() => {
+    try {
+      if (isDetail) setOrigin(sessionStorage.getItem("navOrigin"));
+      else { sessionStorage.setItem("navOrigin", current); setOrigin(null); }
+    } catch { /* storage blocked: fall back to the default tab */ }
+  }, [current, isDetail]);
+  const path = isDetail ? origin ?? "/tasks" : current;
   const active = (href: string) =>
     path === href || (href === "/tasks" ? path.startsWith("/tasks/") && path !== "/tasks/new" : path.startsWith(href + "/"));
   return (
