@@ -18,6 +18,26 @@ export default function NavLinks({ links }: { links: NavItem[] }) {
       else { sessionStorage.setItem("navOrigin", current); sessionStorage.setItem("navOriginUrl", search ? `${current}?${search}` : current); setOrigin(null); }
     } catch { /* storage blocked: fall back to the default tab */ }
   }, [current, search, isDetail]);
+  // Remember the scroll position when a link is clicked on a list page, and put it back when "ย้อนกลับ" returns here.
+  React.useEffect(() => {
+    if (isDetail) return;
+    const url = search ? `${current}?${search}` : current;
+    try {
+      const want = sessionStorage.getItem("navRestore");
+      if (want) {
+        sessionStorage.removeItem("navRestore");
+        const w = JSON.parse(want) as { url: string; y: number };
+        if (w.url === url) {
+          const go = () => window.scrollTo(0, w.y);
+          requestAnimationFrame(go);
+          setTimeout(go, 200); // charts and images can change the page height just after render
+        }
+      }
+    } catch { /* ignore */ }
+    const save = () => { try { sessionStorage.setItem("navScroll", JSON.stringify({ url, y: window.scrollY })); } catch { /* ignore */ } };
+    document.addEventListener("click", save, true);
+    return () => document.removeEventListener("click", save, true);
+  }, [current, search, isDetail]);
   const path = isDetail ? origin ?? "/tasks" : current;
   const active = (href: string) =>
     path === href || (href === "/tasks" ? path.startsWith("/tasks/") && path !== "/tasks/new" : path.startsWith(href + "/"));
