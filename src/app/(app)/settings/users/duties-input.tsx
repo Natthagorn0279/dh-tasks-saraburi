@@ -17,7 +17,7 @@ export default function DutiesInput({ name, defaultValue, className }: { name: s
   return (
     <div className={className}>
       <input type="hidden" name={name} value={[...items, ...pending].join("\n")} />
-      <div className="flex min-h-9 flex-wrap items-center gap-1.5 rounded-lg border border-input bg-card px-2 py-1 focus-within:outline-2 focus-within:outline-ring focus-within:ring-[5px] focus-within:ring-ring/20">
+      <div className="flex min-h-9 flex-wrap items-center gap-1.5 rounded-lg border border-input bg-card px-2 py-1 focus-within:outline-1 focus-within:outline-ring focus-within:ring-[5px] focus-within:ring-ring/20">
         {items.map((d) => (
           <Badge key={d} tone="blue" className="gap-1 pr-1">
             {d}
