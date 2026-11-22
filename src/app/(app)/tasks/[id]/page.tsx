@@ -16,6 +16,7 @@ import { Field } from "@/components/ui/label";
 import { Select } from "@/components/ui/select";
 import { updateTicket } from "@/app/actions";
 import { Paperclip, Trash2 } from "lucide-react";
+import { Stars } from "@/components/star-rating";
 
 export default async function DetailPage({ params }: { params: Promise<{ id: string }> }) {
   const u = await requireUser();
@@ -24,6 +25,7 @@ export default async function DetailPage({ params }: { params: Promise<{ id: str
   if (!item) notFound();
 
   const [files, notes] = await Promise.all([listAttachments([id]), listNotes([id])]);
+  const [rated] = await q<{ rating: number | null; rating_comment: string; rated_at: string | null }>("SELECT rating, rating_comment, rated_at FROM work_items WHERE id = $1", [id]);
   const [log, staff] = await Promise.all([
     q<{ from_status: string | null; to_status: string; who: string; changed_at: string }>(
       `SELECT l.from_status, l.to_status, COALESCE(u.name, 'ผู้แจ้ง') AS who, l.changed_at FROM work_item_status_log l
@@ -123,6 +125,16 @@ export default async function DetailPage({ params }: { params: Promise<{ id: str
                     )}
                   </div>
                 ))}
+              </CardContent>
+            </Card>
+          )}
+          {rated?.rating && (
+            <Card>
+              <CardHeader><CardTitle>ความพึงพอใจของผู้แจ้ง</CardTitle></CardHeader>
+              <CardContent className="space-y-2">
+                <p className="flex items-center gap-2"><Stars value={rated.rating} className="[&_svg]:size-5" /><span className="font-semibold">{rated.rating}/5</span>
+                  {rated.rated_at && <span className="text-xs text-muted-foreground">{fmtDateTime(rated.rated_at)}</span>}</p>
+                {rated.rating_comment && <p className="whitespace-pre-wrap break-words rounded-lg bg-muted px-3 py-2 text-sm">{rated.rating_comment}</p>}
               </CardContent>
             </Card>
           )}

@@ -5,7 +5,8 @@ export default async function SettingsLayout({ children }: { children: React.Rea
   const u = await requireUser();
   const tabs = [
     { href: "/settings/profile", label: "โปรไฟล์" },
-    ...(u.role === "ADMIN" ? [{ href: "/settings/users", label: "ผู้ใช้" }, { href: "/settings/categories", label: "หมวดหมู่" }] : []),
+    { href: "/settings/files", label: "ไฟล์แนบ" },
+    ...(u.role === "ADMIN" ? [{ href: "/settings/users", label: "ผู้ใช้" }, { href: "/settings/categories", label: "หมวดหมู่" }, { href: "/settings/audit", label: "ประวัติการใช้งาน" }] : []),
   ];
   return (
     <div className="space-y-6">

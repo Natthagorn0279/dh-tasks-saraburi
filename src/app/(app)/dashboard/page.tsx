@@ -7,57 +7,82 @@ import { Assignee } from "@/components/assignee-cell";
 import { buttonVariants } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { cn } from "@/lib/utils";
+import { fmtDate, todayBkk } from "@/lib/labels";
+import { Stars } from "@/components/star-rating";
 import PersonSelect from "./person-select";
+import RangeForm from "./range-form";
 import { DailyChart, HBar } from "./charts";
 
 type SP = Promise<Record<string, string | undefined>>;
 
 export default async function DashboardPage({ searchParams }: { searchParams: SP }) {
   await requireUser();
-  const d = Number((await searchParams).days);
-  const days = [7, 30, 90].includes(d) ? d : 30;
+  const sp = await searchParams;
+  // Range: a preset (days=7/30/90) or a custom from/to pair (max one year, never in the future).
+  const isDate = (v?: string) => !!v && /^\d{4}-\d{2}-\d{2}$/.test(v) && !Number.isNaN(Date.parse(v));
+  const addDays = (s: string, n: number) => new Date(Date.parse(`${s}T00:00:00Z`) + n * 86400000).toISOString().slice(0, 10);
+  const today = todayBkk();
+  const custom = isDate(sp.from) && isDate(sp.to);
+  const preset = [7, 30, 90].includes(Number(sp.days)) ? Number(sp.days) : 30;
+  let to = custom ? (sp.to! > today ? today : sp.to!) : today;
+  let from = custom ? sp.from! : addDays(today, -(preset - 1));
+  if (from > to) [from, to] = [to, from];
+  if (from < addDays(to, -365)) from = addDays(to, -365);
+  const days = Math.round((Date.parse(to) - Date.parse(from)) / 86400000) + 1;
+  const rangeQ = custom ? `from=${from}&to=${to}` : `days=${preset}`;
   // View: the whole team (default) or one person's work (items they hold or recorded).
   const people = await q<{ id: number; name: string }>("SELECT id, name FROM users WHERE active ORDER BY name");
-  const picked = Number((await searchParams).user);
+  const picked = Number(sp.user);
   const who = people.find((p) => p.id === picked);
   const uid = who ? who.id : null;
   const mine = (a = "") => `($2::int IS NULL OR ${a}assignee_id = $2 OR ${a}reporter_id = $2)`;
-  // work_date is a Bangkok calendar date; the pool timezone is Asia/Bangkok
-  const since = `(now()::date - ($1::int - 1))`;
+  // work_date is a Bangkok calendar date; the pool timezone is Asia/Bangkok. $1 = first day, $3 = last day.
+  const between = (col: string) => `${col} BETWEEN $1::date AND $3::date`;
 
-  const [[kpi], daily, cats, staff, urgent] = await Promise.all([
+  const [[kpi], daily, cats, staff, urgent, [rate], comments] = await Promise.all([
     q<{ open: number; in_progress: number; resolved: number; avg_hours: number | null }>(
       `SELECT count(*) FILTER (WHERE type='TICKET' AND status='OPEN')::int AS open,
               count(*) FILTER (WHERE type='TICKET' AND status='IN_PROGRESS')::int AS in_progress,
-              count(*) FILTER (WHERE type='TICKET' AND resolved_at::date >= ${since})::int AS resolved,
+              count(*) FILTER (WHERE type='TICKET' AND ${between('resolved_at::date')})::int AS resolved,
               round((avg(extract(epoch FROM resolved_at - created_at)/3600)
-                FILTER (WHERE type='TICKET' AND resolved_at::date >= ${since}))::numeric, 1) AS avg_hours
-         FROM work_items WHERE ${mine()}`, [days, uid]),
+                FILTER (WHERE type='TICKET' AND ${between('resolved_at::date')}))::numeric, 1) AS avg_hours
+         FROM work_items WHERE ${mine()}`, [from, uid, to]),
     q<{ day: string; tickets: number; daily: number }>(
       `SELECT g::date::text AS day,
               count(w.id) FILTER (WHERE w.type='TICKET')::int AS tickets,
               count(w.id) FILTER (WHERE w.type='DAILY')::int AS daily
-         FROM generate_series(${since}, now()::date, '1 day') g
+         FROM generate_series($1::date, $3::date, '1 day') g
          LEFT JOIN work_items w ON w.work_date = g::date AND ${mine("w.")}
-        GROUP BY g ORDER BY g`, [days, uid]),
+        GROUP BY g ORDER BY g`, [from, uid, to]),
     q<{ name: string; value: number }>(
       `SELECT COALESCE(c.name,'ไม่ระบุ') AS name, count(*)::int AS value
          FROM work_items w LEFT JOIN categories c ON c.id = w.category_id
-        WHERE w.type='TICKET' AND w.work_date >= ${since} AND ${mine("w.")} GROUP BY 1 ORDER BY 2 DESC LIMIT 10`, [days, uid]),
+        WHERE w.type='TICKET' AND ${between('w.work_date')} AND ${mine("w.")} GROUP BY 1 ORDER BY 2 DESC LIMIT 10`, [from, uid, to]),
     q<{ name: string; tickets: number; hours: number; id: number; avatar_v: number | null }>(
       `SELECT u.name,
               count(w.id) FILTER (WHERE w.type='TICKET' AND w.status IN ('RESOLVED','CLOSED'))::int AS tickets,
               round(COALESCE(sum(w.minutes_spent),0)/60.0, 1) AS hours,
               u.id, extract(epoch FROM u.avatar_at)::bigint AS avatar_v
-         FROM users u LEFT JOIN work_items w ON COALESCE(w.assignee_id, w.reporter_id) = u.id AND w.work_date >= ${since}
-        WHERE u.active AND ($2::int IS NULL OR u.id = $2) GROUP BY u.id, u.name, u.avatar_at HAVING count(w.id) > 0 ORDER BY 3 DESC`, [days, uid]),
+         FROM users u LEFT JOIN work_items w ON COALESCE(w.assignee_id, w.reporter_id) = u.id AND ${between('w.work_date')}
+        WHERE u.active AND ($2::int IS NULL OR u.id = $2) GROUP BY u.id, u.name, u.avatar_at HAVING count(w.id) > 0 ORDER BY 3 DESC`, [from, uid, to]),
     // Unfinished tickets, most urgent then oldest first: what a manager should look at today.
     q<{ id: number; title: string; status: string; priority: string; requester_unit: string; work_date: string; assignee: string | null; assignee_id: number | null; avatar_v: number | null }>(
       `SELECT w.id, w.title, w.status, w.priority, w.requester_unit, w.work_date, a.name AS assignee, w.assignee_id, extract(epoch FROM a.avatar_at)::bigint AS avatar_v
          FROM work_items w LEFT JOIN users a ON a.id = w.assignee_id
         WHERE w.type='TICKET' AND w.status IN ('OPEN','IN_PROGRESS') AND ($1::int IS NULL OR w.assignee_id = $1 OR w.reporter_id = $1)
         ORDER BY CASE w.priority WHEN 'URGENT' THEN 0 WHEN 'HIGH' THEN 1 WHEN 'NORMAL' THEN 2 ELSE 3 END, w.created_at LIMIT 8`, [uid]),
+    // Requester satisfaction for tickets rated inside the range.
+    q<{ n: number; avg: number | null; c1: number; c2: number; c3: number; c4: number; c5: number }>(
+      `SELECT count(rating)::int AS n, round(avg(rating)::numeric, 2) AS avg,
+              count(*) FILTER (WHERE rating=1)::int AS c1, count(*) FILTER (WHERE rating=2)::int AS c2, count(*) FILTER (WHERE rating=3)::int AS c3,
+              count(*) FILTER (WHERE rating=4)::int AS c4, count(*) FILTER (WHERE rating=5)::int AS c5
+         FROM work_items WHERE type='TICKET' AND rating IS NOT NULL AND ${between('rated_at::date')} AND ${mine()}`, [from, uid, to]),
+    q<{ id: number; rating: number; rating_comment: string; rated_at: string }>(
+      `SELECT id, rating, rating_comment, rated_at FROM work_items
+        WHERE type='TICKET' AND rating IS NOT NULL AND rating_comment <> '' AND ${between('rated_at::date')} AND ${mine()}
+        ORDER BY rated_at DESC LIMIT 5`, [from, uid, to]),
   ]);
+  const dist = [5, 4, 3, 2, 1].map((n) => ({ n, c: rate[`c${n}` as "c1"] }));
 
   const tiles = [
     { label: "รอดำเนินการ", v: kpi.open, unit: "รายการ", Icon: Hourglass, chip: "bg-orange-100 text-orange-700", hot: Number(kpi.open) > 0 },
@@ -72,17 +97,18 @@ export default async function DashboardPage({ searchParams }: { searchParams: SP
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div className="space-y-0.5">
           <h1 className="text-2xl font-bold tracking-tight">สรุปข้อมูล</h1>
-          <p className="text-sm text-muted-foreground">{who ? `ภาพรวมงานของ ${who.name}` : "ภาพรวมงานทั้งกลุ่มงาน"} · ย้อนหลัง {days} วัน</p>
+          <p className="text-sm text-muted-foreground">{who ? `ภาพรวมงานของ ${who.name}` : "ภาพรวมงานทั้งกลุ่มงาน"} · {custom ? `${fmtDate(from)} – ${fmtDate(to)}` : `ย้อนหลัง ${days} วัน`}</p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
           <div className="flex gap-1 rounded-lg border border-border bg-card p-1 shadow-xs" role="group" aria-label="ช่วงเวลา">
             {[7, 30, 90].map((n) => (
-              <Link key={n} href={`/dashboard?days=${n}${uid ? `&user=${uid}` : ""}`} aria-current={n === days ? "page" : undefined}
-                className={cn(buttonVariants({ variant: n === days ? "default" : "ghost", size: "sm" }), "h-7 px-3 max-sm:h-9")}>{n} วัน</Link>
+              <Link key={n} href={`/dashboard?days=${n}${uid ? `&user=${uid}` : ""}`} aria-current={!custom && n === preset ? "page" : undefined}
+                className={cn(buttonVariants({ variant: !custom && n === preset ? "default" : "ghost", size: "sm" }), "h-7 px-3 max-sm:h-9")}>{n} วัน</Link>
             ))}
           </div>
-          <PersonSelect days={days} value={uid} people={people} />
+          <PersonSelect range={rangeQ} value={uid} people={people} />
         </div>
+        <RangeForm from={from} to={to} max={today} user={uid} active={custom} />
       </div>
 
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
@@ -135,6 +161,42 @@ export default async function DashboardPage({ searchParams }: { searchParams: SP
           </Card>
         )}
       </div>
+
+      <Card>
+        <CardHeader><CardTitle>ความพึงพอใจของผู้แจ้ง</CardTitle><p className="text-sm text-muted-foreground">คะแนนที่ผู้แจ้งให้หลังงานเสร็จ (1-5 ดาว)</p></CardHeader>
+        <CardContent>
+          {rate.n === 0 ? empty : (
+            <div className="grid gap-6 md:grid-cols-[auto_1fr]">
+              <div className="space-y-1 md:pr-6">
+                <p className="text-4xl font-bold tabular-nums">{rate.avg}<span className="text-base font-normal text-muted-foreground"> / 5</span></p>
+                <Stars value={Number(rate.avg)} className="[&_svg]:size-5" />
+                <p className="text-sm text-muted-foreground">จาก {rate.n} คำขอที่ให้คะแนน</p>
+              </div>
+              <div className="space-y-4">
+                <ul className="space-y-1.5" aria-label="จำนวนคำขอแยกตามคะแนน">
+                  {dist.map(({ n, c }) => (
+                    <li key={n} className="flex items-center gap-3 text-sm">
+                      <span className="w-12 shrink-0 tabular-nums text-muted-foreground">{n} ดาว</span>
+                      <span className="h-2.5 grow overflow-hidden rounded-full bg-muted"><span className="block h-full rounded-full bg-amber-400" style={{ width: `${(c / rate.n) * 100}%` }} /></span>
+                      <span className="w-8 shrink-0 text-right tabular-nums">{c}</span>
+                    </li>
+                  ))}
+                </ul>
+                {comments.length > 0 && (
+                  <ul className="space-y-2 border-t border-border pt-3">
+                    {comments.map((c) => (
+                      <li key={c.id} className="text-sm">
+                        <Link href={`/tasks/${c.id}`} className="flex items-center gap-2 font-medium text-primary underline"><Stars value={c.rating} /> #{c.id}</Link>
+                        <p className="whitespace-pre-wrap break-words text-muted-foreground">{c.rating_comment}</p>
+                      </li>
+                    ))}
+                  </ul>
+                )}
+              </div>
+            </div>
+          )}
+        </CardContent>
+      </Card>
 
       {!who && (
         <Card className="overflow-hidden">

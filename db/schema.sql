@@ -109,3 +109,20 @@ DO $$ BEGIN
     DROP TABLE work_item_links;
   END IF;
 END $$;
+
+-- Satisfaction rating: the requester scores a request (1-5) once it is resolved or closed.
+ALTER TABLE work_items ADD COLUMN IF NOT EXISTS rating smallint CHECK (rating BETWEEN 1 AND 5);
+ALTER TABLE work_items ADD COLUMN IF NOT EXISTS rating_comment text NOT NULL DEFAULT '';
+ALTER TABLE work_items ADD COLUMN IF NOT EXISTS rated_at timestamptz;
+
+-- Who did what: sign-ins, edits, deletions. Written by the app (src/lib/audit.ts), read by admins.
+CREATE TABLE IF NOT EXISTS audit_log (
+  id       bigserial PRIMARY KEY,
+  at       timestamptz NOT NULL DEFAULT now(),
+  actor_id int REFERENCES users(id) ON DELETE SET NULL,
+  actor    text NOT NULL,
+  action   text NOT NULL,
+  target   text NOT NULL DEFAULT '',
+  detail   text NOT NULL DEFAULT ''
+);
+CREATE INDEX IF NOT EXISTS audit_log_at_idx ON audit_log (at DESC);

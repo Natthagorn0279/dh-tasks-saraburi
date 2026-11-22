@@ -10,12 +10,16 @@ import { Paperclip } from "lucide-react";
 import { listAttachments, listNotes } from "@/lib/attachments";
 import { Linkified } from "@/components/linkified";
 import { fmtSize } from "@/lib/upload-limits";
+import { Button } from "@/components/ui/button";
+import { Textarea } from "@/components/ui/input";
+import { StarRating, Stars } from "@/components/star-rating";
+import { rateRequest } from "./actions";
 
 export const dynamic = "force-dynamic";
 export const metadata = { title: "ติดตามงาน – กลุ่มงานสุขภาพดิจิทัล" };
 
 type Req = { id: number; title: string; status: string; priority: string; category: string | null; assignee: string | null;
-  work_date: string; work_time: string; created_at: string };
+  work_date: string; work_time: string; created_at: string; rating: number | null; rating_comment: string };
 type Log = { work_item_id: number; from_status: string | null; to_status: string; changed_at: string };
 
 // Public page, signed in with the intranet EmpID: shows every request filed under that ID.
@@ -34,7 +38,7 @@ export default async function TrackPage() {
   }
   const [items, names] = await Promise.all([
     q<Req>(`SELECT w.id, w.title, w.status, w.priority, c.name AS category, a.name AS assignee, w.work_date,
-                   w.work_time::text AS work_time, w.created_at
+                   w.work_time::text AS work_time, w.created_at, w.rating, w.rating_comment
               FROM work_items w LEFT JOIN categories c ON c.id = w.category_id LEFT JOIN users a ON a.id = w.assignee_id
              WHERE w.type = 'TICKET' AND w.requester_emp_id = $1 ORDER BY w.id DESC LIMIT 100`, [emp]),
     empNames([emp]),
@@ -96,6 +100,17 @@ export default async function TrackPage() {
                           <div key={n.id} className="rounded-lg bg-muted px-3 py-2"><Linkified text={n.body} /></div>
                         ))}
                       </div>
+                    )}
+                    {(r.status === "RESOLVED" || r.status === "CLOSED") && (
+                      <form action={rateRequest.bind(null, r.id)} className="space-y-3 rounded-xl border border-border bg-muted/40 p-4">
+                        <div>
+                          <p className="font-semibold">{r.rating ? "ขอบคุณสำหรับคะแนนของคุณ" : "งานนี้เสร็จแล้ว คุณพอใจกับการดำเนินการแค่ไหน"}</p>
+                          <p className="text-sm text-muted-foreground">{r.rating ? "ถ้าเปลี่ยนใจ แก้คะแนนแล้วกดส่งอีกครั้งได้" : "คะแนนช่วยให้กลุ่มงานปรับปรุงการให้บริการ"}</p>
+                        </div>
+                        <StarRating name="rating" defaultValue={r.rating ?? 0} />
+                        <Textarea name="comment" rows={2} maxLength={500} defaultValue={r.rating_comment} placeholder="ข้อเสนอแนะเพิ่มเติม (ไม่บังคับ)" aria-label="ข้อเสนอแนะเพิ่มเติม" />
+                        <Button size="sm">{r.rating ? "แก้ไขคะแนน" : "ส่งคะแนน"}</Button>
+                      </form>
                     )}
                     <ol className="space-y-3 border-l-2 border-border pl-4">
                       {logs.filter((l) => l.work_item_id === r.id).map((l, i) => (

@@ -5,6 +5,8 @@ import { revalidatePath } from "next/cache";
 import { q, pool } from "@/lib/db";
 import { createSession, destroySession, requireUser, type Role } from "@/lib/auth";
 import { readUploads, saveUploads } from "@/lib/attachments";
+import { audit, staffActor } from "@/lib/audit";
+import { STATUS_LABEL, ROLE_LABEL } from "@/lib/labels";
 
 export type FormState = { error?: string } | undefined;
 
@@ -16,8 +18,12 @@ export async function login(_: FormState, f: FormData): Promise<FormState> {
   const rows = await q<{ id: number; password_hash: string }>(
     "SELECT id, password_hash FROM users WHERE username = $1 AND active", [str(f, "username")]);
   const ok = await bcrypt.compare(str(f, "password"), rows[0]?.password_hash ?? DUMMY);
-  if (!rows[0] || !ok) return { error: "ชื่อผู้ใช้หรือรหัสผ่านไม่ถูกต้อง" };
+  if (!rows[0] || !ok) {
+    await audit({ id: null, label: str(f, "username").slice(0, 60) || "(ว่าง)" }, "login_failed");
+    return { error: "ชื่อผู้ใช้หรือรหัสผ่านไม่ถูกต้อง" };
+  }
   await createSession(rows[0].id);
+  await audit({ id: rows[0].id, label: str(f, "username") }, "login");
   redirect("/tasks");
 }
 
@@ -54,6 +60,7 @@ export async function createItem(_: FormState, f: FormData): Promise<FormState> 
   await q("INSERT INTO work_item_status_log (work_item_id,from_status,to_status,changed_by) VALUES ($1,NULL,$2,$3)",
     [rows[0].id, status, u.id]);
   await saveUploads(rows[0].id, up.files, { userId: u.id, requester: false });
+  await audit(staffActor(u), "item_create", `#${rows[0].id}`, `${daily ? "งานปกติ" : "คำขอ"}: ${title}`);
   revalidatePath("/", "layout");
   redirect(`/tasks/${rows[0].id}`);
 }
@@ -64,18 +71,19 @@ export async function updateTicket(id: number, f: FormData) {
   const minutes = Math.max(0, Math.min(100000, parseInt(str(f, "minutes")) || 0));
   const assignee = parseInt(str(f, "assignee_id")) || null;
   const c = await pool.connect();
+  const changes: string[] = [];
   try {
     await c.query("BEGIN");
     // Staff may only touch items they reported or are assigned to.
     const cur = await c.query(
-      `SELECT status, type FROM work_items WHERE id=$1
+      `SELECT status, type, assignee_id, minutes_spent FROM work_items WHERE id=$1
          AND ($2::boolean OR reporter_id=$3 OR assignee_id=$3) FOR UPDATE`, [id, u.role !== "STAFF", u.id]);
     if (!cur.rows[0]) { await c.query("ROLLBACK"); return; }
     const ticket = cur.rows[0].type === "TICKET";
     const allowed = ticket ? ["OPEN", "IN_PROGRESS", "RESOLVED", "CLOSED", "CANCELLED"] : ["IN_PROGRESS", "DONE", "CANCELLED"];
     if (!oneOf(status, allowed as readonly string[])) { await c.query("ROLLBACK"); return; }
     const setAssignee = ticket && u.role !== "STAFF"; // only tickets have a hand-picked assignee
-    await c.query(
+    const upd = await c.query(
       `UPDATE work_items SET status=$2, minutes_spent=$3, updated_at=now(),
          -- Moving a ticket to "in progress" without an owner makes the person doing it the owner (same as "รับงาน"),
          -- so it can never sit in progress with nobody assigned.
@@ -83,12 +91,21 @@ export async function updateTicket(id: number, f: FormData) {
                                 CASE WHEN $2='IN_PROGRESS' AND $7::boolean THEN $6::int END),
          started_at  = CASE WHEN $2='IN_PROGRESS' AND started_at IS NULL THEN now() ELSE started_at END,
          resolved_at = CASE WHEN $2 IN ('RESOLVED','CLOSED','DONE') THEN COALESCE(resolved_at, now()) ELSE NULL END
-       WHERE id=$1`, [id, status, minutes, setAssignee, assignee, u.id, ticket]);
+       WHERE id=$1 RETURNING assignee_id`, [id, status, minutes, setAssignee, assignee, u.id, ticket]);
+    const before = cur.rows[0];
+    const newAssignee: number | null = upd.rows[0].assignee_id;
+    if (before.status !== status) changes.push(`สถานะ: ${STATUS_LABEL[before.status]} → ${STATUS_LABEL[status]}`);
+    if (before.assignee_id !== newAssignee) {
+      const names = new Map((await c.query("SELECT id, name FROM users WHERE id = ANY($1::int[])", [[before.assignee_id, newAssignee].filter(Boolean)])).rows.map((r) => [r.id, r.name]));
+      changes.push(`ผู้รับผิดชอบ: ${names.get(before.assignee_id) ?? "-"} → ${names.get(newAssignee) ?? "-"}`);
+    }
+    if (before.minutes_spent !== minutes) changes.push(`เวลาที่ใช้: ${before.minutes_spent} → ${minutes} นาที`);
     if (cur.rows[0].status !== status)
       await c.query("INSERT INTO work_item_status_log (work_item_id,from_status,to_status,changed_by) VALUES ($1,$2,$3,$4)",
         [id, cur.rows[0].status, status, u.id]);
     await c.query("COMMIT");
   } catch (e) { await c.query("ROLLBACK"); throw e; } finally { c.release(); }
+  if (changes.length) await audit(staffActor(u), "item_update", `#${id}`, changes.join("; "));
   revalidatePath("/", "layout");
 }
 
@@ -98,15 +115,17 @@ export async function claimTicket(id: number) {
   const rows = await q<{ id: number }>(
     `UPDATE work_items SET assignee_id=$2, status='IN_PROGRESS', started_at=COALESCE(started_at, now()), updated_at=now()
       WHERE id=$1 AND type='TICKET' AND status='OPEN' AND (assignee_id IS NULL OR assignee_id=$2) RETURNING id`, [id, u.id]);
-  if (rows[0])
+  if (rows[0]) {
     await q("INSERT INTO work_item_status_log (work_item_id,from_status,to_status,changed_by) VALUES ($1,'OPEN','IN_PROGRESS',$2)",
       [id, u.id]);
+    await audit(staffActor(u), "item_claim", `#${id}`);
+  }
   revalidatePath("/", "layout");
   redirect(`/tasks/${id}`);
 }
 
 export async function createUser(_: FormState, f: FormData): Promise<FormState> {
-  await requireUser("ADMIN");
+  const me = await requireUser("ADMIN");
   const role = str(f, "role");
   if (!oneOf(role, ["STAFF", "MANAGER", "ADMIN"] as const)) return { error: "สิทธิ์ไม่ถูกต้อง" };
   if (!str(f, "username") || !str(f, "name")) return { error: "กรุณากรอกข้อมูลให้ครบ" };
@@ -115,6 +134,7 @@ export async function createUser(_: FormState, f: FormData): Promise<FormState> 
     await q("INSERT INTO users (username,name,password_hash,role) VALUES ($1,$2,$3,$4)",
       [str(f, "username"), str(f, "name"), await bcrypt.hash(str(f, "password"), 10), role]);
   } catch { return { error: "ชื่อผู้ใช้นี้ถูกใช้แล้ว" }; }
+  await audit(staffActor(me), "user_create", `ผู้ใช้ ${str(f, "username")}`, `สิทธิ์: ${ROLE_LABEL[role]}`);
   revalidatePath("/settings/users");
 }
 
@@ -140,31 +160,47 @@ export async function updateUser(id: number, f: FormData) {
   if (pw && pw.length < 8) back("รหัสผ่านใหม่ต้องยาวอย่างน้อย 8 ตัวอักษร");
   // Duties arrive as one tag per line; keep them short and few.
   const duties = [...new Set(String(f.get("duties") ?? "").split("\n").map((d) => d.trim().slice(0, 40)).filter(Boolean))].slice(0, 20);
+  const old = (await q<{ username: string; role: string; active: boolean }>("SELECT username, role, active FROM users WHERE id=$1", [id]))[0];
   await q("UPDATE users SET role=$2, active=$3, password_hash = COALESCE($4, password_hash), duties=$5::text[] WHERE id=$1",
     [id, role, active, pw ? await bcrypt.hash(pw, 10) : null, duties]);
+  if (old) {
+    const ch: string[] = [];
+    if (old.role !== role) ch.push(`สิทธิ์: ${ROLE_LABEL[old.role]} → ${ROLE_LABEL[role]}`);
+    if (old.active !== active) ch.push(active ? "เปิดใช้งานบัญชี" : "ปิดบัญชี");
+    if (pw) ch.push("ตั้งรหัสผ่านใหม่");
+    if (ch.length) await audit(staffActor(me), "user_update", `ผู้ใช้ ${old.username}`, ch.join("; "));
+  }
   revalidatePath("/settings/users");
 }
 
 export async function createCategory(f: FormData) {
-  await requireUser("ADMIN");
+  const me = await requireUser("ADMIN");
   const name = str(f, "name");
-  if (name) await q("INSERT INTO categories (name) VALUES ($1) ON CONFLICT DO NOTHING", [name]);
+  if (name) {
+    await q("INSERT INTO categories (name) VALUES ($1) ON CONFLICT DO NOTHING", [name]);
+    await audit(staffActor(me), "category_create", `หมวดหมู่ ${name}`);
+  }
   revalidatePath("/settings/categories");
 }
 
 export async function toggleCategory(id: number) {
-  await requireUser("ADMIN");
-  await q("UPDATE categories SET active = NOT active WHERE id=$1", [id]);
+  const me = await requireUser("ADMIN");
+  const r = await q<{ name: string; active: boolean }>("UPDATE categories SET active = NOT active WHERE id=$1 RETURNING name, active", [id]);
+  if (r[0]) await audit(staffActor(me), "category_update", `หมวดหมู่ ${r[0].name}`, r[0].active ? "เปิดใช้งาน" : "ปิดการใช้งาน");
   revalidatePath("/settings/categories");
 }
 
 export async function updateCategory(id: number, f: FormData) {
-  await requireUser("ADMIN");
+  const me = await requireUser("ADMIN");
   const name = str(f, "name");
   const back = (msg: string) => redirect(`/settings/categories?error=${encodeURIComponent(msg)}`);
   if (!name) back("กรุณาระบุชื่อหมวดหมู่");
   if (name.length > 100) back("ชื่อหมวดหมู่ยาวเกินไป");
-  try { await q("UPDATE categories SET name=$2 WHERE id=$1", [id, name]); }
+  try {
+    const old = (await q<{ name: string }>("SELECT name FROM categories WHERE id=$1", [id]))[0];
+    await q("UPDATE categories SET name=$2 WHERE id=$1", [id, name]);
+    if (old && old.name !== name) await audit(staffActor(me), "category_update", `หมวดหมู่ ${old.name}`, `เปลี่ยนชื่อเป็น ${name}`);
+  }
   catch { back("มีหมวดหมู่ชื่อนี้อยู่แล้ว"); }
   revalidatePath("/settings/categories");
 }

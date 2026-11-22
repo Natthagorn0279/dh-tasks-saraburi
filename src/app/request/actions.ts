@@ -2,6 +2,7 @@
 import { q } from "@/lib/db";
 import { getRequester } from "@/lib/requester";
 import { readUploads, saveUploads } from "@/lib/attachments";
+import { audit, requesterActor } from "@/lib/audit";
 
 export type RequestState = { error?: string; id?: number } | undefined;
 
@@ -39,6 +40,7 @@ export async function submitRequest(_: RequestState, f: FormData): Promise<Reque
     [title, description, catId, unit, emp, priority, assigneeId]);
   await q("INSERT INTO work_item_status_log (work_item_id,from_status,to_status,changed_by) VALUES ($1,NULL,'OPEN',NULL)", [rows[0].id]);
   const err = await saveUploads(rows[0].id, up.files, { userId: null, requester: true });
+  await audit(requesterActor(emp), "request_submit", `#${rows[0].id}`, title);
   void err; // a new request cannot exceed the per-item file limit (5 per submit)
   return { id: rows[0].id };
 }

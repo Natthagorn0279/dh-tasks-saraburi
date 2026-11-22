@@ -1,6 +1,7 @@
 "use server";
 import { redirect } from "next/navigation";
 import { checkLogin } from "@/lib/intranet";
+import { audit, requesterActor } from "@/lib/audit";
 import { clientIp, createRequesterSession, destroyRequesterSession, isThrottled, recordFailure } from "@/lib/requester";
 
 export type GateState = { error?: string } | undefined;
@@ -21,9 +22,11 @@ export async function requesterLogin(_: GateState, f: FormData): Promise<GateSta
   if (!r.ok) {
     if (r.reason === "down") return { error: "ติดต่อฐานข้อมูล intranet ไม่ได้ในขณะนี้ กรุณาลองใหม่ภายหลัง" };
     await recordFailure(empId, ip);
+    await audit(requesterActor(empId.slice(0, 20)), "requester_login_failed", "", `IP ${ip}`);
     return { error: "รหัสเจ้าหน้าที่หรือรหัสผ่านไม่ถูกต้อง" };
   }
   await createRequesterSession(r.empId);
+  await audit(requesterActor(r.empId), "requester_login", "", `IP ${ip}`);
   redirect(next);
 }
 
