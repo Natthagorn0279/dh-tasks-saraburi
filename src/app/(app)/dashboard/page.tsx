@@ -38,7 +38,7 @@ export default async function DashboardPage({ searchParams }: { searchParams: SP
   // work_date is a Bangkok calendar date; the pool timezone is Asia/Bangkok. $1 = first day, $3 = last day.
   const between = (col: string) => `${col} BETWEEN $1::date AND $3::date`;
 
-  const [[kpi], daily, cats, staff, urgent, [rate], comments] = await Promise.all([
+  const [[kpi], daily, cats, staff, urgent, [rate], comments, list] = await Promise.all([
     q<{ open: number; in_progress: number; resolved: number; avg_hours: number | null }>(
       `SELECT count(*) FILTER (WHERE type='TICKET' AND status='OPEN')::int AS open,
               count(*) FILTER (WHERE type='TICKET' AND status='IN_PROGRESS')::int AS in_progress,
@@ -85,6 +85,11 @@ export default async function DashboardPage({ searchParams }: { searchParams: SP
       `SELECT id, rating, rating_comment, rated_at FROM work_items
         WHERE type='TICKET' AND rating IS NOT NULL AND rating_comment <> '' AND ${between('rated_at::date')} AND ${mine()}
         ORDER BY rated_at DESC LIMIT 5`, [from, uid, to]),
+    // One person's view only: their requests in the range, newest first.
+    uid ? q<{ id: number; title: string; status: string; priority: string; requester_unit: string; work_date: string }>(
+      `SELECT id, title, status, priority, requester_unit, work_date FROM work_items
+        WHERE type='TICKET' AND ${between('work_date')} AND ${mine()}
+        ORDER BY work_date DESC, id DESC LIMIT 50`, [from, uid, to]) : Promise.resolve([]),
   ]);
   const dist = [5, 4, 3, 2, 1].map((n) => ({ n, c: rate[`c${n}` as "c1"] }));
 
@@ -147,7 +152,7 @@ export default async function DashboardPage({ searchParams }: { searchParams: SP
         <CardContent><DailyChart data={daily} /></CardContent>
       </Card>
 
-      <div className="grid gap-4 lg:grid-cols-2">
+      <div className={cn("grid gap-4", !who && "lg:grid-cols-2")}>
         <Card>
           <CardHeader><CardTitle>คำขอแยกตามหมวดหมู่</CardTitle></CardHeader>
           <CardContent>{cats.length ? <HBar data={cats} unit="รายการ" color="var(--series-3)" /> : empty}</CardContent>
@@ -196,7 +201,27 @@ export default async function DashboardPage({ searchParams }: { searchParams: SP
         </CardContent>
       </Card>
 
-      {!who && (
+      {who && (
+        <Card className="overflow-hidden">
+          <CardHeader><CardTitle>คำขอของ {who.name}</CardTitle><p className="text-sm text-muted-foreground">คำขอที่รับผิดชอบหรือเป็นผู้บันทึก ในช่วงวันที่ที่เลือก{list.length === 50 ? " (แสดง 50 รายการล่าสุด)" : ""}</p></CardHeader>
+          {list.length === 0 ? empty : (
+            <table className="stack w-full">
+              <tbody>
+                {list.map((r) => (
+                  <tr key={r.id}>
+                    <td className="td grow-title"><Link className="font-medium text-primary underline" href={`/tasks/${r.id}`}>{r.title}</Link></td>
+                    <td className="td" data-label="หน่วยงาน">{r.requester_unit || "-"}</td>
+                    <td className="td" data-label="วันที่">{fmtDate(r.work_date)}</td>
+                    <td className="td"><StatusBadge status={r.status} priority={r.priority} /></td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          )}
+        </Card>
+      )}
+
+      {staff.length > 0 && (
         <Card className="overflow-hidden">
           <CardHeader><CardTitle>สรุปรายบุคคล</CardTitle></CardHeader>
           <div className="overflow-x-auto">
