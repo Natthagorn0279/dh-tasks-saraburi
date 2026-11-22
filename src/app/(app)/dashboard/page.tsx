@@ -221,7 +221,7 @@ export default async function DashboardPage({ searchParams }: { searchParams: SP
         </Card>
       )}
 
-      {staff.length > 0 && (
+      {!who && staff.length > 0 && (
         <Card className="overflow-hidden">
           <CardHeader><CardTitle>สรุปรายบุคคล</CardTitle></CardHeader>
           <div className="overflow-x-auto">
