@@ -4,9 +4,12 @@ import { Avatar } from "@/components/avatar";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import AvatarForm from "./avatar-form";
 import NicknameForm from "./nickname-form";
+import NotifyCard from "./notify-card";
+import { q } from "@/lib/db";
 
 export default async function ProfilePage() {
   const u = await requireUser();
+  const hasToken = !!(await q<{ t: string | null }>("SELECT notify_token AS t FROM users WHERE id = $1", [u.id]))[0]?.t;
   return (
     <Card className="max-w-xl">
       <CardHeader><CardTitle>โปรไฟล์</CardTitle></CardHeader>
@@ -22,6 +25,7 @@ export default async function ProfilePage() {
         </div>
         </div>
         <NicknameForm nickname={u.nickname} />
+        <NotifyCard hasToken={hasToken} />
       </CardContent>
     </Card>
   );

@@ -126,3 +126,6 @@ CREATE TABLE IF NOT EXISTS audit_log (
   detail   text NOT NULL DEFAULT ''
 );
 CREATE INDEX IF NOT EXISTS audit_log_at_idx ON audit_log (at DESC);
+
+-- Token for the Windows notification helper (one per staff member; NULL = notifications off).
+ALTER TABLE users ADD COLUMN IF NOT EXISTS notify_token text UNIQUE;

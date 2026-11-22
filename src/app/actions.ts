@@ -1,5 +1,6 @@
 "use server";
 import bcrypt from "bcryptjs";
+import { randomBytes } from "node:crypto";
 import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
 import { q, pool } from "@/lib/db";
@@ -139,6 +140,14 @@ export async function createUser(_: FormState, f: FormData): Promise<FormState> 
 }
 
 export type ProfileState = { error?: string; ok?: boolean } | undefined;
+
+export async function resetNotifyToken(f: FormData) {
+  const u = await requireUser();
+  const off = str(f, "mode") === "off";
+  await q("UPDATE users SET notify_token = $2 WHERE id = $1", [u.id, off ? null : randomBytes(24).toString("hex")]);
+  await audit(staffActor(u), "notify_token", "", off ? "ปิดการแจ้งเตือน Windows" : "สร้างรหัสแจ้งเตือน Windows ใหม่");
+  revalidatePath("/settings/profile");
+}
 
 export async function updateNickname(_: ProfileState, f: FormData): Promise<ProfileState> {
   const u = await requireUser();
