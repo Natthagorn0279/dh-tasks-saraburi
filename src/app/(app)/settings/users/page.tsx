@@ -13,7 +13,7 @@ export default async function UsersPage({ searchParams }: { searchParams: Promis
     "SELECT id, username, name, role, active, duties FROM users ORDER BY id");
   return (
     <div className="space-y-4">
-      <h1 className="text-xl font-bold">จัดการผู้ใช้</h1>
+      <h1 className="text-2xl font-bold tracking-tight">จัดการผู้ใช้</h1>
       {error && <p role="alert" className="card text-danger">{error}</p>}
       <NewUserForm />
       <div className="card p-0 overflow-x-auto">

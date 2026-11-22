@@ -37,7 +37,7 @@ export function Select({ name, id, defaultValue = "", children, className, "aria
       {name && <input type="hidden" name={name} value={value} />}
       <SelectPrimitive.Trigger id={id} aria-label={ariaLabel} className={cn(
         "flex h-9 w-full items-center justify-between gap-2 rounded-lg border border-input bg-card px-3 text-left text-sm shadow-xs transition-colors max-sm:h-11",
-        "cursor-pointer hover:border-primary/50 focus-visible:outline-2 focus-visible:outline-ring data-[state=open]:border-ring data-[state=open]:outline-2 data-[state=open]:outline-ring disabled:opacity-60",
+        "cursor-pointer hover:border-primary/50 focus-visible:outline-2 focus-visible:outline-ring focus-visible:ring-[5px] focus-visible:ring-ring/20 data-[state=open]:border-ring data-[state=open]:outline-2 data-[state=open]:outline-ring data-[state=open]:ring-[5px] data-[state=open]:ring-ring/20 disabled:opacity-60",
         className,
       )}>
         <span className="truncate"><SelectPrimitive.Value /></span>

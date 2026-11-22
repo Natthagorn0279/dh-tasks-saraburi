@@ -16,8 +16,8 @@ export function DailyChart({ data }: { data: Pt[] }) {
         <YAxis allowDecimals={false} tick={axis} tickLine={false} axisLine={false} width={32} />
         <Tooltip contentStyle={tip} labelFormatter={(l) => th(String(l))} cursor={{ fill: "var(--muted)", opacity: 0.6 }} />
         <Legend iconType="circle" iconSize={8} formatter={(v) => <span style={{ color: "var(--card-foreground)", fontSize: 13 }}>{v}</span>} />
-        <Bar dataKey="tickets" name="คำขอใหม่" fill="var(--series-1)" radius={[6, 6, 0, 0]} maxBarSize={22} />
-        <Bar dataKey="daily" name="งานปกติ" fill="var(--series-2)" radius={[6, 6, 0, 0]} maxBarSize={22} />
+        <Bar dataKey="tickets" name="คำขอใหม่" fill="var(--series-1)" maxBarSize={22} />
+        <Bar dataKey="daily" name="งานปกติ" fill="var(--series-2)" maxBarSize={22} />
       </BarChart>
     </ResponsiveContainer>
   );
@@ -32,7 +32,7 @@ export function HBar({ data, color = "var(--series-1)", unit }: { data: Pt[]; co
         <XAxis type="number" allowDecimals={false} tick={axis} tickLine={false} axisLine={false} />
         <YAxis type="category" dataKey="name" tick={axis} tickLine={false} axisLine={false} width={140} />
         <Tooltip contentStyle={tip} formatter={(v) => [`${v} ${unit}`, ""]} cursor={{ fill: "var(--muted)", opacity: 0.6 }} />
-        <Bar dataKey="value" fill={color} radius={[0, 6, 6, 0]} barSize={18}>
+        <Bar dataKey="value" fill={color} barSize={18}>
           <LabelList dataKey="value" position="right" style={{ fontSize: 12, fill: "var(--card-foreground)" }} />
         </Bar>
       </BarChart>

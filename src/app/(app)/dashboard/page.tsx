@@ -4,7 +4,6 @@ import { q } from "@/lib/db";
 import { AlertTriangle, CircleCheck, Hourglass, Loader, Timer } from "lucide-react";
 import { StatusBadge } from "@/components/badge";
 import { Assignee } from "@/components/assignee-cell";
-import { buttonVariants } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { cn } from "@/lib/utils";
 import { fmtDate, todayBkk } from "@/lib/labels";
@@ -29,7 +28,7 @@ export default async function DashboardPage({ searchParams }: { searchParams: SP
   if (from > to) [from, to] = [to, from];
   if (from < addDays(to, -365)) from = addDays(to, -365);
   const days = Math.round((Date.parse(to) - Date.parse(from)) / 86400000) + 1;
-  const rangeQ = custom ? `from=${from}&to=${to}` : `days=${preset}`;
+  const rangeQ = `from=${from}&to=${to}`;
   // View: the whole team (default) or one person's work (items they hold or recorded).
   const people = await q<{ id: number; name: string }>("SELECT id, name FROM users WHERE active ORDER BY name");
   const picked = Number(sp.user);
@@ -100,15 +99,9 @@ export default async function DashboardPage({ searchParams }: { searchParams: SP
           <p className="text-sm text-muted-foreground">{who ? `ภาพรวมงานของ ${who.name}` : "ภาพรวมงานทั้งกลุ่มงาน"} · {custom ? `${fmtDate(from)} – ${fmtDate(to)}` : `ย้อนหลัง ${days} วัน`}</p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
-          <div className="flex gap-1 rounded-lg border border-border bg-card p-1 shadow-xs" role="group" aria-label="ช่วงเวลา">
-            {[7, 30, 90].map((n) => (
-              <Link key={n} href={`/dashboard?days=${n}${uid ? `&user=${uid}` : ""}`} aria-current={!custom && n === preset ? "page" : undefined}
-                className={cn(buttonVariants({ variant: !custom && n === preset ? "default" : "ghost", size: "sm" }), "h-7 px-3 max-sm:h-9")}>{n} วัน</Link>
-            ))}
-          </div>
+          <RangeForm from={from} to={to} max={today} user={uid} />
           <PersonSelect range={rangeQ} value={uid} people={people} />
         </div>
-        <RangeForm from={from} to={to} max={today} user={uid} active={custom} />
       </div>
 
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">

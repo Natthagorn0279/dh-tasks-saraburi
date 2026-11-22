@@ -36,7 +36,7 @@ export default async function ReportPage({ searchParams }: { searchParams: SP })
 
   return (
     <div className="space-y-4">
-      <h1 className="text-xl font-bold">ดูงานที่รับผิดชอบ</h1>
+      <h1 className="text-2xl font-bold tracking-tight">ดูงานที่รับผิดชอบ</h1>
       <form className="card grid grid-cols-2 gap-3 no-print sm:grid-cols-3 lg:grid-cols-[minmax(0,2.3fr)_repeat(2,minmax(0,1.3fr))_repeat(3,minmax(0,0.9fr))]">
         <div className="col-span-full lg:col-span-1">
           <label className="label label-accent" htmlFor="search">ค้นหา</label>

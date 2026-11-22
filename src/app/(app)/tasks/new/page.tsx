@@ -8,7 +8,7 @@ export default async function NewPage() {
   const cats = await q<{ id: number; name: string }>("SELECT id, name FROM categories WHERE active ORDER BY name");
   return (
     <div className="max-w-2xl space-y-4">
-      <h1 className="text-xl font-bold">บันทึกงาน</h1>
+      <h1 className="text-2xl font-bold tracking-tight">บันทึกงาน</h1>
       <NewForm categories={cats} today={todayBkk()} nowTime={nowTimeBkk()} />
     </div>
   );

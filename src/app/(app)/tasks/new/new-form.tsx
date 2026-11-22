@@ -11,7 +11,7 @@ function Choice({ name, value, label, checked, defaultChecked, onChange }: {
   name: string; value: string; label: string; checked?: boolean; defaultChecked?: boolean; onChange?: () => void;
 }) {
   return (
-    <label className="flex min-h-9 cursor-pointer items-center rounded-lg border border-input bg-card px-3 py-1.5 text-sm font-medium transition-colors hover:border-primary/40 has-[:checked]:text-primary has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-ring">
+    <label className="flex min-h-9 cursor-pointer items-center rounded-lg border border-input bg-card px-3 py-1.5 text-sm font-medium transition-colors hover:border-primary/40 has-[:checked]:bg-primary/10 has-[:checked]:text-primary has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-ring">
       <input type="radio" className="sr-only" name={name} value={value} checked={checked} defaultChecked={defaultChecked} onChange={onChange} />
       {label}
     </label>

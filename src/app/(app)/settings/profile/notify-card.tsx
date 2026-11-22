@@ -10,7 +10,7 @@ export default function NotifyCard({ hasToken }: { hasToken: boolean }) {
     <div className="space-y-3 border-t border-border pt-5">
       <div>
         <h2 className="font-semibold">แจ้งเตือนคำขอใหม่บน Windows</h2>
-        <p className="text-sm text-muted-foreground">โปรแกรมเล็กที่ทำงานเบื้องหลัง แสดงการแจ้งเตือนของ Windows เมื่อมีคำขอใหม่ที่ยังไม่มีผู้รับงานหรือส่งถึงคุณ กดที่การแจ้งเตือนเพื่อเปิดคำขอนั้น</p>
+        <p className="text-sm text-muted-foreground">แสดงการแจ้งเตือนของ Windows เมื่อมีคำขอใหม่ที่ยังไม่มีผู้รับงานหรือส่งถึงคุณ กดที่การแจ้งเตือนเพื่อเปิดคำขอนั้น</p>
       </div>
       <ol className="list-decimal space-y-1 pl-5 text-sm">
         <li>ดาวน์โหลดไฟล์ <code>dh-notify.ps1</code> (มีรหัสส่วนตัวของคุณฝังอยู่ อย่าแชร์ให้ผู้อื่น)</li>

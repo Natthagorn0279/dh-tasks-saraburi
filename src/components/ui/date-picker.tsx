@@ -13,8 +13,8 @@ const toDate = (s: string) => { const [y, m, d] = s.split("-").map(Number); retu
 const show = (s: string) => toDate(s).toLocaleDateString("th-TH", { day: "numeric", month: "long", year: "numeric" });
 
 /** `clearable` lets the value be empty (for optional filters); it then submits "" and shows the placeholder. */
-export function DatePicker({ name, id, defaultValue, max, min, className, clearable, placeholder = "เลือกวันที่" }: {
-  name: string; id?: string; defaultValue: string; max?: string; min?: string; className?: string; clearable?: boolean; placeholder?: string;
+export function DatePicker({ name, id, defaultValue, max, min, className, clearable, onChange, placeholder = "เลือกวันที่" }: {
+  name: string; id?: string; defaultValue: string; max?: string; min?: string; className?: string; clearable?: boolean; placeholder?: string; onChange?: (v: string) => void;
 }) {
   const [value, setValue] = React.useState(defaultValue);
   const [open, setOpen] = React.useState(false);
@@ -25,7 +25,7 @@ export function DatePicker({ name, id, defaultValue, max, min, className, cleara
       <input type="hidden" name={name} value={value} />
       <Popover.Trigger id={id} className={cn(
         "flex h-9 w-full min-w-40 items-center justify-between gap-2 rounded-lg border border-input bg-card px-3 text-left text-sm shadow-xs transition-colors max-sm:h-11",
-        "cursor-pointer hover:border-primary/50 focus-visible:outline-2 focus-visible:outline-ring data-[state=open]:border-ring data-[state=open]:outline-2 data-[state=open]:outline-ring",
+        "cursor-pointer hover:border-primary/50 focus-visible:outline-2 focus-visible:outline-ring focus-visible:ring-[5px] focus-visible:ring-ring/20 data-[state=open]:border-ring data-[state=open]:outline-2 data-[state=open]:outline-ring data-[state=open]:ring-[5px] data-[state=open]:ring-ring/20",
         className,
       )}>
         <span className={value ? "whitespace-nowrap" : "text-muted-foreground"}>{value ? show(value) : placeholder}</span>
@@ -45,7 +45,7 @@ export function DatePicker({ name, id, defaultValue, max, min, className, cleara
             mode="single" locale={th} required={false}
             formatters={{ formatCaption: (d) => d.toLocaleDateString("th-TH", { month: "long", year: "numeric" }) }} selected={selected} defaultMonth={selected} showOutsideDays
             disabled={[...(max ? [{ after: toDate(max) }] : []), ...(min ? [{ before: toDate(min) }] : [])]}
-            onSelect={(d) => { if (d) { setValue(toStr(d)); setOpen(false); } }}
+            onSelect={(d) => { if (d) { setValue(toStr(d)); setOpen(false); onChange?.(toStr(d)); } }}
           />
         </Popover.Content>
       </Popover.Portal>
