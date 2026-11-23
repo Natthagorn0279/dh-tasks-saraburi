@@ -99,6 +99,13 @@ export async function empIdsByName(text: string): Promise<string[]> {
   }
 }
 
+/** Division names for display: old ("เก่า") and test rows are dropped, and the "(ใหม่)" marker is removed. */
+const divisionLabel = (n: string | null) => {
+  const t = (n ?? "").trim();
+  if (!t || /เก่า|test/i.test(t)) return "";
+  return t.replace(/s*(ใหม่)/g, "").trim();
+};
+
 let divisions: { at: number; names: string[] } | undefined;
 
 /** Division names (SSBDatabase.dbo.divisioncode) offered as suggestions on the request form. Empty if the intranet is unreachable. */
@@ -106,7 +113,7 @@ export async function listDivisions(): Promise<string[]> {
   if (divisions && Date.now() - divisions.at < TTL) return divisions.names;
   try {
     const r = await (await pool()).request().query<{ name: string | null }>("SELECT DISTINCT LTRIM(RTRIM([กลุ่มงาน])) AS name FROM dbo.divisioncode WHERE [กลุ่มงาน] IS NOT NULL ORDER BY name");
-    const names = r.recordset.map((x) => x.name ?? "").filter((n) => n && n.length <= 100);
+    const names = [...new Set(r.recordset.map((x) => divisionLabel(x.name)).filter((n) => n && n.length <= 100))];
     divisions = { at: Date.now(), names };
     return names;
   } catch (e) {
@@ -123,7 +130,7 @@ export async function empDivision(empId: string): Promise<string> {
          FROM dbo.PYREXT e
          JOIN dbo.divisioncode d ON LTRIM(RTRIM(d.division)) = LTRIM(RTRIM(e.DIVISION))
         WHERE RTRIM(e.PAYROLLNO) = @id`);
-    const name = r.recordset[0]?.name ?? "";
+    const name = divisionLabel(r.recordset[0]?.name ?? null);
     return name.length <= 100 ? name : "";
   } catch (e) {
     console.error("intranet division lookup failed", e instanceof Error ? e.message : e);
