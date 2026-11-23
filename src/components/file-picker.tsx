@@ -5,7 +5,7 @@ import { Button } from "@/components/ui/button";
 import { checkFileList, fmtSize, MAX_FILE_BYTES, MAX_FILES_PER_SUBMIT } from "@/lib/upload-limits";
 
 /** File chooser styled like the other buttons. Submits as the form field `files`; bad picks are rejected before upload. */
-export default function FilePicker({ name = "files", label = "เลือกไฟล์" }: { name?: string; label?: string }) {
+export default function FilePicker({ name = "files", label = "เลือกไฟล์", hint }: { name?: string; label?: string; hint?: string }) {
   const input = React.useRef<HTMLInputElement>(null);
   const [picked, setPicked] = React.useState<{ name: string; size: number }[]>([]);
   const [error, setError] = React.useState("");
@@ -33,7 +33,7 @@ export default function FilePicker({ name = "files", label = "เลือกไ
           {picked.map((p) => <li key={p.name + p.size} className="break-all">{p.name} <span className="text-muted-foreground">({fmtSize(p.size)})</span></li>)}
         </ul>
       )}
-      <p className="text-xs text-muted-foreground">ไฟล์ละไม่เกิน {fmtSize(MAX_FILE_BYTES)} ครั้งละไม่เกิน {MAX_FILES_PER_SUBMIT} ไฟล์</p>
+      <p className="text-xs text-muted-foreground">{hint ?? `ไฟล์ละไม่เกิน ${fmtSize(MAX_FILE_BYTES)} ครั้งละไม่เกิน ${MAX_FILES_PER_SUBMIT} ไฟล์`}</p>
       {error && <p role="alert" className="text-sm font-medium text-destructive">{error}</p>}
     </div>
   );

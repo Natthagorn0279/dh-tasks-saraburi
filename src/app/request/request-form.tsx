@@ -42,7 +42,7 @@ export default function RequestForm({ categories, staff, requester, sections, de
           <Field label="วัตถุประสงค์" htmlFor="purpose" hint="ต้องการนำไปใช้ทำอะไร หรือเพื่อเหตุผลใด">
             <Textarea id="purpose" name="purpose" rows={2} maxLength={500} />
           </Field>
-          <Field label="รายละเอียด" htmlFor="description" hint="บอกอาการหรือสิ่งที่ต้องการ เช่น ตำแหน่งเครื่อง ข้อความที่แสดง">
+          <Field label="รายละเอียด" htmlFor="description" hint="ระบุสิ่งที่ต้องการ หรือขอบเขตงานโดยละเอียด เช่น เงื่อนไขของรายงาน รายละเอียดการเปิดสิทธิ">
             <Textarea id="description" name="description" rows={4} maxLength={5000} />
           </Field>
           <div className="grid gap-4 sm:grid-cols-2">
@@ -71,7 +71,7 @@ export default function RequestForm({ categories, staff, requester, sections, de
           </Field>
           <div>
             <span className="mb-1.5 block text-sm font-medium">ไฟล์แนบ</span>
-            <FilePicker label="แนบไฟล์" />
+            <FilePicker label="แนบไฟล์" hint="แนบรูปภาพ เอกสารที่เกี่ยวข้อง ขนาดไฟล์ไม่เกิน 50MB" />
           </div>
         </fieldset>
         <hr className="border-border" />
@@ -86,7 +86,7 @@ export default function RequestForm({ categories, staff, requester, sections, de
           <div className="grid gap-4 sm:grid-cols-2">
             <Field label="หน่วยงาน *" htmlFor="requester_unit"><Input id="requester_unit" name="requester_unit" list="sections" defaultValue={defaultUnit} autoComplete="off" required maxLength={100} placeholder="เลือกจากรายการ หรือพิมพ์เอง" />
               <datalist id="sections">{sections.map((s) => <option key={s} value={s} />)}</datalist></Field>
-            <Field label="เบอร์โทรติดต่อกลับ *" htmlFor="phone" hint="เช่น เบอร์ภายใน หรือมือถือ"><Input id="phone" name="phone" type="tel" autoComplete="tel" required maxLength={50} /></Field>
+            <Field label="เบอร์โทรติดต่อกลับ *" htmlFor="phone" hint="ระบุเบอร์ภายใน หรือมือถือที่ติดต่อได้"><Input id="phone" name="phone" type="tel" autoComplete="tel" required maxLength={50} /></Field>
           </div>
         </fieldset>
         {state?.error && <p role="alert" className="rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm font-medium text-red-800">{state.error}</p>}
