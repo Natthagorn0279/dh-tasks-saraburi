@@ -130,7 +130,7 @@ export async function createUser(_: FormState, f: FormData): Promise<FormState> 
   const role = str(f, "role");
   if (!oneOf(role, ["STAFF", "MANAGER", "ADMIN"] as const)) return { error: "สิทธิ์ไม่ถูกต้อง" };
   if (!str(f, "username") || !str(f, "name")) return { error: "กรุณากรอกข้อมูลให้ครบ" };
-  if (str(f, "password").length < 8) return { error: "รหัสผ่านต้องยาวอย่างน้อย 8 ตัวอักษร" };
+  if (!str(f, "password")) return { error: "กรุณากรอกรหัสผ่าน" };
   try {
     await q("INSERT INTO users (username,name,password_hash,role) VALUES ($1,$2,$3,$4)",
       [str(f, "username"), str(f, "name"), await bcrypt.hash(str(f, "password"), 10), role]);
@@ -166,7 +166,6 @@ export async function updateUser(id: number, f: FormData) {
   const back = (msg: string) => redirect(`/settings/users?error=${encodeURIComponent(msg)}`);
   if (id === me.id && (!active || role !== "ADMIN")) back("ไม่สามารถปิดบัญชีหรือลดสิทธิ์ของตัวเองได้"); // never lock yourself out
   const pw = str(f, "password");
-  if (pw && pw.length < 8) back("รหัสผ่านใหม่ต้องยาวอย่างน้อย 8 ตัวอักษร");
   // Duties arrive as one tag per line; keep them short and few.
   const duties = [...new Set(String(f.get("duties") ?? "").split("\n").map((d) => d.trim().slice(0, 40)).filter(Boolean))].slice(0, 20);
   const old = (await q<{ username: string; role: string; active: boolean }>("SELECT username, role, active FROM users WHERE id=$1", [id]))[0];

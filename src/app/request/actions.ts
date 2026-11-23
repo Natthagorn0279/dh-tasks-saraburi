@@ -20,7 +20,7 @@ export async function submitRequest(_: RequestState, f: FormData): Promise<Reque
   const phone = str(f, "phone");
   const title = str(f, "title");
   if (!unit || !phone || !title) return { error: "กรุณากรอกข้อมูลที่มี * ให้ครบ" };
-  if (unit.length > 100 || phone.length > 50 || title.length > 200 || str(f, "description").length > 5000)
+  if (unit.length > 100 || phone.length > 50 || title.length > 200 || str(f, "description").length > 5000 || str(f, "purpose").length > 500)
     return { error: "ข้อความยาวเกินไป" };
 
   const up = await readUploads(f);
@@ -32,7 +32,8 @@ export async function submitRequest(_: RequestState, f: FormData): Promise<Reque
 
   const catId = parseInt(str(f, "category_id")) || null;
   const assigneeId = parseInt(str(f, "assignee_id")) || null;
-  const description = `เบอร์ติดต่อ: ${phone}\n\n${str(f, "description")}`.trim();
+  const purpose = str(f, "purpose");
+  const description = `เบอร์ติดต่อ: ${phone}${purpose ? `\nวัตถุประสงค์: ${purpose}` : ""}\n\n${str(f, "description")}`.trim();
   const rows = await q<{ id: number }>(
     `INSERT INTO work_items (type,title,description,category_id,requester_unit,requester_name,requester_emp_id,priority,status,reporter_id,assignee_id)
      VALUES ('TICKET',$1,$2,(SELECT id FROM categories WHERE id=$3 AND active),$4,'',$5,$6,'OPEN',NULL,

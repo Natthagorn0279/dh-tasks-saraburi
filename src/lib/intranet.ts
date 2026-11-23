@@ -98,3 +98,19 @@ export async function empIdsByName(text: string): Promise<string[]> {
     return [];
   }
 }
+
+let sections: { at: number; names: string[] } | undefined;
+
+/** Department / section names (SSBDatabase.dbo.sectionname) offered as suggestions on the request form. Empty if the intranet is unreachable. */
+export async function listSections(): Promise<string[]> {
+  if (sections && Date.now() - sections.at < TTL) return sections.names;
+  try {
+    const r = await (await pool()).request().query<{ name: string | null }>("SELECT DISTINCT LTRIM(RTRIM(name)) AS name FROM dbo.sectionname WHERE name IS NOT NULL ORDER BY name");
+    const names = r.recordset.map((x) => x.name ?? "").filter((n) => n && n.length <= 100);
+    sections = { at: Date.now(), names };
+    return names;
+  } catch (e) {
+    console.error("intranet section lookup failed", e instanceof Error ? e.message : e);
+    return sections?.names ?? [];
+  }
+}

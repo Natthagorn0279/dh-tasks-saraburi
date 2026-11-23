@@ -19,9 +19,10 @@ type SP = Promise<Record<string, string | undefined>>;
 export default async function TasksPage({ searchParams }: { searchParams: SP }) {
   const u = await requireUser();
   const sp = await searchParams;
+  const type = sp.type ?? "TICKET"; // no filter chosen yet: show requests; "ทั้งหมด" sends type= (empty)
   const dateOk = (s?: string) => (s && /^\d{4}-\d{2}-\d{2}$/.test(s) ? s : "");
   const [rows, queue, people, cats] = await Promise.all([
-    listItems(u, { type: sp.type, status: sp.status, search: sp.search, field: sp.field, from: dateOk(sp.from), to: dateOk(sp.to),
+    listItems(u, { type, status: sp.status, search: sp.search, field: sp.field, from: dateOk(sp.from), to: dateOk(sp.to),
       priority: sp.priority, assignee: sp.assignee, category: sp.category }),
     listQueue(),
     q<{ id: number; name: string }>("SELECT id, name FROM users WHERE active ORDER BY name"),
@@ -83,7 +84,7 @@ export default async function TasksPage({ searchParams }: { searchParams: SP }) 
           <Field accent label="ตั้งแต่" htmlFor="from"><DatePicker id="from" name="from" defaultValue={dateOk(sp.from)} max={dateOk(sp.to) || undefined} clearable /></Field>
           <Field accent label="ถึง" htmlFor="to"><DatePicker id="to" name="to" defaultValue={dateOk(sp.to)} min={dateOk(sp.from) || undefined} clearable /></Field>
           <Field accent label="ประเภท" htmlFor="type">
-            <Select id="type" name="type" defaultValue={sp.type ?? ""}>
+            <Select id="type" name="type" defaultValue={type}>
               <option value="">ทั้งหมด</option>
               <option value="TICKET">คำขอ</option>
               <option value="DAILY">งานปกติ</option>

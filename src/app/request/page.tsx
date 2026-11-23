@@ -1,5 +1,5 @@
 import { q } from "@/lib/db";
-import { empNames } from "@/lib/intranet";
+import { empNames, listSections } from "@/lib/intranet";
 import { getRequester } from "@/lib/requester";
 import { PublicHeader } from "@/components/public-header";
 import RequesterGate from "@/components/requester-gate";
@@ -22,11 +22,12 @@ export default async function RequestPage() {
       </>
     );
   }
-  const [cats, staff, names] = await Promise.all([
+  const [cats, staff, names, sections] = await Promise.all([
     q<{ id: number; name: string }>("SELECT id, name FROM categories WHERE active ORDER BY name"),
     q<{ id: number; name: string; nickname: string; duties: string[] }>(
       "SELECT id, name, nickname, duties FROM users WHERE active ORDER BY name"),
     empNames([emp]),
+    listSections(),
   ]);
   return (
     <>
@@ -36,7 +37,7 @@ export default async function RequestPage() {
           <h1 className="text-2xl font-bold tracking-tight">แจ้งคำขอ</h1>
           <p className="text-muted-foreground">แจ้งปัญหาหรือขอรับบริการจากกลุ่มงานสุขภาพดิจิทัล เจ้าหน้าที่จะติดต่อกลับตามเบอร์ที่ระบุ</p>
         </div>
-        <RequestForm categories={cats} staff={staff} requester={{ empId: emp, name: names.get(emp) ?? "" }} />
+        <RequestForm sections={sections} categories={cats} staff={staff} requester={{ empId: emp, name: names.get(emp) ?? "" }} />
       </main>
     </>
   );
