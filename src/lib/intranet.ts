@@ -103,7 +103,7 @@ export async function empIdsByName(text: string): Promise<string[]> {
 const divisionLabel = (n: string | null) => {
   const t = (n ?? "").trim();
   if (!t || /เก่า|test/i.test(t)) return "";
-  return t.replace(/s*(ใหม่)/g, "").trim();
+  return t.replace(/\s*\(ใหม่\)/g, "").trim();
 };
 
 let divisions: { at: number; names: string[] } | undefined;
