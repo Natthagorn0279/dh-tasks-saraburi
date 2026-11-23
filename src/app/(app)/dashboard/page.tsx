@@ -10,6 +10,7 @@ import { fmtDate, todayBkk } from "@/lib/labels";
 import { Stars } from "@/components/star-rating";
 import PersonSelect from "./person-select";
 import RangeForm from "./range-form";
+import KindSelect from "./kind-select";
 import { DailyChart, HBar } from "./charts";
 
 type SP = Promise<Record<string, string | undefined>>;
@@ -34,6 +35,7 @@ export default async function DashboardPage({ searchParams }: { searchParams: SP
   const picked = Number(sp.user);
   const who = people.find((p) => p.id === picked);
   const uid = who ? who.id : null;
+  const kind = sp.kind === "TICKET" || sp.kind === "DAILY" ? sp.kind : ""; // list filter: "" = all work
   const mine = (a = "") => `($2::int IS NULL OR ${a}assignee_id = $2 OR ${a}reporter_id = $2)`;
   // work_date is a Bangkok calendar date; the pool timezone is Asia/Bangkok. $1 = first day, $3 = last day.
   const between = (col: string) => `${col} BETWEEN $1::date AND $3::date`;
@@ -85,11 +87,11 @@ export default async function DashboardPage({ searchParams }: { searchParams: SP
       `SELECT id, rating, rating_comment, rated_at FROM work_items
         WHERE type='TICKET' AND rating IS NOT NULL AND rating_comment <> '' AND ${between('rated_at::date')} AND ${mine()}
         ORDER BY rated_at DESC LIMIT 5`, [from, uid, to]),
-    // One person's view only: their requests in the range, newest first.
-    uid ? q<{ id: number; title: string; status: string; priority: string; requester_unit: string; work_date: string }>(
-      `SELECT id, title, status, priority, requester_unit, work_date FROM work_items
-        WHERE type='TICKET' AND ${between('work_date')} AND ${mine()}
-        ORDER BY work_date DESC, id DESC LIMIT 50`, [from, uid, to]) : Promise.resolve([]),
+    // One person's view only: their requests and routine work in the range, newest first.
+    uid ? q<{ id: number; type: string; title: string; status: string; priority: string; requester_unit: string; work_date: string }>(
+      `SELECT id, type, title, status, priority, requester_unit, work_date FROM work_items
+        WHERE ($4::text = '' OR type = $4::text) AND ${between('work_date')} AND ${mine()}
+        ORDER BY work_date DESC, id DESC LIMIT 50`, [from, uid, to, kind]) : Promise.resolve([]),
   ]);
   const dist = [5, 4, 3, 2, 1].map((n) => ({ n, c: rate[`c${n}` as "c1"] }));
 
@@ -203,13 +205,20 @@ export default async function DashboardPage({ searchParams }: { searchParams: SP
 
       {who && (
         <Card className="overflow-hidden">
-          <CardHeader><CardTitle>คำขอของ {who.name}</CardTitle><p className="text-sm text-muted-foreground">คำขอที่รับผิดชอบหรือเป็นผู้บันทึก ในช่วงวันที่ที่เลือก{list.length === 50 ? " (แสดง 50 รายการล่าสุด)" : ""}</p></CardHeader>
+          <CardHeader className="flex-row flex-wrap items-start justify-between gap-3">
+            <div>
+              <CardTitle>งานที่รับผิดชอบของ {who.name}</CardTitle>
+              <p className="text-sm text-muted-foreground">คำขอที่รับผิดชอบหรืองานที่บันทึก ในช่วงวันที่ที่เลือก{list.length === 50 ? " (แสดง 50 รายการล่าสุด)" : ""}</p>
+            </div>
+            <KindSelect range={rangeQ} user={who.id} value={kind} />
+          </CardHeader>
           {list.length === 0 ? empty : (
             <table className="stack w-full">
               <tbody>
                 {list.map((r) => (
                   <tr key={r.id}>
                     <td className="td grow-title"><Link className="font-medium text-primary underline" href={`/tasks/${r.id}`}>{r.title}</Link></td>
+                    <td className="td whitespace-nowrap" data-label="ประเภท">{r.type === "TICKET" ? "คำขอ" : "งานปกติ"}</td>
                     <td className="td" data-label="หน่วยงาน">{r.requester_unit || "-"}</td>
                     <td className="td" data-label="วันที่">{fmtDate(r.work_date)}</td>
                     <td className="td"><StatusBadge status={r.status} priority={r.priority} /></td>
