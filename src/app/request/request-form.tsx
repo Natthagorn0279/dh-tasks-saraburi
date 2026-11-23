@@ -12,7 +12,7 @@ import { SelectOption } from "@/components/ui/select";
 import { Badge } from "@/components/ui/badge";
 import FilePicker from "@/components/file-picker";
 
-export default function RequestForm({ categories, staff, requester, sections }: { sections: string[]; categories: { id: number; name: string }[]; staff: { id: number; name: string; nickname: string; duties: string[] }[]; requester: { empId: string; name: string } }) {
+export default function RequestForm({ categories, staff, requester, sections, defaultUnit }: { sections: string[]; defaultUnit: string; categories: { id: number; name: string }[]; staff: { id: number; name: string; nickname: string; duties: string[] }[]; requester: { empId: string; name: string } }) {
   const [state, action, pending] = useActionState(submitRequest, undefined);
 
   if (state?.id) {
@@ -84,7 +84,7 @@ export default function RequestForm({ categories, staff, requester, sections }: 
             <p className="mt-0.5 text-xs text-muted-foreground">ตรวจสอบรายละเอียดของผู้แจ้งคำขอ และใช้รหัสเจ้าหน้าที่เดียวกันในการติดตามงาน</p>
           </div>
           <div className="grid gap-4 sm:grid-cols-2">
-            <Field label="หน่วยงาน *" htmlFor="requester_unit"><Input id="requester_unit" name="requester_unit" list="sections" autoComplete="off" required maxLength={100} placeholder="เลือกจากรายการ หรือพิมพ์เอง" />
+            <Field label="หน่วยงาน *" htmlFor="requester_unit"><Input id="requester_unit" name="requester_unit" list="sections" defaultValue={defaultUnit} autoComplete="off" required maxLength={100} placeholder="เลือกจากรายการ หรือพิมพ์เอง" />
               <datalist id="sections">{sections.map((s) => <option key={s} value={s} />)}</datalist></Field>
             <Field label="เบอร์โทรติดต่อกลับ *" htmlFor="phone" hint="เช่น เบอร์ภายใน หรือมือถือ"><Input id="phone" name="phone" type="tel" autoComplete="tel" required maxLength={50} /></Field>
           </div>

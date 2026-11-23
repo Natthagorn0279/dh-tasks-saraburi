@@ -114,3 +114,20 @@ export async function listSections(): Promise<string[]> {
     return sections?.names ?? [];
   }
 }
+
+/** The requester's own section: PYREXT.SECTION looked up in dbo.sectionname (dbo.Section fills the gaps). Empty if unknown or the intranet is down. */
+export async function empSection(empId: string): Promise<string> {
+  try {
+    const r = await (await pool()).request().input("id", sql.VarChar(20), empId).query<{ name: string | null }>(
+      `SELECT TOP 1 LTRIM(RTRIM(COALESCE(s.name, x.SectionName))) AS name
+         FROM dbo.PYREXT e
+         LEFT JOIN dbo.sectionname s ON LTRIM(RTRIM(s.section)) = LTRIM(RTRIM(e.SECTION))
+         LEFT JOIN dbo.Section x ON LTRIM(RTRIM(x.Section)) = LTRIM(RTRIM(e.SECTION))
+        WHERE RTRIM(e.PAYROLLNO) = @id`);
+    const name = r.recordset[0]?.name ?? "";
+    return name.length <= 100 ? name : "";
+  } catch (e) {
+    console.error("intranet section lookup failed", e instanceof Error ? e.message : e);
+    return "";
+  }
+}
