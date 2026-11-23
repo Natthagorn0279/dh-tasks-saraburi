@@ -1,27 +1,27 @@
-import Link from "next/link";
-import { ClipboardPlus, LogIn, LogOut, Search } from "lucide-react";
+import { LogOut } from "lucide-react";
 import { Brand } from "@/components/brand";
+import NavLinks from "@/components/nav-links";
+import { Button } from "@/components/ui/button";
 import { requesterLogout } from "@/app/requester-actions";
 
-const link = "inline-flex items-center gap-1.5 text-sm text-muted-foreground hover:text-foreground";
+const links = [
+  { href: "/request", label: "แจ้งคำขอ" },
+  { href: "/track", label: "ติดตามงาน" },
+];
 
-/** Header shared by the public pages. `signedIn` shows the logout button (shared hospital PCs). */
-export function PublicHeader({ current, signedIn }: { current: "request" | "track"; signedIn: boolean }) {
+/** Tab menu for signed-in hospital staff: same look and animation as the staff menu. */
+export function PublicHeader() {
   return (
-    <header className="border-b border-border bg-card">
-      <div className="mx-auto flex max-w-2xl flex-wrap items-center justify-between gap-x-4 gap-y-2 px-4 py-3">
-        <Brand />
-        <div className="flex flex-wrap items-center gap-4">
-          {current !== "request" && <Link href="/request" className={link}><ClipboardPlus className="size-4" aria-hidden />แจ้งคำขอ</Link>}
-          {current !== "track" && <Link href="/track" className={link}><Search className="size-4" aria-hidden />ติดตามงาน</Link>}
-          <Link href="/login" className={link}><LogIn className="size-4" aria-hidden />สำหรับเจ้าหน้าที่</Link>
-          {signedIn && (
-            <form action={requesterLogout} className="flex items-center">
-              <button className={`${link} cursor-pointer`}><LogOut className="size-4" aria-hidden />ออกจากระบบ</button>
-            </form>
-          )}
+    <header className="sticky top-0 z-30 border-b border-border bg-card/95 backdrop-blur">
+      <nav className="mx-auto flex max-w-2xl flex-wrap items-center gap-x-3 px-4 md:flex-nowrap" aria-label="เมนูหลัก">
+        <div className="mr-2 py-2.5"><Brand /></div>
+        <div className="order-last -mx-4 flex w-full gap-1 overflow-x-auto px-4 pb-2 [scrollbar-width:none] md:order-none md:mx-0 md:w-auto md:px-0 md:pb-0">
+          <NavLinks links={links} />
         </div>
-      </div>
+        <form action={requesterLogout} className="ml-auto flex items-center py-2">
+          <Button variant="outline" size="sm" className="hover:border-red-200 hover:bg-red-50 hover:text-red-700"><LogOut aria-hidden />ออกจากระบบ</Button>
+        </form>
+      </nav>
     </header>
   );
 }

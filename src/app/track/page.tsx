@@ -1,9 +1,9 @@
+import { redirect } from "next/navigation";
 import { q } from "@/lib/db";
 import { empNames } from "@/lib/intranet";
 import { getRequester } from "@/lib/requester";
 import { STATUS_LABEL, PRIORITY_LABEL, fmtDate, fmtDateTime, fmtTime } from "@/lib/labels";
 import { PublicHeader } from "@/components/public-header";
-import RequesterGate from "@/components/requester-gate";
 import { StatusBadge } from "@/components/badge";
 import { Card } from "@/components/ui/card";
 import { Paperclip } from "lucide-react";
@@ -25,17 +25,7 @@ type Log = { work_item_id: number; from_status: string | null; to_status: string
 // Public page, signed in with the intranet EmpID: shows every request filed under that ID.
 export default async function TrackPage() {
   const emp = await getRequester();
-  if (!emp) {
-    return (
-      <>
-        <PublicHeader current="track" signedIn={false} />
-        <main className="mx-auto max-w-2xl space-y-6 px-4 py-8">
-          <h1 className="text-2xl font-bold tracking-tight">ติดตามงาน</h1>
-          <RequesterGate next="/track" title="เข้าสู่ระบบเพื่อติดตามงาน" />
-        </main>
-      </>
-    );
-  }
+  if (!emp) redirect("/signin?next=/track");
   const [items, names] = await Promise.all([
     q<Req>(`SELECT w.id, w.title, w.status, w.priority, c.name AS category, a.name AS assignee, w.work_date,
                    w.work_time::text AS work_time, w.created_at, w.rating, w.rating_comment
@@ -51,7 +41,7 @@ export default async function TrackPage() {
   const base = process.env.NEXT_PUBLIC_BASE_PATH ?? "";
   return (
     <>
-      <PublicHeader current="track" signedIn />
+      <PublicHeader />
       <main className="mx-auto max-w-2xl space-y-6 px-4 py-8">
         <div className="space-y-1">
           <h1 className="text-2xl font-bold tracking-tight">ติดตามงาน</h1>

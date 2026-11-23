@@ -32,5 +32,5 @@ export async function requesterLogin(_: GateState, f: FormData): Promise<GateSta
 
 export async function requesterLogout() {
   await destroyRequesterSession();
-  redirect("/request");
+  redirect("/login");
 }

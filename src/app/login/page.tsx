@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import { ClipboardPlus, Search } from "lucide-react";
+import { Hospital } from "lucide-react";
 import { getUser } from "@/lib/auth";
 import { Brand } from "@/components/brand";
 import { Card } from "@/components/ui/card";
@@ -21,11 +21,8 @@ export default async function LoginPage() {
           <LoginForm />
         </Card>
         <div className="rounded-xl border border-dashed border-input p-4 text-center">
-          <p className="mb-3 text-sm text-muted-foreground">ต้องการแจ้งปัญหา ขอรับบริการ หรือติดตามคำขอ? เลือกปุ่มด้านล่าง</p>
-          <div className="flex flex-wrap justify-center gap-2">
-            <Link href="/request" className={buttonVariants({ variant: "outline" })}><ClipboardPlus aria-hidden />แจ้งคำขอ</Link>
-            <Link href="/track" className={buttonVariants({ variant: "outline" })}><Search aria-hidden />ติดตามงาน</Link>
-          </div>
+          <p className="mb-3 text-sm text-muted-foreground">ต้องการแจ้งปัญหา ขอรับบริการ หรือติดตามคำขอ?</p>
+          <Link href="/signin" className={buttonVariants({ variant: "outline" })}><Hospital aria-hidden />เข้าสู่ระบบสำหรับเจ้าหน้าที่ รพ.สระบุรี</Link>
         </div>
       </div>
     </main>
