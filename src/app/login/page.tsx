@@ -17,7 +17,7 @@ export default async function LoginPage() {
           <p className="text-sm text-muted-foreground">ระบบรับและติดตามงาน กลุ่มงานสุขภาพดิจิทัล</p>
         </div>
         <Card className="p-6">
-          <h1 className="mb-4 text-lg font-semibold">เข้าสู่ระบบสำหรับเจ้าหน้าที่</h1>
+          <h1 className="mb-4 text-lg font-semibold">เข้าสู่ระบบ</h1>
           <LoginForm />
         </Card>
         <div className="rounded-xl border border-dashed border-input p-4 text-center">
