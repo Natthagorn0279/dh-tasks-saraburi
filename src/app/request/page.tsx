@@ -1,5 +1,5 @@
 import { q } from "@/lib/db";
-import { empNames, empSection, listSections } from "@/lib/intranet";
+import { empNames, empDivision, listDivisions } from "@/lib/intranet";
 import { getRequester } from "@/lib/requester";
 import { PublicHeader } from "@/components/public-header";
 import RequesterGate from "@/components/requester-gate";
@@ -27,8 +27,8 @@ export default async function RequestPage() {
     q<{ id: number; name: string; nickname: string; duties: string[] }>(
       "SELECT id, name, nickname, duties FROM users WHERE active ORDER BY name"),
     empNames([emp]),
-    listSections(),
-    empSection(emp),
+    listDivisions(),
+    empDivision(emp),
   ]);
   return (
     <>

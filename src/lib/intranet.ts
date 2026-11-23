@@ -99,35 +99,34 @@ export async function empIdsByName(text: string): Promise<string[]> {
   }
 }
 
-let sections: { at: number; names: string[] } | undefined;
+let divisions: { at: number; names: string[] } | undefined;
 
-/** Department / section names (SSBDatabase.dbo.sectionname) offered as suggestions on the request form. Empty if the intranet is unreachable. */
-export async function listSections(): Promise<string[]> {
-  if (sections && Date.now() - sections.at < TTL) return sections.names;
+/** Division names (SSBDatabase.dbo.divisioncode) offered as suggestions on the request form. Empty if the intranet is unreachable. */
+export async function listDivisions(): Promise<string[]> {
+  if (divisions && Date.now() - divisions.at < TTL) return divisions.names;
   try {
-    const r = await (await pool()).request().query<{ name: string | null }>("SELECT DISTINCT LTRIM(RTRIM(name)) AS name FROM dbo.sectionname WHERE name IS NOT NULL ORDER BY name");
+    const r = await (await pool()).request().query<{ name: string | null }>("SELECT DISTINCT LTRIM(RTRIM([กลุ่มงาน])) AS name FROM dbo.divisioncode WHERE [กลุ่มงาน] IS NOT NULL ORDER BY name");
     const names = r.recordset.map((x) => x.name ?? "").filter((n) => n && n.length <= 100);
-    sections = { at: Date.now(), names };
+    divisions = { at: Date.now(), names };
     return names;
   } catch (e) {
-    console.error("intranet section lookup failed", e instanceof Error ? e.message : e);
-    return sections?.names ?? [];
+    console.error("intranet division lookup failed", e instanceof Error ? e.message : e);
+    return divisions?.names ?? [];
   }
 }
 
-/** The requester's own section: PYREXT.SECTION looked up in dbo.sectionname (dbo.Section fills the gaps). Empty if unknown or the intranet is down. */
-export async function empSection(empId: string): Promise<string> {
+/** The requester's own division: PYREXT.DIVISION looked up in dbo.divisioncode. Empty if unknown or the intranet is down. */
+export async function empDivision(empId: string): Promise<string> {
   try {
     const r = await (await pool()).request().input("id", sql.VarChar(20), empId).query<{ name: string | null }>(
-      `SELECT TOP 1 LTRIM(RTRIM(COALESCE(s.name, x.SectionName))) AS name
+      `SELECT TOP 1 LTRIM(RTRIM(d.[กลุ่มงาน])) AS name
          FROM dbo.PYREXT e
-         LEFT JOIN dbo.sectionname s ON LTRIM(RTRIM(s.section)) = LTRIM(RTRIM(e.SECTION))
-         LEFT JOIN dbo.Section x ON LTRIM(RTRIM(x.Section)) = LTRIM(RTRIM(e.SECTION))
+         JOIN dbo.divisioncode d ON LTRIM(RTRIM(d.division)) = LTRIM(RTRIM(e.DIVISION))
         WHERE RTRIM(e.PAYROLLNO) = @id`);
     const name = r.recordset[0]?.name ?? "";
     return name.length <= 100 ? name : "";
   } catch (e) {
-    console.error("intranet section lookup failed", e instanceof Error ? e.message : e);
+    console.error("intranet division lookup failed", e instanceof Error ? e.message : e);
     return "";
   }
 }
