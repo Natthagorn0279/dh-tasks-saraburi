@@ -2,7 +2,7 @@ import { redirect } from "next/navigation";
 import { q } from "@/lib/db";
 import { empNames, empDivision, listDivisions } from "@/lib/intranet";
 import { getRequester } from "@/lib/requester";
-import { listTemplates } from "@/lib/templates";
+import { listTemplates, SHARED } from "@/lib/templates";
 import { PublicHeader } from "@/components/public-header";
 import RequestForm from "./request-form";
 
@@ -20,7 +20,7 @@ export default async function RequestPage() {
     empNames([emp]),
     listDivisions(),
     empDivision(emp),
-    listTemplates(`emp:${emp}`, "TICKET"),
+    listTemplates(SHARED, "TICKET"),
   ]);
   return (
     <>

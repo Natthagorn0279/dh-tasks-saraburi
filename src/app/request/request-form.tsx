@@ -41,7 +41,7 @@ export default function RequestForm({ categories, staff, requester, sections, de
   return (
     <Card>
       <form ref={formRef} action={action} className="space-y-6 p-5 sm:p-6">
-        <TemplateBar kind="TICKET" fields={TPL_FIELDS} formRef={formRef} initial={templates} onApply={(d) => setTpl((t) => ({ n: t.n + 1, d }))} />
+        <TemplateBar kind="TICKET" readOnly fields={TPL_FIELDS} formRef={formRef} initial={templates} onApply={(d) => setTpl((t) => ({ n: t.n + 1, d }))} />
         {/* honeypot: hidden from people, bots fill it */}
         <div aria-hidden="true" style={{ position: "absolute", left: "-9999px" }}>
           <label>เว็บไซต์ <input name="website" tabIndex={-1} autoComplete="off" /></label>

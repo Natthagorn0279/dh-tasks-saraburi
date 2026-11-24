@@ -10,8 +10,8 @@ import type { Tpl, TplKind } from "@/lib/templates";
  * Pick a saved template to fill the form, or save what is typed as a new one.
  * `fields` are the form field names kept in a template; `onApply` receives the saved values so the form can reset those fields.
  */
-export default function TemplateBar({ kind, fields, formRef, initial, onApply }: {
-  kind: TplKind; fields: readonly string[]; formRef: React.RefObject<HTMLFormElement | null>;
+export default function TemplateBar({ kind, fields, formRef, initial, onApply, readOnly = false }: {
+  readOnly?: boolean; kind: TplKind; fields: readonly string[]; formRef: React.RefObject<HTMLFormElement | null>;
   initial: Tpl[]; onApply: (data: Record<string, string>) => void;
 }) {
   const [list, setList] = React.useState(initial);
@@ -51,6 +51,7 @@ export default function TemplateBar({ kind, fields, formRef, initial, onApply }:
     setMsg(r.error ? { text: r.error, bad: true } : { text: "ลบเทมเพลตแล้ว" });
   };
 
+  if (readOnly && list.length === 0) return null; // request templates are set by staff; nothing to pick yet
   return (
     <div className="space-y-2 rounded-xl border border-dashed border-input bg-muted/40 p-3">
       <div className="flex flex-wrap items-center gap-2">
@@ -62,8 +63,8 @@ export default function TemplateBar({ kind, fields, formRef, initial, onApply }:
           </Select>
         ) : <span className="text-sm text-muted-foreground">ยังไม่มีเทมเพลต กรอกฟอร์มแล้วกดบันทึกไว้ใช้ครั้งต่อไป</span>}
         <div className="ml-auto flex flex-wrap gap-2">
-          {sel && <Button type="button" variant="ghost" size="sm" className="text-destructive hover:bg-red-50" disabled={busy} onClick={remove}><Trash2 aria-hidden />ลบเทมเพลตนี้</Button>}
-          {!naming && <Button type="button" variant="outline" size="sm" onClick={() => { setNaming(true); setMsg(undefined); }}><BookmarkPlus aria-hidden />บันทึกเป็นเทมเพลต</Button>}
+          {!readOnly && sel && <Button type="button" variant="ghost" size="sm" className="text-destructive hover:bg-red-50" disabled={busy} onClick={remove}><Trash2 aria-hidden />ลบเทมเพลตนี้</Button>}
+          {!readOnly && !naming && <Button type="button" variant="outline" size="sm" onClick={() => { setNaming(true); setMsg(undefined); }}><BookmarkPlus aria-hidden />บันทึกเป็นเทมเพลต</Button>}
         </div>
       </div>
       {naming && (

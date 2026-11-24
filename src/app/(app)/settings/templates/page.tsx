@@ -1,0 +1,92 @@
+import { Plus, Save, Trash2 } from "lucide-react";
+import { requireUser } from "@/lib/auth";
+import { q } from "@/lib/db";
+import { listTemplates, SHARED, type Tpl } from "@/lib/templates";
+import { deleteSharedTemplate, saveSharedTemplate } from "@/app/template-actions";
+import { PRIORITY_LABEL } from "@/lib/labels";
+import { Button } from "@/components/ui/button";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Field } from "@/components/ui/label";
+import { Input, Select, Textarea } from "@/components/ui/input";
+
+export const dynamic = "force-dynamic";
+
+type Opt = { id: number; name: string };
+
+/** One form for both "new" and "edit": the same fields the request form fills in from a template. */
+function TemplateFields({ k, t, cats, staff }: { k: string; t?: Tpl; cats: Opt[]; staff: Opt[] }) {
+  const d = t?.data ?? {};
+  return (
+    <div className="space-y-4">
+      <Field label="ชื่อเทมเพลต *" htmlFor={`n${k}`} hint="ชื่อที่ผู้แจ้งเห็นในรายการเลือก เช่น ขอเปิดสิทธิ์ระบบ"><Input id={`n${k}`} name="name" defaultValue={t?.name} required maxLength={60} autoComplete="off" /></Field>
+      <Field label="หัวข้อ *" htmlFor={`t${k}`}><Input id={`t${k}`} name="title" defaultValue={d.title} required maxLength={200} autoComplete="off" /></Field>
+      <Field label="วัตถุประสงค์" htmlFor={`p${k}`}><Textarea id={`p${k}`} name="purpose" defaultValue={d.purpose} rows={2} maxLength={500} /></Field>
+      <Field label="รายละเอียด" htmlFor={`d${k}`}><Textarea id={`d${k}`} name="description" defaultValue={d.description} rows={4} maxLength={5000} /></Field>
+      <div className="grid gap-4 sm:grid-cols-3">
+        <Field label="หมวดหมู่" htmlFor={`c${k}`}>
+          <Select id={`c${k}`} name="category_id" defaultValue={d.category_id ?? ""}>
+            <option value="">-</option>
+            {cats.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
+          </Select>
+        </Field>
+        <Field label="ความเร่งด่วน" htmlFor={`pr${k}`}>
+          <Select id={`pr${k}`} name="priority" defaultValue={d.priority ?? "NORMAL"}>
+            {["NORMAL", "HIGH", "URGENT"].map((v) => <option key={v} value={v}>{PRIORITY_LABEL[v]}</option>)}
+          </Select>
+        </Field>
+        <Field label="ผู้ดำเนินการ" htmlFor={`a${k}`}>
+          <Select id={`a${k}`} name="assignee_id" defaultValue={d.assignee_id ?? ""}>
+            <option value="">ไม่ระบุ</option>
+            {staff.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}
+          </Select>
+        </Field>
+      </div>
+    </div>
+  );
+}
+
+export default async function TemplatesPage({ searchParams }: { searchParams: Promise<{ error?: string }> }) {
+  await requireUser();
+  const { error } = await searchParams;
+  const [list, cats, staff] = await Promise.all([
+    listTemplates(SHARED, "TICKET"),
+    q<Opt>("SELECT id, name FROM categories WHERE active ORDER BY name"),
+    q<Opt>("SELECT id, name FROM users WHERE active ORDER BY name"),
+  ]);
+  return (
+    <div className="max-w-2xl space-y-4">
+      <p className="text-sm text-muted-foreground">เทมเพลตคำขอที่ผู้แจ้งเลือกใช้ในหน้าแจ้งคำขอ ผู้แจ้งตั้งหรือแก้เองไม่ได้ เลือกแล้วฟอร์มจะถูกกรอกให้ และผู้แจ้งยังแก้ข้อความก่อนส่งได้</p>
+      {error && <p role="alert" className="rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm font-medium text-red-800">{error}</p>}
+      <Card>
+        <CardHeader><CardTitle>เพิ่มเทมเพลตใหม่</CardTitle></CardHeader>
+        <form action={saveSharedTemplate.bind(null, 0)} className="space-y-4 p-5 pt-0">
+          <TemplateFields k="new" cats={cats} staff={staff} />
+          <Button><Plus aria-hidden />เพิ่มเทมเพลต</Button>
+        </form>
+      </Card>
+      <Card>
+        <CardHeader><CardTitle>เทมเพลตทั้งหมด ({list.length})</CardTitle></CardHeader>
+        {list.length === 0 ? <CardContent className="text-center text-muted-foreground">ยังไม่มีเทมเพลต</CardContent> : (
+          <ul className="divide-y divide-border">
+            {list.map((t) => (
+              <li key={t.id}>
+                <details>
+                  <summary className="cursor-pointer px-5 py-3 text-sm font-semibold hover:bg-muted/50">{t.name} <span className="font-normal text-muted-foreground">· {t.data.title}</span></summary>
+                  <div className="space-y-3 border-t border-border p-5">
+                    <form action={saveSharedTemplate.bind(null, t.id)} className="space-y-4">
+                      <TemplateFields k={String(t.id)} t={t} cats={cats} staff={staff} />
+                      <Button variant="outline"><Save aria-hidden />บันทึกการแก้ไข</Button>
+                    </form>
+                    <form action={deleteSharedTemplate.bind(null, t.id)}>
+                      <Button variant="ghost" className="text-destructive hover:bg-red-50" aria-label={`ลบเทมเพลต ${t.name}`}><Trash2 aria-hidden />ลบเทมเพลตนี้</Button>
+                    </form>
+                  </div>
+                </details>
+              </li>
+            ))}
+          </ul>
+        )}
+      </Card>
+    </div>
+  );
+}

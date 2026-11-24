@@ -10,6 +10,8 @@ export const TEMPLATE_FIELDS: Record<TplKind, readonly string[]> = {
   DAILY: ["title", "description", "category_id", "minutes", "requester_unit", "requester_name"],
 };
 export const MAX_TEMPLATES = 30;
+export const SHARED = "shared"; // owner of request templates: set by staff in settings, picked by every requester
+export const MAX_SHARED = 50;
 
 export const listTemplates = (owner: string, kind: TplKind) =>
   q<Tpl>("SELECT id, name, data FROM templates WHERE owner = $1 AND kind = $2 ORDER BY name", [owner, kind]);

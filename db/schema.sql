@@ -143,3 +143,5 @@ CREATE TABLE IF NOT EXISTS templates (
   created_at timestamptz NOT NULL DEFAULT now(),
   UNIQUE (owner, kind, name)
 );
+-- Request templates are now set by staff (owner 'shared') and only picked by requesters; drop the earlier per-requester ones.
+DELETE FROM templates WHERE kind = 'TICKET' AND owner LIKE 'emp:%';

@@ -6,6 +6,7 @@ export default async function SettingsLayout({ children }: { children: React.Rea
   const tabs = [
     { href: "/settings/profile", label: "โปรไฟล์" },
     { href: "/settings/files", label: "ไฟล์แนบ" },
+    { href: "/settings/templates", label: "เทมเพลตคำขอ" },
     ...(u.role === "ADMIN" ? [{ href: "/settings/users", label: "ผู้ใช้" }, { href: "/settings/categories", label: "หมวดหมู่" }, { href: "/settings/audit", label: "ประวัติการใช้งาน" }] : []),
   ];
   return (
