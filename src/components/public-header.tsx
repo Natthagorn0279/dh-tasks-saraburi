@@ -7,6 +7,8 @@ import { requesterLogout } from "@/app/requester-actions";
 const links = [
   { href: "/request", label: "แจ้งคำขอ" },
   { href: "/track", label: "ติดตามงาน" },
+  // Old IT-center request system, still in use for requests filed before this one.
+  { href: "http://10.0.255.1/ITCenter/requestform/ManageReq.aspx", label: "ติดตามงาน (เก่า)", external: true },
 ];
 
 /** Tab menu for signed-in hospital staff: same look and animation as the staff menu. */

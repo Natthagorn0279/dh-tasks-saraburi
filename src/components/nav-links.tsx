@@ -4,7 +4,9 @@ import * as React from "react";
 import { usePathname, useSearchParams } from "next/navigation";
 import { cn } from "@/lib/utils";
 
-type NavItem = { href: string; label: string; badge?: number };
+import { ExternalLink } from "lucide-react";
+
+type NavItem = { href: string; label: string; badge?: number; external?: boolean };
 
 export default function NavLinks({ links }: { links: NavItem[] }) {
   const current = usePathname();
@@ -45,6 +47,12 @@ export default function NavLinks({ links }: { links: NavItem[] }) {
     <>
       {links.map((l) => {
         const on = active(l.href);
+        if (l.external) return (
+          <a key={l.href} href={l.href} target="_blank" rel="noopener noreferrer"
+            className="relative inline-flex h-10 items-center gap-1.5 whitespace-nowrap rounded-lg pl-5 pr-3 text-sm text-muted-foreground transition-colors hover:text-foreground md:h-9">
+            {l.label}<ExternalLink className="size-3.5" aria-hidden /><span className="sr-only"> (เปิดในแท็บใหม่)</span>
+          </a>
+        );
         return (
           <Link key={l.href} href={l.href} aria-current={on ? "page" : undefined}
             className={cn(
