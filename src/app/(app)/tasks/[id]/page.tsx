@@ -25,7 +25,7 @@ export default async function DetailPage({ params }: { params: Promise<{ id: str
   if (!item) notFound();
 
   const [files, notes] = await Promise.all([listAttachments([id]), listNotes([id])]);
-  const [rated] = await q<{ rating: number | null; rating_comment: string; rated_at: string | null }>("SELECT rating, rating_comment, rated_at FROM work_items WHERE id = $1", [id]);
+  const [rated] = await q<{ rating: number | null; rating_comment: string; rated_at: string | null; edited_at: string | null }>("SELECT rating, rating_comment, rated_at, edited_at FROM work_items WHERE id = $1", [id]);
   const [log, staff] = await Promise.all([
     q<{ from_status: string | null; to_status: string; who: string; changed_at: string }>(
       `SELECT l.from_status, l.to_status, COALESCE(u.name, 'ผู้แจ้ง') AS who, l.changed_at FROM work_item_status_log l
@@ -93,7 +93,7 @@ export default async function DetailPage({ params }: { params: Promise<{ id: str
       <div className="grid items-start gap-4 lg:grid-cols-3">
         <div className="space-y-4 lg:col-span-2">
           <Card>
-            <CardHeader><CardTitle>รายละเอียดงาน</CardTitle></CardHeader>
+            <CardHeader><CardTitle>รายละเอียดงาน</CardTitle>{rated?.edited_at && <p className="text-sm font-medium text-amber-700">ผู้แจ้งแก้ไขรายละเอียดหรือไฟล์แนบเมื่อ {fmtDateTime(rated.edited_at)}</p>}</CardHeader>
             <CardContent className="space-y-5">
               <p className="whitespace-pre-wrap break-words text-sm leading-relaxed">{item.description || <span className="text-muted-foreground">ไม่มีรายละเอียด</span>}</p>
               <div className="border-t border-border pt-5">{list(facts)}</div>

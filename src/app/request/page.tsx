@@ -2,6 +2,7 @@ import { redirect } from "next/navigation";
 import { q } from "@/lib/db";
 import { empNames, empDivision, listDivisions } from "@/lib/intranet";
 import { getRequester } from "@/lib/requester";
+import { listTemplates } from "@/lib/templates";
 import { PublicHeader } from "@/components/public-header";
 import RequestForm from "./request-form";
 
@@ -12,13 +13,14 @@ export const metadata = { title: "แจ้งคำขอ – กลุ่ม�
 export default async function RequestPage() {
   const emp = await getRequester();
   if (!emp) redirect("/signin?next=/request");
-  const [cats, staff, names, sections, unit] = await Promise.all([
+  const [cats, staff, names, sections, unit, templates] = await Promise.all([
     q<{ id: number; name: string }>("SELECT id, name FROM categories WHERE active ORDER BY name"),
     q<{ id: number; name: string; nickname: string; duties: string[] }>(
       "SELECT id, name, nickname, duties FROM users WHERE active ORDER BY name"),
     empNames([emp]),
     listDivisions(),
     empDivision(emp),
+    listTemplates(`emp:${emp}`, "TICKET"),
   ]);
   return (
     <>
@@ -28,7 +30,7 @@ export default async function RequestPage() {
           <h1 className="text-2xl font-bold tracking-tight">แจ้งคำขอ</h1>
           <p className="text-muted-foreground">แจ้งปัญหาหรือขอรับบริการจากกลุ่มงานสุขภาพดิจิทัล เจ้าหน้าที่จะติดต่อกลับตามเบอร์ที่ระบุ</p>
         </div>
-        <RequestForm sections={sections} defaultUnit={unit} categories={cats} staff={staff} requester={{ empId: emp, name: names.get(emp) ?? "" }} />
+        <RequestForm templates={templates} sections={sections} defaultUnit={unit} categories={cats} staff={staff} requester={{ empId: emp, name: names.get(emp) ?? "" }} />
       </main>
     </>
   );

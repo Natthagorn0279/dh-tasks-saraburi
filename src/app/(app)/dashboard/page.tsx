@@ -98,7 +98,7 @@ export default async function DashboardPage({ searchParams }: { searchParams: SP
   const tiles = [
     { label: "รอดำเนินการ", v: kpi.open, unit: "รายการ", Icon: Hourglass, chip: "bg-orange-100 text-orange-700", hot: Number(kpi.open) > 0 },
     { label: "กำลังดำเนินการ", v: kpi.in_progress, unit: "รายการ", Icon: Loader, chip: "bg-amber-100 text-amber-700", hot: false },
-    { label: `แก้ไขแล้ว (${days} วัน)`, v: kpi.resolved, unit: "รายการ", Icon: CircleCheck, chip: "bg-emerald-100 text-emerald-700", hot: false },
+    { label: `ดำเนินการแล้ว (${days} วัน)`, v: kpi.resolved, unit: "รายการ", Icon: CircleCheck, chip: "bg-emerald-100 text-emerald-700", hot: false },
     { label: `เวลาแก้ไขเฉลี่ย (${days} วัน)`, v: kpi.avg_hours ?? "-", unit: "ชั่วโมง", Icon: Timer, chip: "bg-sky-100 text-sky-700", hot: false },
   ];
   const empty = <p className="py-8 text-center text-sm text-muted-foreground">ยังไม่มีข้อมูล</p>;
@@ -235,7 +235,7 @@ export default async function DashboardPage({ searchParams }: { searchParams: SP
           <CardHeader><CardTitle>สรุปรายบุคคล</CardTitle></CardHeader>
           <div className="overflow-x-auto">
             <table className="w-full text-sm">
-              <thead><tr><th className="th">เจ้าหน้าที่</th><th className="th">คำขอที่รับผิดชอบ</th><th className="th">คำขอที่กำลังดำเนินการ</th><th className="th">คำขอที่แก้ไขแล้ว</th><th className="th">ชั่วโมงรวม</th></tr></thead>
+              <thead><tr><th className="th">เจ้าหน้าที่</th><th className="th">คำขอที่รับผิดชอบ</th><th className="th">คำขอที่กำลังดำเนินการ</th><th className="th">คำขอที่ดำเนินการแล้ว</th><th className="th">ชั่วโมงรวม</th></tr></thead>
               <tbody>{staff.map((s) => <tr key={s.id}><td className="td font-medium"><Assignee id={s.id} name={s.name} v={s.avatar_v} /></td><td className="td num">{s.assigned}</td><td className="td num">{s.in_progress}</td><td className="td num">{s.tickets}</td><td className="td num">{s.hours}</td></tr>)}</tbody>
             </table>
           </div>

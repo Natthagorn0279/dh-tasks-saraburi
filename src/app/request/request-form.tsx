@@ -1,5 +1,5 @@
 "use client";
-import { useActionState } from "react";
+import { useActionState, useRef, useState } from "react";
 import Link from "next/link";
 import { CircleCheck, Search, Send } from "lucide-react";
 import { submitRequest } from "./actions";
@@ -11,9 +11,18 @@ import { Input, Select, Textarea } from "@/components/ui/input";
 import { SelectOption } from "@/components/ui/select";
 import { Badge } from "@/components/ui/badge";
 import FilePicker from "@/components/file-picker";
+import TemplateBar from "@/components/template-bar";
+import type { Tpl } from "@/lib/templates";
 
-export default function RequestForm({ categories, staff, requester, sections, defaultUnit }: { sections: string[]; defaultUnit: string; categories: { id: number; name: string }[]; staff: { id: number; name: string; nickname: string; duties: string[] }[]; requester: { empId: string; name: string } }) {
+const TPL_FIELDS = ["title", "purpose", "description", "category_id", "priority", "assignee_id"] as const;
+
+export default function RequestForm({ categories, staff, requester, sections, defaultUnit, templates }: { templates: Tpl[]; sections: string[]; defaultUnit: string; categories: { id: number; name: string }[]; staff: { id: number; name: string; nickname: string; duties: string[] }[]; requester: { empId: string; name: string } }) {
   const [state, action, pending] = useActionState(submitRequest, undefined);
+  const formRef = useRef<HTMLFormElement>(null);
+  // Applying a template remounts the templated fields (key) with the saved values as their defaults.
+  const [tpl, setTpl] = useState<{ n: number; d: Record<string, string> }>({ n: 0, d: {} });
+  const tk = (k: string) => `${k}${tpl.n}`;
+  const tv = (k: string, def = "") => tpl.d[k] ?? def;
 
   if (state?.id) {
     return (
@@ -31,35 +40,36 @@ export default function RequestForm({ categories, staff, requester, sections, de
 
   return (
     <Card>
-      <form action={action} className="space-y-6 p-5 sm:p-6">
+      <form ref={formRef} action={action} className="space-y-6 p-5 sm:p-6">
+        <TemplateBar kind="TICKET" fields={TPL_FIELDS} formRef={formRef} initial={templates} onApply={(d) => setTpl((t) => ({ n: t.n + 1, d }))} />
         {/* honeypot: hidden from people, bots fill it */}
         <div aria-hidden="true" style={{ position: "absolute", left: "-9999px" }}>
           <label>เว็บไซต์ <input name="website" tabIndex={-1} autoComplete="off" /></label>
         </div>
         <fieldset className="space-y-4">
           <legend className="mb-1 text-sm font-semibold text-primary">1. เรื่องที่ต้องการแจ้ง</legend>
-          <Field label="หัวข้อ *" htmlFor="title"><Input id="title" name="title" autoComplete="off" required maxLength={200} /></Field>
+          <Field label="หัวข้อ *" htmlFor="title"><Input key={tk("title")} id="title" name="title" defaultValue={tv("title")} autoComplete="off" required maxLength={200} /></Field>
           <Field label="วัตถุประสงค์" htmlFor="purpose" hint="ต้องการนำไปใช้ทำอะไร หรือเพื่อเหตุผลใด">
-            <Textarea id="purpose" name="purpose" rows={2} maxLength={500} />
+            <Textarea key={tk("purpose")} id="purpose" name="purpose" defaultValue={tv("purpose")} rows={2} maxLength={500} />
           </Field>
           <Field label="รายละเอียด" htmlFor="description" hint="ระบุสิ่งที่ต้องการ หรือขอบเขตงานโดยละเอียด เช่น เงื่อนไขของรายงาน รายละเอียดการเปิดสิทธิ">
-            <Textarea id="description" name="description" rows={4} maxLength={5000} />
+            <Textarea key={tk("description")} id="description" name="description" defaultValue={tv("description")} rows={4} maxLength={5000} />
           </Field>
           <div className="grid gap-4 sm:grid-cols-2">
             <Field label="หมวดหมู่" htmlFor="category_id">
-              <Select id="category_id" name="category_id" defaultValue="">
+              <Select key={tk("category_id")} id="category_id" name="category_id" defaultValue={tv("category_id")}>
                 <option value="">-</option>
                 {categories.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
               </Select>
             </Field>
             <Field label="ความเร่งด่วน" htmlFor="priority">
-              <Select id="priority" name="priority" defaultValue="NORMAL">
+              <Select key={tk("priority")} id="priority" name="priority" defaultValue={tv("priority", "NORMAL")}>
                 {["NORMAL", "HIGH", "URGENT"].map((k) => <option key={k} value={k}>{PRIORITY_LABEL[k]}</option>)}
               </Select>
             </Field>
           </div>
           <Field label="ผู้ดำเนินการ" htmlFor="assignee_id">
-            <Select id="assignee_id" name="assignee_id" defaultValue="">
+            <Select key={tk("assignee_id")} id="assignee_id" name="assignee_id" defaultValue={tv("assignee_id")}>
               <option value="">ไม่ระบุ</option>
               {staff.map((s) => (
                 <SelectOption key={s.id} value={s.id}

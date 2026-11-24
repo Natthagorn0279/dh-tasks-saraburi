@@ -129,3 +129,17 @@ CREATE INDEX IF NOT EXISTS audit_log_at_idx ON audit_log (at DESC);
 
 -- Token for the Windows notification helper (one per staff member; NULL = notifications off).
 ALTER TABLE users ADD COLUMN IF NOT EXISTS notify_token text UNIQUE;
+
+-- When the requester last changed their own request (shown to staff).
+ALTER TABLE work_items ADD COLUMN IF NOT EXISTS edited_at timestamptz;
+
+-- Personal templates for frequent requests (owner 'emp:<EmpID>') and routine work logs (owner 'user:<id>').
+CREATE TABLE IF NOT EXISTS templates (
+  id         serial PRIMARY KEY,
+  owner      text NOT NULL,
+  kind       text NOT NULL CHECK (kind IN ('TICKET','DAILY')),
+  name       text NOT NULL,
+  data       jsonb NOT NULL DEFAULT '{}',
+  created_at timestamptz NOT NULL DEFAULT now(),
+  UNIQUE (owner, kind, name)
+);

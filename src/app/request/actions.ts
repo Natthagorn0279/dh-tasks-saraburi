@@ -3,6 +3,7 @@ import { q } from "@/lib/db";
 import { getRequester } from "@/lib/requester";
 import { readUploads, saveUploads } from "@/lib/attachments";
 import { audit, requesterActor } from "@/lib/audit";
+import { composeRequest } from "@/lib/request-text";
 
 export type RequestState = { error?: string; id?: number } | undefined;
 
@@ -33,7 +34,7 @@ export async function submitRequest(_: RequestState, f: FormData): Promise<Reque
   const catId = parseInt(str(f, "category_id")) || null;
   const assigneeId = parseInt(str(f, "assignee_id")) || null;
   const purpose = str(f, "purpose");
-  const description = `เบอร์ติดต่อ: ${phone}${purpose ? `\nวัตถุประสงค์: ${purpose}` : ""}\n\n${str(f, "description")}`.trim();
+  const description = composeRequest(phone, purpose, str(f, "description"));
   const rows = await q<{ id: number }>(
     `INSERT INTO work_items (type,title,description,category_id,requester_unit,requester_name,requester_emp_id,priority,status,reporter_id,assignee_id)
      VALUES ('TICKET',$1,$2,(SELECT id FROM categories WHERE id=$3 AND active),$4,'',$5,$6,'OPEN',NULL,

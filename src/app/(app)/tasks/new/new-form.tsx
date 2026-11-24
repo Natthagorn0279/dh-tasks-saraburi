@@ -1,10 +1,14 @@
 "use client";
-import { useActionState } from "react";
+import { useActionState, useRef, useState } from "react";
 import { createItem } from "@/app/actions";
 import { Select } from "@/components/ui/select";
 import { TimePicker } from "@/components/ui/time-picker";
 import { DatePicker } from "@/components/ui/date-picker";
 import FilePicker from "@/components/file-picker";
+import TemplateBar from "@/components/template-bar";
+import type { Tpl } from "@/lib/templates";
+
+const TPL_FIELDS = ["title", "description", "category_id", "minutes", "requester_unit", "requester_name"] as const;
 
 // Radio choices drawn as selectable cards (real radio inputs underneath, so keyboard and screen readers still work).
 function Choice({ name, value, label, checked, defaultChecked, onChange }: {
@@ -18,10 +22,16 @@ function Choice({ name, value, label, checked, defaultChecked, onChange }: {
   );
 }
 
-export default function NewForm({ categories, today, nowTime }: { categories: { id: number; name: string }[]; today: string; nowTime: string }) {
+export default function NewForm({ categories, today, nowTime, templates }: { templates: Tpl[]; categories: { id: number; name: string }[]; today: string; nowTime: string }) {
   const [state, action, pending] = useActionState(createItem, undefined);
+  const formRef = useRef<HTMLFormElement>(null);
+  // Applying a template remounts the templated fields (key) with the saved values as their defaults.
+  const [tpl, setTpl] = useState<{ n: number; d: Record<string, string> }>({ n: 0, d: {} });
+  const tk = (k: string) => `${k}${tpl.n}`;
+  const tv = (k: string, def = "") => tpl.d[k] ?? def;
   return (
-    <form action={action} className="card space-y-4">
+    <form ref={formRef} action={action} className="card space-y-4">
+      <TemplateBar kind="DAILY" fields={TPL_FIELDS} formRef={formRef} initial={templates} onApply={(d) => setTpl((t) => ({ n: t.n + 1, d }))} />
       <input type="hidden" name="type" value="DAILY" />
       <fieldset>
         <legend className="label label-accent">สถานะงาน</legend>
@@ -33,16 +43,16 @@ export default function NewForm({ categories, today, nowTime }: { categories: { 
       </fieldset>
       <div>
         <label className="label label-accent" htmlFor="title">หัวข้อ *</label>
-        <input id="title" name="title" autoComplete="off" className="input" required maxLength={200} />
+        <input key={tk("title")} id="title" name="title" defaultValue={tv("title")} autoComplete="off" className="input" required maxLength={200} />
       </div>
       <div>
         <label className="label label-accent" htmlFor="description">รายละเอียด</label>
-        <textarea id="description" name="description" rows={4} className="input" />
+        <textarea key={tk("description")} id="description" name="description" defaultValue={tv("description")} rows={4} className="input" />
       </div>
       <div className="grid sm:grid-cols-2 gap-4">
         <div>
           <label className="label label-accent" htmlFor="category_id">หมวดหมู่</label>
-          <Select id="category_id" name="category_id" defaultValue="">
+          <Select key={tk("category_id")} id="category_id" name="category_id" defaultValue={tv("category_id")}>
             <option value="">-</option>
             {categories.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
           </Select>
@@ -57,15 +67,15 @@ export default function NewForm({ categories, today, nowTime }: { categories: { 
         </div>
         <div>
           <label className="label label-accent" htmlFor="minutes">เวลาที่ใช้ (นาที)</label>
-          <input id="minutes" name="minutes" type="number" min={0} max={1440} defaultValue={30} className="input" />
+          <input key={tk("minutes")} id="minutes" name="minutes" type="number" min={0} max={1440} defaultValue={tv("minutes", "30")} className="input" />
         </div>
         <div>
           <label className="label label-accent" htmlFor="requester_unit">หน่วยงานที่แจ้ง</label>
-          <input id="requester_unit" name="requester_unit" autoComplete="off" className="input" />
+          <input key={tk("requester_unit")} id="requester_unit" name="requester_unit" defaultValue={tv("requester_unit")} autoComplete="off" className="input" />
         </div>
         <div>
           <label className="label label-accent" htmlFor="requester_name">ผู้แจ้ง</label>
-          <input id="requester_name" name="requester_name" autoComplete="off" className="input" />
+          <input key={tk("requester_name")} id="requester_name" name="requester_name" defaultValue={tv("requester_name")} autoComplete="off" className="input" />
         </div>
       </div>
       <div>

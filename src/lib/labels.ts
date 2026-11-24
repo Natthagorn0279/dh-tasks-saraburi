@@ -1,6 +1,6 @@
 export const TYPE_LABEL = { TICKET: "คำขอ (แจ้งปัญหา)", DAILY: "งานปกติ" } as const;
 export const STATUS_LABEL: Record<string, string> = {
-  OPEN: "รอดำเนินการ", IN_PROGRESS: "กำลังดำเนินการ", RESOLVED: "แก้ไขแล้ว", CLOSED: "ปิดงาน", DONE: "เสร็จสิ้น", CANCELLED: "ยกเลิก",
+  OPEN: "รอดำเนินการ", IN_PROGRESS: "กำลังดำเนินการ", RESOLVED: "ดำเนินการแล้ว", CLOSED: "ปิดงาน", DONE: "เสร็จสิ้น", CANCELLED: "ยกเลิก",
 };
 export const PRIORITY_LABEL: Record<string, string> = {
   LOW: "ต่ำ", NORMAL: "ปกติ", HIGH: "สูง", URGENT: "ด่วนมาก",

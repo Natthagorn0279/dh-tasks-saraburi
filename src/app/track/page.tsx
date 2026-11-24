@@ -6,20 +6,23 @@ import { STATUS_LABEL, PRIORITY_LABEL, fmtDate, fmtDateTime, fmtTime } from "@/l
 import { PublicHeader } from "@/components/public-header";
 import { StatusBadge } from "@/components/badge";
 import { Card } from "@/components/ui/card";
-import { Paperclip } from "lucide-react";
+import { Paperclip, Pencil, Trash2 } from "lucide-react";
 import { listAttachments, listNotes } from "@/lib/attachments";
 import { Linkified } from "@/components/linkified";
 import { fmtSize } from "@/lib/upload-limits";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/input";
 import { StarRating, Stars } from "@/components/star-rating";
-import { rateRequest } from "./actions";
+import { rateRequest, deleteRequestFile } from "./actions";
+import { splitRequest } from "@/lib/request-text";
+import { MAX_FILES_PER_ITEM } from "@/lib/upload-limits";
+import EditForm from "./edit-form";
 
 export const dynamic = "force-dynamic";
 export const metadata = { title: "ติดตามงาน – กลุ่มงานสุขภาพดิจิทัล" };
 
 type Req = { id: number; title: string; status: string; priority: string; category: string | null; assignee: string | null;
-  work_date: string; work_time: string; created_at: string; rating: number | null; rating_comment: string };
+  work_date: string; work_time: string; created_at: string; description: string; requester_unit: string; edited_at: string | null; rating: number | null; rating_comment: string };
 type Log = { work_item_id: number; from_status: string | null; to_status: string; changed_at: string };
 
 // Public page, signed in with the intranet EmpID: shows every request filed under that ID.
@@ -28,7 +31,7 @@ export default async function TrackPage() {
   if (!emp) redirect("/signin?next=/track");
   const [items, names] = await Promise.all([
     q<Req>(`SELECT w.id, w.title, w.status, w.priority, c.name AS category, a.name AS assignee, w.work_date,
-                   w.work_time::text AS work_time, w.created_at, w.rating, w.rating_comment
+                   w.work_time::text AS work_time, w.created_at, w.description, w.requester_unit, w.edited_at, w.rating, w.rating_comment
               FROM work_items w LEFT JOIN categories c ON c.id = w.category_id LEFT JOIN users a ON a.id = w.assignee_id
              WHERE w.type = 'TICKET' AND w.requester_emp_id = $1 ORDER BY w.id DESC LIMIT 100`, [emp]),
     empNames([emp]),
@@ -72,13 +75,37 @@ export default async function TrackPage() {
                         <div key={k}><dt className="text-xs text-muted-foreground">{k}</dt><dd className="text-sm font-medium">{v}</dd></div>
                       ))}
                     </dl>
+                    {(() => {
+                      const t = splitRequest(r.description);
+                      const mine = files.filter((a) => a.work_item_id === r.id);
+                      return (
+                        <div className="space-y-3">
+                          <div className="space-y-1 rounded-lg bg-muted px-3 py-2 text-sm">
+                            {t.purpose && <p><span className="text-muted-foreground">วัตถุประสงค์: </span>{t.purpose}</p>}
+                            {t.body && <p className="whitespace-pre-wrap break-words">{t.body}</p>}
+                            <p className="text-xs text-muted-foreground">{r.requester_unit}{t.phone ? ` · โทร ${t.phone}` : ""}{r.edited_at ? ` · แก้ไขล่าสุด ${fmtDateTime(r.edited_at)}` : ""}</p>
+                          </div>
+                          {(r.status === "OPEN" || r.status === "IN_PROGRESS") && (
+                            <details className="rounded-xl border border-border">
+                              <summary className="flex cursor-pointer items-center gap-2 px-4 py-2.5 text-sm font-semibold hover:bg-muted/50"><Pencil className="size-4" aria-hidden />แก้ไขรายละเอียดและไฟล์แนบ</summary>
+                              <EditForm key={r.edited_at ?? "0"} id={r.id} title={r.title} unit={r.requester_unit} phone={t.phone} purpose={t.purpose} body={t.body} canAttach={mine.length < MAX_FILES_PER_ITEM} />
+                            </details>
+                          )}
+                        </div>
+                      );
+                    })()}
                     {(files.some((a) => a.work_item_id === r.id) || notes.some((n) => n.work_item_id === r.id)) && (
                       <div className="space-y-1.5 text-sm">
                         {files.some((a) => a.work_item_id === r.id && a.by_requester) && <p className="text-xs text-muted-foreground">ไฟล์ที่คุณแนบ</p>}
                         {files.filter((a) => a.work_item_id === r.id && a.by_requester).map((a) => (
                           <p key={a.id} className="flex items-center gap-2"><Paperclip className="size-4 shrink-0 text-muted-foreground" aria-hidden />
                             <a className="break-all font-medium text-primary underline" href={`${base}/attachments/${a.id}`}>{a.filename}</a>
-                            <span className="text-xs text-muted-foreground">{fmtSize(a.size)}</span></p>
+                            <span className="text-xs text-muted-foreground">{fmtSize(a.size)}</span>
+                            {(r.status === "OPEN" || r.status === "IN_PROGRESS") && (
+                              <form action={deleteRequestFile.bind(null, r.id, a.id)} className="ml-auto">
+                                <Button size="sm" variant="ghost" className="text-destructive hover:bg-red-50" aria-label={`ลบไฟล์ ${a.filename}`}><Trash2 aria-hidden />ลบ</Button>
+                              </form>
+                            )}</p>
                         ))}
                         {(files.some((a) => a.work_item_id === r.id && !a.by_requester) || notes.some((n) => n.work_item_id === r.id)) && <p className="pt-1 text-xs text-muted-foreground">ไฟล์แนบและข้อความจากเจ้าหน้าที่</p>}
                         {files.filter((a) => a.work_item_id === r.id && !a.by_requester).map((a) => (
