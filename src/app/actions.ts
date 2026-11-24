@@ -30,7 +30,7 @@ export async function login(_: FormState, f: FormData): Promise<FormState> {
 
 export async function logout() {
   await destroySession();
-  redirect("/login");
+  redirect("/login/staff");
 }
 
 export async function createItem(_: FormState, f: FormData): Promise<FormState> {

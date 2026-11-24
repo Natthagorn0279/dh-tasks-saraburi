@@ -1,14 +1,17 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import { Hospital } from "lucide-react";
+import { UserCog } from "lucide-react";
 import { getUser } from "@/lib/auth";
+import { getRequester } from "@/lib/requester";
 import { Brand } from "@/components/brand";
-import { Card } from "@/components/ui/card";
 import { buttonVariants } from "@/components/ui/button";
-import LoginForm from "./login-form";
+import RequesterGate from "@/components/requester-gate";
+
+export const dynamic = "force-dynamic";
 
 export default async function LoginPage() {
   if (await getUser()) redirect("/tasks");
+  if (await getRequester()) redirect("/request");
   return (
     <main className="grid min-h-screen place-items-center px-4 py-10">
       <div className="w-full max-w-sm space-y-6">
@@ -16,13 +19,10 @@ export default async function LoginPage() {
           <Brand className="text-xl" />
           <p className="text-sm text-muted-foreground">ระบบรับและติดตามงาน กลุ่มงานสุขภาพดิจิทัล</p>
         </div>
-        <Card className="p-6">
-          <h1 className="mb-4 text-lg font-semibold">เข้าสู่ระบบ</h1>
-          <LoginForm />
-        </Card>
+        <RequesterGate next="/request" title="เข้าสู่ระบบสำหรับเจ้าหน้าที่ รพ.สระบุรี" />
         <div className="rounded-xl border border-dashed border-input p-4 text-center">
-          <p className="mb-3 text-sm text-muted-foreground">ต้องการแจ้งปัญหา ขอรับบริการ หรือติดตามคำขอ?</p>
-          <Link href="/signin" className={buttonVariants({ variant: "outline" })}><Hospital aria-hidden />เข้าสู่ระบบสำหรับเจ้าหน้าที่ รพ.สระบุรี</Link>
+          <p className="mb-3 text-sm text-muted-foreground">เป็นเจ้าหน้าที่กลุ่มงานสุขภาพดิจิทัล?</p>
+          <Link href="/login/staff" className={buttonVariants({ variant: "outline" })}><UserCog aria-hidden />เข้าสู่ระบบสำหรับเจ้าหน้าที่สุขภาพดิจิทัล</Link>
         </div>
       </div>
     </main>
