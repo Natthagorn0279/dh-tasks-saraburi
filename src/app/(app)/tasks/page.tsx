@@ -66,7 +66,7 @@ export default async function TasksPage({ searchParams }: { searchParams: SP }) 
                   <td className="td whitespace-nowrap" data-label="ผู้ดำเนินการ"><Assignee id={r.assignee_id} name={r.assignee} v={r.assignee_avatar_v} empty={<span className="italic text-muted-foreground">ยังไม่มีผู้รับงาน</span>} /></td>
                   {/* Every row here is waiting, so no status text; anyone can accept it, also in place of the named assignee. */}
                   <td className="td act sm:text-right">
-                    <form action={claimTicket.bind(null, r.id)}><Button size="sm" variant="outline">{r.assignee_id == null || r.assignee_id === u.id ? "รับงาน" : "รับงานแทน"}</Button></form>
+                    <form action={claimTicket.bind(null, r.id)}><Button size="sm" variant="outline">รับงาน</Button></form>
                   </td>
                 </tr>
               ))}
