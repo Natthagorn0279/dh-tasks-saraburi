@@ -9,6 +9,7 @@ import { StatusBadge } from "@/components/badge";
 import { Badge } from "@/components/ui/badge";
 import { Assignee } from "@/components/assignee-cell";
 import { Button, buttonVariants } from "@/components/ui/button";
+import { cn } from "@/lib/utils";
 import { Card } from "@/components/ui/card";
 import { Field } from "@/components/ui/label";
 import { Input, Select } from "@/components/ui/input";
@@ -134,7 +135,7 @@ export default async function TasksPage({ searchParams }: { searchParams: SP }) 
           </Field>
           <div className="flex items-end gap-2 sm:col-span-2 lg:col-span-4">
             <Button variant="secondary"><Search aria-hidden />กรอง</Button>
-            <Link href={todayHref} aria-current={isToday ? "true" : undefined} className={buttonVariants({ variant: isToday ? "default" : "outline" })}><CalendarCheck aria-hidden />วันนี้</Link>
+            <Link href={todayHref} aria-current={isToday ? "true" : undefined} className={cn(buttonVariants({ variant: "outline" }), isToday && "border-primary bg-primary/5 text-primary hover:bg-primary/10 hover:text-primary")}><CalendarCheck aria-hidden />วันนี้</Link>
             <Link href="/tasks" className={buttonVariants({ variant: "ghost" })}>ล้างตัวกรอง</Link>
           </div>
         </form>
