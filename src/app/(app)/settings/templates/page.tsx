@@ -59,7 +59,7 @@ export default async function TemplatesPage({ searchParams }: { searchParams: Pr
       {error && <p role="alert" className="rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm font-medium text-red-800">{error}</p>}
       <Card>
         <CardHeader><CardTitle>เพิ่มเทมเพลตใหม่</CardTitle></CardHeader>
-        <form action={saveSharedTemplate.bind(null, 0)} className="space-y-4 p-5 pt-0">
+        <form action={saveSharedTemplate.bind(null, 0)} className="space-y-4 p-5">
           <TemplateFields k="new" cats={cats} staff={staff} />
           <Button><Plus aria-hidden />เพิ่มเทมเพลต</Button>
         </form>
