@@ -112,14 +112,16 @@ export async function updateTicket(id: number, f: FormData) {
 
 export async function claimTicket(id: number) {
   const u = await requireUser();
-  // The WHERE clause makes this atomic: if two people click at once, only one row updates.
+  // Anyone may accept a waiting request, also one assigned to a colleague (taking over). The status check makes this
+  // atomic: if two people click at once, only one row updates.
+  const prev = (await q<{ name: string | null }>("SELECT u.name FROM work_items w LEFT JOIN users u ON u.id = w.assignee_id WHERE w.id=$1 AND w.assignee_id IS DISTINCT FROM $2::int", [id, u.id]))[0]?.name;
   const rows = await q<{ id: number }>(
     `UPDATE work_items SET assignee_id=$2, status='IN_PROGRESS', started_at=COALESCE(started_at, now()), updated_at=now()
-      WHERE id=$1 AND type='TICKET' AND status='OPEN' AND (assignee_id IS NULL OR assignee_id=$2) RETURNING id`, [id, u.id]);
+      WHERE id=$1 AND type='TICKET' AND status='OPEN' RETURNING id`, [id, u.id]);
   if (rows[0]) {
     await q("INSERT INTO work_item_status_log (work_item_id,from_status,to_status,changed_by) VALUES ($1,'OPEN','IN_PROGRESS',$2)",
       [id, u.id]);
-    await audit(staffActor(u), "item_claim", `#${id}`);
+    await audit(staffActor(u), "item_claim", `#${id}`, prev ? `รับงานแทน ${prev}` : "");
   }
   revalidatePath("/", "layout");
   redirect(`/tasks/${id}`);
