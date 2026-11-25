@@ -1,4 +1,4 @@
-import { Plus, Save, Trash2 } from "lucide-react";
+import { Pencil, Plus, Save, Trash2 } from "lucide-react";
 import { requireUser } from "@/lib/auth";
 import { q } from "@/lib/db";
 import { listTemplates, SHARED, type Tpl } from "@/lib/templates";
@@ -58,34 +58,49 @@ export default async function TemplatesPage({ searchParams }: { searchParams: Pr
       <p className="text-sm text-muted-foreground">เทมเพลตคำขอที่ผู้แจ้งเลือกใช้ในหน้าแจ้งคำขอ ผู้แจ้งตั้งหรือแก้เองไม่ได้ เลือกแล้วฟอร์มจะถูกกรอกให้ และผู้แจ้งยังแก้ข้อความก่อนส่งได้</p>
       {error && <p role="alert" className="rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm font-medium text-red-800">{error}</p>}
       <Card>
-        <CardHeader><CardTitle>เพิ่มเทมเพลตใหม่</CardTitle></CardHeader>
-        <form action={saveSharedTemplate.bind(null, 0)} className="space-y-4 p-5">
-          <TemplateFields k="new" cats={cats} staff={staff} />
-          <Button><Plus aria-hidden />เพิ่มเทมเพลต</Button>
-        </form>
-      </Card>
-      <Card>
         <CardHeader><CardTitle>เทมเพลตทั้งหมด ({list.length})</CardTitle></CardHeader>
         {list.length === 0 ? <CardContent className="text-center text-muted-foreground">ยังไม่มีเทมเพลต</CardContent> : (
           <ul className="divide-y divide-border">
-            {list.map((t) => (
-              <li key={t.id}>
-                <details>
-                  <summary className="cursor-pointer px-5 py-3 text-sm font-semibold hover:bg-muted/50">{t.name} <span className="font-normal text-muted-foreground">· {t.data.title}</span></summary>
-                  <div className="space-y-3 border-t border-border p-5">
-                    <form action={saveSharedTemplate.bind(null, t.id)} className="space-y-4">
-                      <TemplateFields k={String(t.id)} t={t} cats={cats} staff={staff} />
-                      <Button variant="outline"><Save aria-hidden />บันทึกการแก้ไข</Button>
-                    </form>
-                    <form action={deleteSharedTemplate.bind(null, t.id)}>
-                      <Button variant="ghost" className="text-destructive hover:bg-red-50" aria-label={`ลบเทมเพลต ${t.name}`}><Trash2 aria-hidden />ลบเทมเพลตนี้</Button>
-                    </form>
-                  </div>
-                </details>
-              </li>
-            ))}
+            {list.map((t) => {
+              const cat = cats.find((c) => String(c.id) === t.data.category_id)?.name;
+              const who = staff.find((x) => String(x.id) === t.data.assignee_id)?.name;
+              return (
+                <li key={t.id}>
+                  {/* name="tpl": opening one closes the others, so the page never grows into a long scroll */}
+                  <details name="tpl" className="group">
+                    <summary className="flex cursor-pointer list-none items-center gap-3 px-5 py-3 hover:bg-muted/50 group-open:bg-muted/50 [&::-webkit-details-marker]:hidden">
+                      <div className="min-w-0 flex-1">
+                        <p className="truncate text-sm font-semibold">{t.name}</p>
+                        <p className="truncate text-xs text-muted-foreground">
+                          {[t.data.title, cat, t.data.priority && t.data.priority !== "NORMAL" ? PRIORITY_LABEL[t.data.priority] : "", who && `ผู้ดำเนินการ: ${who}`].filter(Boolean).join(" · ")}
+                        </p>
+                      </div>
+                      <span className="inline-flex shrink-0 items-center gap-1 text-sm font-medium text-primary"><Pencil className="size-4" aria-hidden />แก้ไข</span>
+                    </summary>
+                    <div className="space-y-3 border-t border-border p-5">
+                      <form action={saveSharedTemplate.bind(null, t.id)} className="space-y-4">
+                        <TemplateFields k={String(t.id)} t={t} cats={cats} staff={staff} />
+                        <Button variant="outline"><Save aria-hidden />บันทึกการแก้ไข</Button>
+                      </form>
+                      <form action={deleteSharedTemplate.bind(null, t.id)}>
+                        <Button variant="ghost" className="text-destructive hover:bg-red-50" aria-label={`ลบเทมเพลต ${t.name}`}><Trash2 aria-hidden />ลบเทมเพลตนี้</Button>
+                      </form>
+                    </div>
+                  </details>
+                </li>
+              );
+            })}
           </ul>
         )}
+      </Card>
+      <Card>
+        <details open={list.length === 0 || !!error}>
+          <summary className="flex cursor-pointer list-none items-center gap-2 px-5 py-4 text-base font-semibold [&::-webkit-details-marker]:hidden"><Plus className="size-4" aria-hidden />เพิ่มเทมเพลตใหม่</summary>
+          <form action={saveSharedTemplate.bind(null, 0)} className="space-y-4 border-t border-border p-5">
+            <TemplateFields k="new" cats={cats} staff={staff} />
+            <Button><Plus aria-hidden />เพิ่มเทมเพลต</Button>
+          </form>
+        </details>
       </Card>
     </div>
   );
