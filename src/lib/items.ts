@@ -8,17 +8,18 @@ export type Row = {
   category: string | null; requester_unit: string; requester_name: string; work_date: string;
   minutes_spent: number; work_time: string; created_at: string; resolved_at: string | null;
   reporter: string | null; assignee: string | null; reporter_id: number | null; assignee_id: number | null;
-  requester_emp_id: string | null; assignee_avatar_v: number | null;
+  requester_emp_id: string | null; assignee_avatar_v: number | null; requested_assignee: string | null;
 };
 
 const SELECT = `
   SELECT w.id, w.type, w.title, w.description, w.status, w.priority, c.name AS category, w.requester_unit,
          w.requester_name, w.work_date, w.work_time::text AS work_time, w.minutes_spent, w.created_at, w.resolved_at,
          r.name AS reporter, a.name AS assignee, w.reporter_id, w.assignee_id, w.requester_emp_id,
-         extract(epoch FROM a.avatar_at)::bigint AS assignee_avatar_v
+         extract(epoch FROM a.avatar_at)::bigint AS assignee_avatar_v, ra.name AS requested_assignee
     FROM work_items w
     LEFT JOIN users r ON r.id = w.reporter_id
     LEFT JOIN users a ON a.id = w.assignee_id
+    LEFT JOIN users ra ON ra.id = w.requested_assignee_id
     LEFT JOIN categories c ON c.id = w.category_id`;
 
 /** Requests filed with an intranet EmpID keep no name; fill it in from the intranet (falls back to the EmpID if it is unreachable). */

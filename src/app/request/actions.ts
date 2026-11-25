@@ -36,9 +36,9 @@ export async function submitRequest(_: RequestState, f: FormData): Promise<Reque
   const purpose = str(f, "purpose");
   const description = composeRequest(phone, purpose, str(f, "description"));
   const rows = await q<{ id: number }>(
-    `INSERT INTO work_items (type,title,description,category_id,requester_unit,requester_name,requester_emp_id,priority,status,reporter_id,assignee_id)
+    `INSERT INTO work_items (type,title,description,category_id,requester_unit,requester_name,requester_emp_id,priority,status,reporter_id,assignee_id,requested_assignee_id)
      VALUES ('TICKET',$1,$2,(SELECT id FROM categories WHERE id=$3 AND active),$4,'',$5,$6,'OPEN',NULL,
-             (SELECT id FROM users WHERE id=$7 AND active)) RETURNING id`,
+             (SELECT id FROM users WHERE id=$7 AND active), (SELECT id FROM users WHERE id=$7 AND active)) RETURNING id`,
     [title, description, catId, unit, emp, priority, assigneeId]);
   await q("INSERT INTO work_item_status_log (work_item_id,from_status,to_status,changed_by) VALUES ($1,NULL,'OPEN',NULL)", [rows[0].id]);
   const err = await saveUploads(rows[0].id, up.files, { userId: null, requester: true });

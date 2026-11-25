@@ -67,6 +67,7 @@ export default async function DetailPage({ params }: { params: Promise<{ id: str
     ["หน่วยงานที่แจ้ง", item.requester_unit || "-"],
     ["ผู้แจ้ง", item.requester_name || "-"],
     ...(item.requester_emp_id ? [["รหัสผู้แจ้ง", item.requester_emp_id] as [string, React.ReactNode]] : []),
+    ...(ticket ? [["ผู้ดำเนินการที่ร้องขอ", item.requested_assignee ?? <span className="text-muted-foreground">ไม่ระบุ</span>] as [string, React.ReactNode]] : []),
     ["ผู้บันทึก", item.reporter ?? item.requester_name ?? "-"],
     ["ผู้รับผิดชอบ", item.assignee ?? (ticket ? <span className="italic text-muted-foreground">ยังไม่มีผู้รับงาน</span> : "-")],
   ];

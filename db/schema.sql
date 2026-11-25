@@ -147,3 +147,6 @@ CREATE TABLE IF NOT EXISTS templates (
 DELETE FROM templates WHERE kind = 'TICKET' AND owner LIKE 'emp:%';
 
 ALTER TABLE work_item_notes ADD COLUMN IF NOT EXISTS edited_at timestamptz;
+-- The staff member the requester asked for, kept apart from the current assignee (who may differ after accepting/taking over).
+ALTER TABLE work_items ADD COLUMN IF NOT EXISTS requested_assignee_id int REFERENCES users(id);
+UPDATE work_items SET requested_assignee_id = assignee_id WHERE requested_assignee_id IS NULL AND assignee_id IS NOT NULL AND requester_emp_id IS NOT NULL AND status = 'OPEN';
