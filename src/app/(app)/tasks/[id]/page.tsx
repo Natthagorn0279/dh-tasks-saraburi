@@ -102,10 +102,16 @@ export default async function DetailPage({ params }: { params: Promise<{ id: str
 
       <div className="grid items-start gap-4 lg:grid-cols-3">
         <div className="space-y-4 lg:col-span-2">
+          {req.purpose && (
+            <Card>
+              <CardHeader><CardTitle>วัตถุประสงค์</CardTitle></CardHeader>
+              <CardContent><p className="whitespace-pre-wrap break-words text-sm leading-relaxed">{req.purpose}</p></CardContent>
+            </Card>
+          )}
           <Card>
             <CardHeader><CardTitle>รายละเอียดงาน</CardTitle>{rated?.edited_at && <p className="text-sm font-medium text-amber-700">ผู้แจ้งแก้ไขรายละเอียดหรือไฟล์แนบเมื่อ {fmtDateTime(rated.edited_at)}</p>}</CardHeader>
             <CardContent className="space-y-5">
-              <p className="whitespace-pre-wrap break-words text-sm leading-relaxed">{[req.purpose && `วัตถุประสงค์: ${req.purpose}`, req.body].filter(Boolean).join("\n\n") ||<span className="text-muted-foreground">ไม่มีรายละเอียด</span>}</p>
+              <p className="whitespace-pre-wrap break-words text-sm leading-relaxed">{req.body || <span className="text-muted-foreground">ไม่มีรายละเอียด</span>}</p>
               <div className="border-t border-border pt-5">{list(facts)}</div>
             </CardContent>
             {canEditDaily && (
