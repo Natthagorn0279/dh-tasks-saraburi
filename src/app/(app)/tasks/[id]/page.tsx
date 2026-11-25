@@ -61,7 +61,6 @@ export default async function DetailPage({ params }: { params: Promise<{ id: str
   const facts: [string, React.ReactNode][] = [
     ["วันที่", fmtDate(item.work_date)],
     ["เวลา", `${fmtTime(item.work_time)} น.`],
-    ["บันทึกเมื่อ", fmtDateTime(item.created_at)],
     ...(ticket ? [["เบอร์ติดต่อ", req.phone || "-"] as [string, React.ReactNode]] : []),
     ["ความสำคัญ", ticket ? PRIORITY_LABEL[item.priority] : "-"],
     ["หมวดหมู่", item.category ?? "-"],
