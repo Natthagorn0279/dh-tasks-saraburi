@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { Inbox, Search } from "lucide-react";
+import { CalendarCheck, Inbox, Search } from "lucide-react";
 import { requireUser } from "@/lib/auth";
 import { listItems, listQueue } from "@/lib/items";
 import { q } from "@/lib/db";
@@ -26,8 +26,11 @@ export default async function TasksPage({ searchParams }: { searchParams: SP }) 
       priority: sp.priority, assignee: sp.assignee, category: sp.category }),
     listQueue(),
     q<{ id: number; name: string }>("SELECT id, name FROM users WHERE active ORDER BY name"),
-    q<{ id: number; name: string }>("SELECT id, name FROM categories ORDER BY name"),
+    q<{ id: number; name: string }>("SELECT id, name FROM categories WHERE active OR id = $1::int ORDER BY name", [parseInt(sp.category ?? "", 10) || 0]), // inactive categories are hidden unless one is already selected
   ]);
+  const today = new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Bangkok" }).format(new Date()); // YYYY-MM-DD
+  const isToday = dateOk(sp.from) === today && dateOk(sp.to) === today;
+  const todayHref = `/tasks?${new URLSearchParams({ ...Object.fromEntries(Object.entries(sp).filter((e): e is [string, string] => !!e[1])), from: today, to: today })}`;
   return (
     <div className="space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-3">
@@ -81,8 +84,8 @@ export default async function TasksPage({ searchParams }: { searchParams: SP }) 
               </div>
             </Field>
           </div>
-          <Field accent label="ตั้งแต่" htmlFor="from"><DatePicker id="from" name="from" defaultValue={dateOk(sp.from)} max={dateOk(sp.to) || undefined} clearable /></Field>
-          <Field accent label="ถึง" htmlFor="to"><DatePicker id="to" name="to" defaultValue={dateOk(sp.to)} min={dateOk(sp.from) || undefined} clearable /></Field>
+          <Field accent label="ตั้งแต่" htmlFor="from"><DatePicker key={`f${dateOk(sp.from)}`} id="from" name="from" defaultValue={dateOk(sp.from)} max={dateOk(sp.to) || undefined} clearable /></Field>
+          <Field accent label="ถึง" htmlFor="to"><DatePicker key={`t${dateOk(sp.to)}`} id="to" name="to" defaultValue={dateOk(sp.to)} min={dateOk(sp.from) || undefined} clearable /></Field>
           <Field accent label="ประเภท" htmlFor="type">
             <Select id="type" name="type" defaultValue={type}>
               <option value="">ทั้งหมด</option>
@@ -117,6 +120,7 @@ export default async function TasksPage({ searchParams }: { searchParams: SP }) 
           </Field>
           <div className="flex items-end gap-2 sm:col-span-2 lg:col-span-4">
             <Button variant="secondary"><Search aria-hidden />กรอง</Button>
+            <Link href={todayHref} aria-current={isToday ? "true" : undefined} className={buttonVariants({ variant: isToday ? "default" : "outline" })}><CalendarCheck aria-hidden />วันนี้</Link>
             <Link href="/tasks" className={buttonVariants({ variant: "ghost" })}>ล้างตัวกรอง</Link>
           </div>
         </form>

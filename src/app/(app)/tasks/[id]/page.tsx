@@ -9,6 +9,8 @@ import { listAttachments, listNotes } from "@/lib/attachments";
 import { Linkified } from "@/components/linkified";
 import { deleteAttachment, deleteNote } from "@/app/attachment-actions";
 import AttachForm from "./attach-form";
+import { EditFile, EditNote } from "./edit-attachment";
+import { splitRequest } from "@/lib/request-text";
 import { StatusBadge } from "@/components/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -48,12 +50,15 @@ export default async function DetailPage({ params }: { params: Promise<{ id: str
                         <Button size="sm" variant="ghost" className="text-destructive hover:bg-red-50" aria-label={`ลบไฟล์ ${a.filename}`}><Trash2 aria-hidden />ลบ</Button>
                       </form>
                     )}
+                    {canUpdate && !a.by_requester && <EditFile itemId={id} attId={a.id} filename={a.filename} />}
                   </div>
   );
+  const req = splitRequest(item.description ?? "");
   const facts: [string, React.ReactNode][] = [
     ["วันที่", fmtDate(item.work_date)],
     ["เวลา", `${fmtTime(item.work_time)} น.`],
     ["บันทึกเมื่อ", fmtDateTime(item.created_at)],
+    ...(ticket ? [["เบอร์ติดต่อ", req.phone || "-"] as [string, React.ReactNode]] : []),
     ["ความสำคัญ", ticket ? PRIORITY_LABEL[item.priority] : "-"],
     ["หมวดหมู่", item.category ?? "-"],
     ["เวลาที่ใช้", `${item.minutes_spent} นาที`],
@@ -95,7 +100,7 @@ export default async function DetailPage({ params }: { params: Promise<{ id: str
           <Card>
             <CardHeader><CardTitle>รายละเอียดงาน</CardTitle>{rated?.edited_at && <p className="text-sm font-medium text-amber-700">ผู้แจ้งแก้ไขรายละเอียดหรือไฟล์แนบเมื่อ {fmtDateTime(rated.edited_at)}</p>}</CardHeader>
             <CardContent className="space-y-5">
-              <p className="whitespace-pre-wrap break-words text-sm leading-relaxed">{item.description || <span className="text-muted-foreground">ไม่มีรายละเอียด</span>}</p>
+              <p className="whitespace-pre-wrap break-words text-sm leading-relaxed">{[req.purpose && `วัตถุประสงค์: ${req.purpose}`, req.body].filter(Boolean).join("\n\n") ||<span className="text-muted-foreground">ไม่มีรายละเอียด</span>}</p>
               <div className="border-t border-border pt-5">{list(facts)}</div>
             </CardContent>
           </Card>
@@ -116,7 +121,8 @@ export default async function DetailPage({ params }: { params: Promise<{ id: str
                   <div key={n.id} className="flex flex-wrap items-start gap-2 rounded-lg bg-muted px-3 py-2">
                     <div className="min-w-0 flex-1 space-y-1">
                       <Linkified text={n.body} />
-                      <p className="text-xs text-muted-foreground">{n.adder ?? "-"} · {fmtDateTime(n.created_at)}</p>
+                      <p className="text-xs text-muted-foreground">{n.adder ?? "-"} · {fmtDateTime(n.created_at)}{n.edited_at ? ` · แก้ไขแล้ว ${fmtDateTime(n.edited_at)}` : ""}</p>
+                      {canUpdate && <EditNote itemId={id} noteId={n.id} body={n.body} />}
                     </div>
                     {canUpdate && (
                       <form action={deleteNote.bind(null, id, n.id)}>

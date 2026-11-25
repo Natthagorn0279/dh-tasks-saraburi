@@ -145,3 +145,5 @@ CREATE TABLE IF NOT EXISTS templates (
 );
 -- Request templates are now set by staff (owner 'shared') and only picked by requesters; drop the earlier per-requester ones.
 DELETE FROM templates WHERE kind = 'TICKET' AND owner LIKE 'emp:%';
+
+ALTER TABLE work_item_notes ADD COLUMN IF NOT EXISTS edited_at timestamptz;

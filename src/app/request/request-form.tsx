@@ -48,6 +48,12 @@ export default function RequestForm({ categories, staff, requester, sections, de
         </div>
         <fieldset className="space-y-4">
           <legend className="mb-1 text-sm font-semibold text-primary">1. เรื่องที่ต้องการแจ้ง</legend>
+          <Field label="หมวดหมู่" htmlFor="category_id">
+            <Select key={tk("category_id")} id="category_id" name="category_id" defaultValue={tv("category_id")}>
+              <option value="">-</option>
+              {categories.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
+            </Select>
+          </Field>
           <Field label="หัวข้อ *" htmlFor="title"><Input key={tk("title")} id="title" name="title" defaultValue={tv("title")} autoComplete="off" required maxLength={200} /></Field>
           <Field label="วัตถุประสงค์" htmlFor="purpose" hint="ต้องการนำไปใช้ทำอะไร หรือเพื่อเหตุผลใด">
             <Textarea key={tk("purpose")} id="purpose" name="purpose" defaultValue={tv("purpose")} rows={2} maxLength={500} />
@@ -56,12 +62,6 @@ export default function RequestForm({ categories, staff, requester, sections, de
             <Textarea key={tk("description")} id="description" name="description" defaultValue={tv("description")} rows={4} maxLength={5000} />
           </Field>
           <div className="grid gap-4 sm:grid-cols-2">
-            <Field label="หมวดหมู่" htmlFor="category_id">
-              <Select key={tk("category_id")} id="category_id" name="category_id" defaultValue={tv("category_id")}>
-                <option value="">-</option>
-                {categories.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
-              </Select>
-            </Field>
             <Field label="ความเร่งด่วน" htmlFor="priority">
               <Select key={tk("priority")} id="priority" name="priority" defaultValue={tv("priority", "NORMAL")}>
                 {["NORMAL", "HIGH", "URGENT"].map((k) => <option key={k} value={k}>{PRIORITY_LABEL[k]}</option>)}

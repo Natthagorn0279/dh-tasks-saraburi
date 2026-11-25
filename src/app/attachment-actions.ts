@@ -2,7 +2,7 @@
 import { revalidatePath } from "next/cache";
 import { q } from "@/lib/db";
 import { requireUser, type User } from "@/lib/auth";
-import { parseNote, readUploads, saveNote, saveUploads } from "@/lib/attachments";
+import { cleanName, parseNote, readUploads, saveNote, saveUploads } from "@/lib/attachments";
 import { audit, staffActor } from "@/lib/audit";
 
 export type AttachState = { error?: string; ok?: boolean } | undefined;
@@ -57,4 +57,38 @@ export async function deleteAttachments(f: FormData) {
   for (const g of gone) await audit(staffActor(u), "file_delete", `#${g.work_item_id}`, g.filename);
   revalidatePath("/settings/files");
   revalidatePath("/", "layout");
+}
+
+/** Staff edit a message they (or a colleague) attached. Same permission rule as deleting it. */
+export async function editNote(itemId: number, noteId: number, _: AttachState, f: FormData): Promise<AttachState> {
+  const u = await requireUser();
+  if (!(await canEdit(u, itemId))) return { error: "ไม่มีสิทธิ์แก้ไขรายการนี้" };
+  const nt = parseNote(String(f.get("note") ?? ""));
+  if ("error" in nt) return nt;
+  if (!nt.note) return { error: "กรุณาพิมพ์ข้อความ (หากไม่ต้องการแล้วให้กดลบ)" };
+  const done = await q("UPDATE work_item_notes SET body=$3, edited_at=now() WHERE id=$1 AND work_item_id=$2 AND body <> $3 RETURNING id", [noteId, itemId, nt.note]);
+  if (done[0]) await audit(staffActor(u), "note_edit", `#${itemId}`);
+  revalidatePath(`/tasks/${itemId}`);
+  return { ok: true };
+}
+
+/** Staff rename a file they attached and/or replace its content. Files sent by the requester are not editable here. */
+export async function editAttachment(itemId: number, attId: number, _: AttachState, f: FormData): Promise<AttachState> {
+  const u = await requireUser();
+  if (!(await canEdit(u, itemId))) return { error: "ไม่มีสิทธิ์แก้ไขรายการนี้" };
+  const up = await readUploads(f);
+  if ("error" in up) return up;
+  if (up.files.length > 1) return { error: "แทนที่ได้ครั้งละ 1 ไฟล์" };
+  const typed = String(f.get("filename") ?? "").trim();
+  const cur = (await q<{ filename: string }>("SELECT filename FROM attachments WHERE id=$1 AND work_item_id=$2 AND NOT by_requester", [attId, itemId]))[0];
+  if (!cur) return { error: "ไม่พบไฟล์ หรือเป็นไฟล์ของผู้แจ้ง" };
+  const file = up.files[0];
+  // A changed name wins; otherwise a replacement file brings its own name; otherwise nothing changes.
+  const name = typed && typed !== cur.filename ? cleanName(typed) : file ? file.name : cur.filename;
+  if (file) await q("UPDATE attachments SET filename=$3, content_type=$4, size=$5, data=$6 WHERE id=$1 AND work_item_id=$2", [attId, itemId, name, file.type, file.size, file.buf]);
+  else if (name !== cur.filename) await q("UPDATE attachments SET filename=$3 WHERE id=$1 AND work_item_id=$2", [attId, itemId, name]);
+  else return { ok: true };
+  await audit(staffActor(u), "file_edit", `#${itemId}`, `${cur.filename} → ${name}${file ? " (แทนที่ไฟล์)" : ""}`);
+  revalidatePath(`/tasks/${itemId}`);
+  return { ok: true };
 }
