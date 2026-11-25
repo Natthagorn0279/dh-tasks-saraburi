@@ -59,15 +59,15 @@ export default async function TasksPage({ searchParams }: { searchParams: SP }) 
                     <span className="num block text-xs text-muted-foreground">{fmtTime(r.work_time)} น.</span>
                   </td>
                   <td className="td" data-label="ผู้ร้องขอ">
-                    <span className="block font-medium">{r.requester_name || "-"}</span>
+                    <span className="block whitespace-nowrap font-medium">{r.requester_name || "-"}</span>
                     <span className="block text-xs text-muted-foreground">{r.requester_unit || "-"}</span>
                   </td>
                   <td className="td"><StatusBadge status={r.status} priority={r.priority} /></td>
-                  <td className="td" data-label="ผู้ดำเนินการ"><Assignee id={r.assignee_id} name={r.assignee} v={r.assignee_avatar_v} empty={<span className="italic text-muted-foreground">ยังไม่มีผู้รับงาน</span>} /></td>
+                  <td className="td whitespace-nowrap" data-label="ผู้ดำเนินการ"><Assignee id={r.assignee_id} name={r.assignee} v={r.assignee_avatar_v} empty={<span className="italic text-muted-foreground">ยังไม่มีผู้รับงาน</span>} /></td>
                   <td className="td act sm:text-right">
                     {r.assignee_id == null || r.assignee_id === u.id
                       ? <form action={claimTicket.bind(null, r.id)}><Button size="sm" variant="outline">รับงาน</Button></form>
-                      : <span className="text-xs text-muted-foreground">รอ {r.assignee} รับงาน</span>}
+                      : <span className="text-xs text-muted-foreground">รอรับงาน</span>}
                   </td>
                 </tr>
               ))}
@@ -158,11 +158,11 @@ export default async function TasksPage({ searchParams }: { searchParams: SP }) 
                 <td className="td whitespace-nowrap" data-label="ประเภท">{r.type === "TICKET" ? "คำขอ" : "งานปกติ"}</td>
                 <td className="td grow-title break-words"><Link className="font-medium text-primary underline" href={`/tasks/${r.id}`}>{r.title}</Link></td>
                 <td className="td" data-label="ผู้ร้องขอ">
-                    <span className="block font-medium">{r.requester_name || "-"}</span>
+                    <span className="block whitespace-nowrap font-medium">{r.requester_name || "-"}</span>
                     <span className="block text-xs text-muted-foreground">{r.requester_unit || "-"}</span>
                   </td>
                 <td className="td"><StatusBadge status={r.status} priority={r.priority} /></td>
-                <td className="td" data-label="ผู้รับผิดชอบ"><Assignee id={r.assignee_id} name={r.assignee} v={r.assignee_avatar_v} empty={r.type === "TICKET" ? <span className="italic text-muted-foreground">ยังไม่มีผู้รับงาน</span> : "-"} /></td>
+                <td className="td whitespace-nowrap" data-label="ผู้รับผิดชอบ"><Assignee id={r.assignee_id} name={r.assignee} v={r.assignee_avatar_v} empty={r.type === "TICKET" ? <span className="italic text-muted-foreground">ยังไม่มีผู้รับงาน</span> : "-"} /></td>
               </tr>
             ))}
           </tbody>

@@ -4,6 +4,7 @@ import { q } from "@/lib/db";
 import { listTemplates, SHARED, type Tpl } from "@/lib/templates";
 import { deleteSharedTemplate, saveSharedTemplate } from "@/app/template-actions";
 import { PRIORITY_LABEL } from "@/lib/labels";
+import TemplateSearch from "./template-search";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Field } from "@/components/ui/label";
@@ -60,12 +61,14 @@ export default async function TemplatesPage({ searchParams }: { searchParams: Pr
       <Card>
         <CardHeader><CardTitle>เทมเพลตทั้งหมด ({list.length})</CardTitle></CardHeader>
         {list.length === 0 ? <CardContent className="text-center text-muted-foreground">ยังไม่มีเทมเพลต</CardContent> : (
-          <ul className="divide-y divide-border">
+          <>
+          <TemplateSearch total={list.length} />
+          <ul id="tpl-list" className="divide-y divide-border">
             {list.map((t) => {
               const cat = cats.find((c) => String(c.id) === t.data.category_id)?.name;
               const who = staff.find((x) => String(x.id) === t.data.assignee_id)?.name;
               return (
-                <li key={t.id}>
+                <li key={t.id} data-search={`${t.name} ${t.data.title ?? ""} ${cat ?? ""} ${who ?? ""}`.toLowerCase()}>
                   {/* name="tpl": opening one closes the others, so the page never grows into a long scroll */}
                   <details name="tpl" className="group">
                     <summary className="flex cursor-pointer list-none items-center gap-3 px-5 py-3 hover:bg-muted/50 group-open:bg-muted/50 [&::-webkit-details-marker]:hidden">
@@ -91,6 +94,7 @@ export default async function TemplatesPage({ searchParams }: { searchParams: Pr
               );
             })}
           </ul>
+          </>
         )}
       </Card>
       <Card>
