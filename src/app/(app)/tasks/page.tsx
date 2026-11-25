@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { CalendarCheck, Inbox, Search } from "lucide-react";
+import { CalendarCheck, ChevronDown, Inbox, Search } from "lucide-react";
 import { requireUser } from "@/lib/auth";
 import { listItems, listQueue } from "@/lib/items";
 import { q } from "@/lib/db";
@@ -9,10 +9,12 @@ import { StatusBadge } from "@/components/badge";
 import { Badge } from "@/components/ui/badge";
 import { Assignee } from "@/components/assignee-cell";
 import { Button, buttonVariants } from "@/components/ui/button";
-import { Card, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card } from "@/components/ui/card";
 import { Field } from "@/components/ui/label";
 import { Input, Select } from "@/components/ui/input";
 import { DatePicker } from "@/components/ui/date-picker";
+
+const QUEUE_LIMIT = 10; // rows shown in the waiting list before "show all"
 
 type SP = Promise<Record<string, string | undefined>>;
 
@@ -21,10 +23,10 @@ export default async function TasksPage({ searchParams }: { searchParams: SP }) 
   const sp = await searchParams;
   const type = sp.type ?? "TICKET"; // no filter chosen yet: show requests; "ทั้งหมด" sends type= (empty)
   const dateOk = (s?: string) => (s && /^\d{4}-\d{2}-\d{2}$/.test(s) ? s : "");
-  const [rows, queue, people, cats] = await Promise.all([
+  const [rows, { rows: queue, total: queueTotal }, people, cats] = await Promise.all([
     listItems(u, { type, status: sp.status, search: sp.search, field: sp.field, from: dateOk(sp.from), to: dateOk(sp.to),
       priority: sp.priority, assignee: sp.assignee, category: sp.category }),
-    listQueue(),
+    listQueue(sp.queue === "all" ? 100 : QUEUE_LIMIT),
     q<{ id: number; name: string }>("SELECT id, name FROM users WHERE active ORDER BY name"),
     q<{ id: number; name: string }>("SELECT id, name FROM categories WHERE active OR id = $1::int ORDER BY name", [parseInt(sp.category ?? "", 10) || 0]), // inactive categories are hidden unless one is already selected
   ]);
@@ -37,12 +39,15 @@ export default async function TasksPage({ searchParams }: { searchParams: SP }) 
         <h1 className="text-2xl font-bold tracking-tight">งานทั้งหมด</h1>
       </div>
 
-      {queue.length > 0 && (
+      {queueTotal > 0 && (
         <Card className="overflow-hidden border-amber-300" aria-labelledby="queue-h">
-          <CardHeader className="flex-row items-center gap-2 bg-amber-50">
-            <CardTitle id="queue-h">คำขอที่รอดำเนินการ</CardTitle>
-            <Badge tone="yellow">{queue.length} รายการ</Badge>
-          </CardHeader>
+          {/* Collapsible so a long waiting list never pushes the filters off screen; open by default. */}
+          <details open>
+          <summary className="flex cursor-pointer list-none items-center [&::-webkit-details-marker]:hidden gap-2 bg-amber-50 px-5 py-4">
+            <h2 id="queue-h" className="text-base font-semibold">คำขอที่รอดำเนินการ</h2>
+            <Badge tone="yellow">{queueTotal} รายการ</Badge>
+            <span className="ml-auto inline-flex items-center gap-1 text-sm font-medium text-primary">แสดง/ซ่อน<ChevronDown className="size-4" aria-hidden /></span>
+          </summary>
           <table className="stack w-full">
             <tbody>
               {queue.map((r) => (
@@ -67,6 +72,15 @@ export default async function TasksPage({ searchParams }: { searchParams: SP }) 
               ))}
             </tbody>
           </table>
+          {queueTotal > queue.length && (
+            <p className="border-t border-border px-5 py-3 text-sm text-muted-foreground">
+              แสดง {queue.length} จาก {queueTotal} รายการ (ใหม่สุดก่อน) <Link href="/tasks?queue=all" className="font-medium text-primary underline">แสดงทั้งหมด</Link>
+            </p>
+          )}
+          {queue.length > QUEUE_LIMIT && (
+            <p className="border-t border-border px-5 py-3 text-sm"><Link href="/tasks" className="font-medium text-primary underline">แสดงน้อยลง</Link></p>
+          )}
+          </details>
         </Card>
       )}
 

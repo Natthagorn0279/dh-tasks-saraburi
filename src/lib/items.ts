@@ -32,9 +32,13 @@ async function withNames(rows: Row[]): Promise<Row[]> {
 
 /** Everyone signed in can read every item; editing is limited separately (see updateTicket). */
 /** Open tickets waiting to be accepted (unassigned, or assigned to someone who has not accepted yet); visible to everyone so staff can claim them. */
-export async function listQueue(): Promise<Row[]> {
-  return withNames(await q<Row>(`${SELECT} WHERE w.type = 'TICKET' AND w.status = 'OPEN'
-                  ORDER BY w.priority = 'URGENT' DESC, w.priority = 'HIGH' DESC, w.id LIMIT 50`));
+export async function listQueue(limit: number): Promise<{ rows: Row[]; total: number }> {
+  const where = "w.type = 'TICKET' AND w.status = 'OPEN'";
+  const [rows, [{ n }]] = await Promise.all([
+    q<Row>(`${SELECT} WHERE ${where} ORDER BY w.id DESC LIMIT $1`, [limit]), // newest first
+    q<{ n: number }>(`SELECT count(*)::int AS n FROM work_items w WHERE ${where}`),
+  ]);
+  return { rows: await withNames(rows), total: n };
 }
 
 export type Filters = { type?: string; status?: string; search?: string; from?: string; to?: string; userId?: number;

@@ -45,12 +45,12 @@ export default async function DetailPage({ params }: { params: Promise<{ id: str
                     <Paperclip className="size-4 shrink-0 text-muted-foreground" aria-hidden />
                     <a className="min-w-0 break-all font-medium text-primary underline" href={`${base}/attachments/${a.id}`}>{a.filename}</a>
                     <span className="text-xs text-muted-foreground">{fmtSize(a.size)} · {a.by_requester ? "" : `${a.uploader ?? "-"} · `}{fmtDateTime(a.created_at)}</span>
+                    {canUpdate && !a.by_requester && <EditFile itemId={id} attId={a.id} filename={a.filename} />}
                     {canUpdate && (
-                      <form action={deleteAttachment.bind(null, id, a.id)} className="ml-auto">
+                      <form action={deleteAttachment.bind(null, id, a.id)} className={a.by_requester ? "ml-auto" : undefined}>
                         <Button size="sm" variant="ghost" className="text-destructive hover:bg-red-50" aria-label={`ลบไฟล์ ${a.filename}`}><Trash2 aria-hidden />ลบ</Button>
                       </form>
                     )}
-                    {canUpdate && !a.by_requester && <EditFile itemId={id} attId={a.id} filename={a.filename} />}
                   </div>
   );
   const req = splitRequest(item.description ?? "");
@@ -122,8 +122,8 @@ export default async function DetailPage({ params }: { params: Promise<{ id: str
                     <div className="min-w-0 flex-1 space-y-1">
                       <Linkified text={n.body} />
                       <p className="text-xs text-muted-foreground">{n.adder ?? "-"} · {fmtDateTime(n.created_at)}{n.edited_at ? ` · แก้ไขแล้ว ${fmtDateTime(n.edited_at)}` : ""}</p>
-                      {canUpdate && <EditNote itemId={id} noteId={n.id} body={n.body} />}
                     </div>
+                    {canUpdate && <EditNote itemId={id} noteId={n.id} body={n.body} />}
                     {canUpdate && (
                       <form action={deleteNote.bind(null, id, n.id)}>
                         <Button size="sm" variant="ghost" className="text-destructive hover:bg-red-50" aria-label="ลบข้อความ"><Trash2 aria-hidden />ลบ</Button>
