@@ -14,7 +14,7 @@ export default function AttachForm({ itemId }: { itemId: number }) {
   return (
     <form ref={form} action={action} className="space-y-4 border-t border-border pt-4">
       <FilePicker label="แนบไฟล์" />
-      <Field label="แนบข้อความ" htmlFor="note" hint="พิมพ์ข้อความส่งงาน หรือวางลิงก์ เช่น หน้า intranet ลิงก์ที่ขึ้นต้นด้วย http/https จะกดเปิดได้">
+      <Field label="แนบข้อความ" htmlFor="note" hint="พิมพ์ข้อความส่งงาน หรือวางลิงก์ เช่น หลักการ วิธีใช้คร่าว ๆ หรือลิงก์หน้า intranet">
         <Textarea id="note" name="note" rows={3} maxLength={2000} />
       </Field>
       {state?.error && <p role="alert" className="text-sm font-medium text-destructive">{state.error}</p>}
