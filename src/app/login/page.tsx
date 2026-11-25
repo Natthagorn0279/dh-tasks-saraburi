@@ -19,7 +19,7 @@ export default async function LoginPage() {
           <Brand className="text-xl" />
           <p className="text-sm text-muted-foreground">ระบบรับและติดตามงาน กลุ่มงานสุขภาพดิจิทัล</p>
         </div>
-        <RequesterGate next="/request" title="เข้าสู่ระบบสำหรับเจ้าหน้าที่ รพ.สระบุรี" />
+        <RequesterGate next="/request" title="เข้าสู่ระบบ" />
         <div className="rounded-xl border border-dashed border-input p-4 text-center">
           <p className="mb-3 text-sm text-muted-foreground">เป็นเจ้าหน้าที่กลุ่มงานสุขภาพดิจิทัล?</p>
           <Link href="/login/staff" className={buttonVariants({ variant: "outline" })}><UserCog aria-hidden />เข้าสู่ระบบสำหรับเจ้าหน้าที่สุขภาพดิจิทัล</Link>

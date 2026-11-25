@@ -20,7 +20,7 @@ export default async function SignInPage({ searchParams }: { searchParams: Promi
           <Brand className="text-xl" />
           <p className="text-sm text-muted-foreground">ระบบรับและติดตามงาน กลุ่มงานสุขภาพดิจิทัล</p>
         </div>
-        <RequesterGate next={next} title="เข้าสู่ระบบสำหรับเจ้าหน้าที่ รพ.สระบุรี" />
+        <RequesterGate next={next} title="เข้าสู่ระบบ" />
         <p className="text-center">
           <Link href="/login" className="inline-flex items-center gap-1.5 text-sm text-muted-foreground hover:text-foreground"><ArrowLeft className="size-4" aria-hidden />กลับหน้าเข้าสู่ระบบ</Link>
         </p>
