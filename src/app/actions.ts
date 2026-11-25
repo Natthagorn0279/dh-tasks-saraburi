@@ -237,3 +237,30 @@ export async function removeAvatar() {
   await q("UPDATE users SET avatar=NULL, avatar_type=NULL, avatar_at=NULL WHERE id=$1", [u.id]);
   revalidatePath("/", "layout");
 }
+
+/** Staff correct a routine-work entry after saving it. Same permission rule as updateTicket: managers/admins any item, staff only their own. */
+export async function updateDaily(id: number, _: FormState, f: FormData): Promise<FormState> {
+  const u = await requireUser();
+  const title = str(f, "title");
+  if (!title) return { error: "กรุณาระบุหัวข้อ" };
+  if (title.length > 200 || str(f, "description").length > 5000 || str(f, "requester_unit").length > 100 || str(f, "requester_name").length > 100) return { error: "ข้อความยาวเกินไป" };
+  const workDate = /^\d{4}-\d{2}-\d{2}$/.test(str(f, "work_date")) ? str(f, "work_date") : null;
+  const workTime = /^\d{2}:\d{2}$/.test(str(f, "work_time")) ? str(f, "work_time") : null;
+  if (!workDate || !workTime) return { error: "กรุณาระบุวันที่และเวลาที่ทำงาน" };
+  const cur = (await q<{ title: string; description: string; category_id: number | null; requester_unit: string; requester_name: string; work_date: string; work_time: string }>(
+    `SELECT title, description, category_id, requester_unit, requester_name, work_date::text, left(work_time::text, 5) AS work_time FROM work_items
+      WHERE id=$1 AND type='DAILY' AND ($2::boolean OR reporter_id=$3 OR assignee_id=$3)`, [id, u.role !== "STAFF", u.id]))[0];
+  if (!cur) return { error: "ไม่มีสิทธิ์แก้ไขรายการนี้" };
+  const category = parseInt(str(f, "category_id")) || null;
+  const next = { title, description: str(f, "description"), category_id: category, requester_unit: str(f, "requester_unit"), requester_name: str(f, "requester_name"), work_date: workDate, work_time: workTime };
+  const label: Record<string, string> = { title: "หัวข้อ", description: "รายละเอียด", category_id: "หมวดหมู่", requester_unit: "หน่วยงาน", requester_name: "ผู้แจ้ง", work_date: "วันที่", work_time: "เวลา" };
+  const changed = (Object.keys(next) as (keyof typeof next)[]).filter((k) => next[k] !== cur[k]).map((k) => label[k]);
+  if (changed.length) {
+    await q(`UPDATE work_items SET title=$2, description=$3, category_id=(SELECT id FROM categories WHERE id=$4), requester_unit=$5, requester_name=$6,
+               work_date=$7::date, work_time=$8::time, updated_at=now() WHERE id=$1 AND type='DAILY'`,
+      [id, next.title, next.description, category, next.requester_unit, next.requester_name, workDate, workTime]);
+    await audit(staffActor(u), "item_edit", `#${id}`, changed.join(", "));
+  }
+  revalidatePath("/", "layout");
+  return {};
+}

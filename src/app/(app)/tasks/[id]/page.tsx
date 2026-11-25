@@ -10,6 +10,7 @@ import { Linkified } from "@/components/linkified";
 import { deleteAttachment, deleteNote } from "@/app/attachment-actions";
 import AttachForm from "./attach-form";
 import { EditFile, EditNote } from "./edit-attachment";
+import EditDaily from "./edit-daily";
 import { splitRequest } from "@/lib/request-text";
 import { StatusBadge } from "@/components/badge";
 import { Button } from "@/components/ui/button";
@@ -27,7 +28,7 @@ export default async function DetailPage({ params }: { params: Promise<{ id: str
   if (!item) notFound();
 
   const [files, notes] = await Promise.all([listAttachments([id]), listNotes([id])]);
-  const [rated] = await q<{ rating: number | null; rating_comment: string; rated_at: string | null; edited_at: string | null }>("SELECT rating, rating_comment, rated_at, edited_at FROM work_items WHERE id = $1", [id]);
+  const [rated] = await q<{ rating: number | null; rating_comment: string; rated_at: string | null; edited_at: string | null; category_id: number | null; d: string; t: string }>("SELECT rating, rating_comment, rated_at, edited_at, category_id, work_date::text AS d, left(work_time::text, 5) AS t FROM work_items WHERE id = $1", [id]);
   const [log, staff] = await Promise.all([
     q<{ from_status: string | null; to_status: string; who: string; changed_at: string }>(
       `SELECT l.from_status, l.to_status, COALESCE(u.name, 'ผู้แจ้ง') AS who, l.changed_at FROM work_item_status_log l
@@ -35,6 +36,9 @@ export default async function DetailPage({ params }: { params: Promise<{ id: str
     u.role === "STAFF" ? [] : q<{ id: number; name: string }>("SELECT id, name FROM users WHERE active ORDER BY name"),
   ]);
   const ticket = item.type === "TICKET";
+  const canEditDaily = !ticket && (u.role !== "STAFF" || item.reporter_id === u.id || item.assignee_id === u.id);
+  const cats = canEditDaily ? await q<{ id: number; name: string }>("SELECT id, name FROM categories WHERE active OR id = $1::int ORDER BY name", [rated?.category_id ?? 0]) : [];
+  const today = new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Bangkok" }).format(new Date());
   const base = process.env.NEXT_PUBLIC_BASE_PATH ?? ""; // plain <a> does not get basePath added for us
   const canUpdate = (u.role !== "STAFF" || item.reporter_id === u.id || item.assignee_id === u.id);
 
@@ -104,6 +108,10 @@ export default async function DetailPage({ params }: { params: Promise<{ id: str
               <p className="whitespace-pre-wrap break-words text-sm leading-relaxed">{[req.purpose && `วัตถุประสงค์: ${req.purpose}`, req.body].filter(Boolean).join("\n\n") ||<span className="text-muted-foreground">ไม่มีรายละเอียด</span>}</p>
               <div className="border-t border-border pt-5">{list(facts)}</div>
             </CardContent>
+            {canEditDaily && (
+              <EditDaily key={`${item.title}|${item.description}|${rated?.d}|${rated?.t}|${item.requester_unit}|${item.requester_name}|${rated?.category_id}`} id={id} categories={cats} today={today}
+                v={{ title: item.title, description: item.description ?? "", category_id: String(rated?.category_id ?? ""), work_date: rated?.d ?? today, work_time: rated?.t ?? "00:00", requester_unit: item.requester_unit ?? "", requester_name: item.requester_name ?? "" }} />
+            )}
           </Card>
           {requesterFiles.length > 0 && (
             <Card>
