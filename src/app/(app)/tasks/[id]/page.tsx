@@ -78,7 +78,7 @@ export default async function DetailPage({ params }: { params: Promise<{ id: str
     <dl className="grid gap-x-6 gap-y-3 sm:grid-cols-2">
       {rows.map(([k, v]) => (
         <div key={k} className="min-w-0">
-          <dt className="text-xs text-muted-foreground">{k}</dt>
+          <dt className="text-xs font-medium text-primary">{k}</dt>
           <dd className="break-words text-sm font-medium">{v}</dd>
         </div>
       ))}
