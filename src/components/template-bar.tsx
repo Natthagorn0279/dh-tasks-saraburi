@@ -58,7 +58,7 @@ export default function TemplateBar({ kind, fields, formRef, initial, onApply, r
         <span className="text-sm font-semibold">เทมเพลต</span>
         {list.length > 0 ? (
           <Select key={selKey} defaultValue={sel} onValueChange={choose} aria-label="เลือกเทมเพลต" className="w-full sm:w-64">
-            <option value="">เลือกเทมเพลตเพื่อกรอกให้อัตโนมัติ</option>
+            <option value="">-</option>
             {list.map((t) => <option key={t.id} value={t.id}>{t.name}</option>)}
           </Select>
         ) : <span className="text-sm text-muted-foreground">ยังไม่มีเทมเพลต กรอกฟอร์มแล้วกดบันทึกไว้ใช้ครั้งต่อไป</span>}
