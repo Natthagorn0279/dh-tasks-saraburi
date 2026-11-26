@@ -5,7 +5,6 @@ import { ROLE_LABEL } from "@/lib/labels";
 import NavLinks from "@/components/nav-links";
 import { Brand } from "@/components/brand";
 import { Avatar } from "@/components/avatar";
-import ZoomControl from "@/components/zoom-control";
 import { Button } from "@/components/ui/button";
 import { logout } from "../actions";
 
@@ -36,7 +35,6 @@ export default async function AppLayout({ children }: { children: React.ReactNod
               <span className="block font-bold">{u.name}</span>
               <span className="block text-xs text-muted-foreground">{ROLE_LABEL[u.role]}</span>
             </span>
-            <ZoomControl />
             <Button variant="outline" size="sm" className="hover:border-red-200 hover:bg-red-50 hover:text-red-700"><LogOut aria-hidden />ออกจากระบบ</Button>
           </form>
         </nav>

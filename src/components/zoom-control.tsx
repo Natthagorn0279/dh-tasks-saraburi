@@ -20,7 +20,7 @@ export default function ZoomControl() {
   const i = STEPS.indexOf(z);
   const btn = "inline-flex size-8 items-center justify-center rounded-md text-muted-foreground hover:bg-muted disabled:opacity-40";
   return (
-    <div className="flex items-center rounded-lg border border-border" role="group" aria-label="ขนาดการแสดงผล">
+    <div className="fixed bottom-4 right-4 z-40 flex items-center rounded-lg border border-border bg-card shadow-md print:hidden" role="group" aria-label="ขนาดการแสดงผล">
       <button type="button" className={btn} disabled={i <= 0} onClick={() => set(STEPS[i - 1])} aria-label="ลดขนาด"><Minus className="size-4" aria-hidden /></button>
       <button type="button" className="min-w-11 px-1 text-xs font-medium tabular-nums hover:underline" onClick={() => set(100)} title="กลับเป็น 100%" aria-label={`ขนาด ${z}% กดเพื่อกลับเป็น 100%`}>{z}%</button>
       <button type="button" className={btn} disabled={i >= STEPS.length - 1} onClick={() => set(STEPS[i + 1])} aria-label="เพิ่มขนาด"><Plus className="size-4" aria-hidden /></button>

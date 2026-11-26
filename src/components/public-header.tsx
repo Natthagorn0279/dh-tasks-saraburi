@@ -1,7 +1,6 @@
 import { LogOut } from "lucide-react";
 import { Brand } from "@/components/brand";
 import NavLinks from "@/components/nav-links";
-import ZoomControl from "@/components/zoom-control";
 import { Button } from "@/components/ui/button";
 import { requesterLogout } from "@/app/requester-actions";
 
@@ -21,8 +20,7 @@ export function PublicHeader() {
         <div className="order-last -mx-4 flex w-full gap-1 overflow-x-auto px-4 pb-2 [scrollbar-width:none] md:order-none md:mx-0 md:w-auto md:px-0 md:pb-0">
           <NavLinks links={links} />
         </div>
-        <form action={requesterLogout} className="ml-auto flex items-center gap-3 py-2">
-          <ZoomControl />
+        <form action={requesterLogout} className="ml-auto flex items-center py-2">
           <Button variant="outline" size="sm" className="hover:border-red-200 hover:bg-red-50 hover:text-red-700"><LogOut aria-hidden />ออกจากระบบ</Button>
         </form>
       </nav>

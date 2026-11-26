@@ -1,5 +1,6 @@
 import type { Metadata, Viewport } from "next";
 import "./globals.css";
+import ZoomControl from "@/components/zoom-control";
 
 export const metadata: Metadata = {
   title: "Digital Health – ระบบติดตามงาน กลุ่มงานสุขภาพดิจิทัล",
@@ -11,7 +12,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
   return (
     <html lang="th" suppressHydrationWarning>
       <head><script dangerouslySetInnerHTML={{ __html: `try{var z=+localStorage.getItem("dh_zoom");if(z>=80&&z<=150)document.documentElement.style.fontSize=z+"%"}catch(e){}` }} /></head>
-      <body className="min-h-screen">{children}</body>
+      <body className="min-h-screen">{children}<ZoomControl /></body>
     </html>
   );
 }
