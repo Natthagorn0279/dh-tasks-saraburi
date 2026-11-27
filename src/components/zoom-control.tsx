@@ -8,10 +8,10 @@ const ACCENT_KEY = "dh_accent";
 const STEPS = [80, 90, 100, 110, 125, 150];
 const ACCENTS = [
   { id: "teal", label: "เขียวน้ำทะเล", color: "#0f766e" },
-  { id: "blue", label: "น้ำเงิน", color: "#1d4ed8" },
-  { id: "purple", label: "ม่วง", color: "#6d28d9" },
-  { id: "orange", label: "ส้ม", color: "#b45309" },
-  { id: "slate", label: "เทาเข้ม", color: "#334155" },
+  { id: "blue", label: "น้ำเงิน", color: "#2563eb" },
+  { id: "purple", label: "ม่วง", color: "#7c3aed" },
+  { id: "rose", label: "ชมพูกุหลาบ", color: "#be185d" },
+  { id: "orange", label: "ส้มอิฐ", color: "#c2410c" },
 ];
 
 /** Floating display settings: page scale (root font size, so rem-based sizes scale together) and accent color (html[data-accent]). Saved per browser. */

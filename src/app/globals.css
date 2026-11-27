@@ -28,11 +28,11 @@
   --series-3: #2f9e87;
 }
 
-/* Accent colors picked in the floating display control (html[data-accent]); teal is the default above. All keep white text at 4.5:1 or better. */
-html[data-accent="blue"] { --primary: #1d4ed8; --ring: #1d4ed8; --secondary: #e2eafc; --secondary-foreground: #1e3a8a; --series-1: #1d4ed8; --series-2: #7da2f0; --series-3: #3b6fe0; }
-html[data-accent="purple"] { --primary: #6d28d9; --ring: #6d28d9; --secondary: #eee8fb; --secondary-foreground: #4c1d95; --series-1: #6d28d9; --series-2: #b794ee; --series-3: #8b5cf6; }
-html[data-accent="orange"] { --primary: #b45309; --ring: #b45309; --secondary: #fbeedd; --secondary-foreground: #7c2d12; --series-1: #b45309; --series-2: #f0b46a; --series-3: #d9822b; }
-html[data-accent="slate"] { --primary: #334155; --ring: #334155; --secondary: #e5e9ef; --secondary-foreground: #1e293b; --series-1: #334155; --series-2: #94a3b8; --series-3: #64748b; }
+/* Accent themes picked in the floating display control (html[data-accent]); teal is the default above. Each also tints the page, borders and text, so nothing stays teal-grey. White on primary is 4.5:1 or better. */
+html[data-accent="blue"] { --primary: #2563eb; --ring: #2563eb; --secondary: #e3ecfd; --secondary-foreground: #1e3a8a; --background: #f5f8fd; --foreground: #0f1a2e; --card-foreground: #0f1a2e; --muted: #edf1f8; --muted-foreground: #475569; --border: #dce4f0; --input: #c5d0e2; --series-1: #2563eb; --series-2: #8fb0f5; --series-3: #4f83ee; }
+html[data-accent="purple"] { --primary: #7c3aed; --ring: #7c3aed; --secondary: #efe9fd; --secondary-foreground: #4c1d95; --background: #f8f6fd; --foreground: #1a1230; --card-foreground: #1a1230; --muted: #f1eefa; --muted-foreground: #5b5470; --border: #e3def0; --input: #d0c9e3; --series-1: #7c3aed; --series-2: #bda2f5; --series-3: #9a6df0; }
+html[data-accent="rose"] { --primary: #be185d; --ring: #be185d; --secondary: #fce8f1; --secondary-foreground: #831843; --background: #fdf6f9; --foreground: #2a1019; --card-foreground: #2a1019; --muted: #f8eef2; --muted-foreground: #6b5560; --border: #eddbe4; --input: #dcc6d2; --series-1: #be185d; --series-2: #ee8fb6; --series-3: #d9427f; }
+html[data-accent="orange"] { --primary: #c2410c; --ring: #c2410c; --secondary: #fdeee3; --secondary-foreground: #7c2d12; --background: #fcf8f4; --foreground: #251a12; --card-foreground: #251a12; --muted: #f6efe8; --muted-foreground: #66584d; --border: #eaded2; --input: #d8c9ba; --series-1: #c2410c; --series-2: #f3a877; --series-3: #e0692a; }
 
 @theme inline {
   --color-background: var(--background);
