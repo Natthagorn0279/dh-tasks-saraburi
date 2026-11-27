@@ -28,6 +28,12 @@
   --series-3: #2f9e87;
 }
 
+/* Accent colors picked in the floating display control (html[data-accent]); teal is the default above. All keep white text at 4.5:1 or better. */
+html[data-accent="blue"] { --primary: #1d4ed8; --ring: #1d4ed8; --secondary: #e2eafc; --secondary-foreground: #1e3a8a; --series-1: #1d4ed8; --series-2: #7da2f0; --series-3: #3b6fe0; }
+html[data-accent="purple"] { --primary: #6d28d9; --ring: #6d28d9; --secondary: #eee8fb; --secondary-foreground: #4c1d95; --series-1: #6d28d9; --series-2: #b794ee; --series-3: #8b5cf6; }
+html[data-accent="orange"] { --primary: #b45309; --ring: #b45309; --secondary: #fbeedd; --secondary-foreground: #7c2d12; --series-1: #b45309; --series-2: #f0b46a; --series-3: #d9822b; }
+html[data-accent="slate"] { --primary: #334155; --ring: #334155; --secondary: #e5e9ef; --secondary-foreground: #1e293b; --series-1: #334155; --series-2: #94a3b8; --series-3: #64748b; }
+
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
