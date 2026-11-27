@@ -28,11 +28,26 @@
   --series-3: #2f9e87;
 }
 
-/* Accent themes picked in the floating display control (html[data-accent]); teal is the default above. Each also tints the page, borders and text, so nothing stays teal-grey. White on primary is 4.5:1 or better. */
-html[data-accent="blue"] { --primary: #2563eb; --ring: #2563eb; --secondary: #e3ecfd; --secondary-foreground: #1e3a8a; --background: #f5f8fd; --foreground: #0f1a2e; --card-foreground: #0f1a2e; --muted: #edf1f8; --muted-foreground: #475569; --border: #dce4f0; --input: #c5d0e2; --series-1: #2563eb; --series-2: #8fb0f5; --series-3: #4f83ee; }
-html[data-accent="purple"] { --primary: #7c3aed; --ring: #7c3aed; --secondary: #efe9fd; --secondary-foreground: #4c1d95; --background: #f8f6fd; --foreground: #1a1230; --card-foreground: #1a1230; --muted: #f1eefa; --muted-foreground: #5b5470; --border: #e3def0; --input: #d0c9e3; --series-1: #7c3aed; --series-2: #bda2f5; --series-3: #9a6df0; }
-html[data-accent="rose"] { --primary: #be185d; --ring: #be185d; --secondary: #fce8f1; --secondary-foreground: #831843; --background: #fdf6f9; --foreground: #2a1019; --card-foreground: #2a1019; --muted: #f8eef2; --muted-foreground: #6b5560; --border: #eddbe4; --input: #dcc6d2; --series-1: #be185d; --series-2: #ee8fb6; --series-3: #d9427f; }
-html[data-accent="orange"] { --primary: #c2410c; --ring: #c2410c; --secondary: #fdeee3; --secondary-foreground: #7c2d12; --background: #fcf8f4; --foreground: #251a12; --card-foreground: #251a12; --muted: #f6efe8; --muted-foreground: #66584d; --border: #eaded2; --input: #d8c9ba; --series-1: #c2410c; --series-2: #f3a877; --series-3: #e0692a; }
+/* Accent themes picked in the floating display control (html[data-accent]); teal is the default above. Each also tints the page, borders and text. White on primary is 4.5:1 or better. */
+html[data-accent="blue"] { --primary: #2a498d; --ring: #2a498d; --secondary: #e3ecfd; --secondary-foreground: #1e3a8a; --background: #f5f8fd; --foreground: #0f1a2e; --card-foreground: #0f1a2e; --muted: #edf1f8; --muted-foreground: #475569; --border: #dce4f0; --input: #c5d0e2; --series-1: #2a498d; --series-2: #8fb0f5; --series-3: #4f83ee; }
+html[data-accent="rose"] { --primary: #af1c5c; --ring: #af1c5c; --secondary: #fce8f1; --secondary-foreground: #831843; --background: #fdf6f9; --foreground: #2a1019; --card-foreground: #2a1019; --muted: #f8eef2; --muted-foreground: #6b5560; --border: #eddbe4; --input: #dcc6d2; --series-1: #af1c5c; --series-2: #ee8fb6; --series-3: #d9427f; }
+
+/* Dark mode (html[data-mode="dark"]), one set per accent. The Tailwind palette variables used by badges and alerts are remapped to dark tints, so those classes need no changes. */
+html[data-mode="dark"] { --primary: #4fd1c5; --primary-foreground: #042f2e; --ring: #4fd1c5; --secondary: #16332f; --secondary-foreground: #a7f3e8; --background: #0e1514; --card: #151d1c; --foreground: #e6efed; --card-foreground: #e6efed; --muted: #1b2523; --muted-foreground: #9fb2ae; --border: #27332f; --input: #3a4a46; --series-1: #4fd1c5; --series-2: #2f9e87; --series-3: #6dc496; }
+html[data-mode="dark"][data-accent="blue"] { --primary: #8fb0f5; --primary-foreground: #0b1a3a; --ring: #8fb0f5; --secondary: #1a2744; --secondary-foreground: #c7d8fb; --background: #0e121a; --card: #151a24; --foreground: #e5eaf4; --card-foreground: #e5eaf4; --muted: #1b2230; --muted-foreground: #a3afc5; --border: #27303f; --input: #39455a; --series-1: #8fb0f5; --series-2: #4f83ee; --series-3: #b7cdf9; }
+html[data-mode="dark"][data-accent="rose"] { --primary: #f08ab4; --primary-foreground: #3a0a20; --ring: #f08ab4; --secondary: #3a1827; --secondary-foreground: #fbc9de; --background: #150e11; --card: #1d1418; --foreground: #f4e8ed; --card-foreground: #f4e8ed; --muted: #251a1f; --muted-foreground: #bba3ae; --border: #35272e; --input: #4b3a43; --series-1: #f08ab4; --series-2: #d9427f; --series-3: #f7b4d0; }
+html[data-mode="dark"] {
+  color-scheme: dark;
+  --color-red-50: #3a1618; --color-red-100: #4a1c1f; --color-red-200: #6b2a2d; --color-red-700: #fca5a5; --color-red-800: #fecaca;
+  --color-amber-50: #33270e; --color-amber-100: #44330f; --color-amber-200: #5c4514; --color-amber-300: #7a5c18; --color-amber-700: #fcd34d; --color-amber-900: #fde68a;
+  --color-emerald-50: #0f2e24; --color-emerald-100: #123b2d; --color-emerald-200: #1a5440; --color-emerald-700: #6ee7b7; --color-emerald-800: #a7f3d0;
+  --color-sky-50: #0f2a3a; --color-sky-100: #133a50; --color-sky-200: #1d5575; --color-sky-700: #7dd3fc; --color-sky-800: #bae6fd;
+  --color-orange-50: #3a2010; --color-orange-100: #4a2a12; --color-orange-200: #6b3d18; --color-orange-300: #8a4f1c; --color-orange-600: #fb923c; --color-orange-700: #fdba74; --color-orange-800: #fed7aa;
+}
+html[data-mode="dark"] select { background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%239fb2ae' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'><path d='m6 9 6 6 6-6'/></svg>"); }
+html[data-mode="dark"] .tile-warn { background: #3a2010; border-color: #8a4f1c; }
+html[data-mode="dark"] .tile-yellow { background: #33270e; border-color: #7a5c18; }
+html[data-mode="dark"] .tile-green { background: #0f2e24; border-color: #1a5440; }
 
 @theme inline {
   --color-background: var(--background);
