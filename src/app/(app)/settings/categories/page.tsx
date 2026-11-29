@@ -2,7 +2,8 @@ import Link from "next/link";
 import { Eye, EyeOff, Pencil, Plus } from "lucide-react";
 import { requireUser } from "@/lib/auth";
 import { q } from "@/lib/db";
-import { createCategory, toggleCategory, updateCategory } from "@/app/actions";
+import { createCategory, deleteCategory, toggleCategory, updateCategory } from "@/app/actions";
+import DeleteCategory from "./delete-category";
 import { Badge } from "@/components/ui/badge";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
@@ -13,7 +14,7 @@ export default async function CategoriesPage({ searchParams }: { searchParams: P
   await requireUser("ADMIN");
   const { error, show } = await searchParams;
   const showOff = show === "1"; // inactive categories stay hidden until asked for
-  const cats = await q<{ id: number; name: string; active: boolean }>("SELECT id, name, active FROM categories ORDER BY name");
+  const cats = await q<{ id: number; name: string; active: boolean; used: number }>("SELECT c.id, c.name, c.active, (SELECT count(*)::int FROM work_items w WHERE w.category_id = c.id) AS used FROM categories c ORDER BY c.name");
   const inactive = cats.filter((c) => !c.active).length;
   const shown = showOff ? cats : cats.filter((c) => c.active);
   return (
@@ -47,6 +48,9 @@ export default async function CategoriesPage({ searchParams }: { searchParams: P
               {!c.active && <Badge>ปิดอยู่</Badge>}
               <form action={toggleCategory.bind(null, c.id)}>
                 <Button variant="ghost">{c.active ? "ปิดใช้งาน" : "เปิดใช้งาน"}</Button>
+              </form>
+              <form action={deleteCategory.bind(null, c.id)}>
+                <DeleteCategory name={c.name} used={c.used} />
               </form>
             </li>
           ))}

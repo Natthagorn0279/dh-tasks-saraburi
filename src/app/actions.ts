@@ -200,6 +200,19 @@ export async function toggleCategory(id: number) {
   revalidatePath("/settings/categories");
 }
 
+/** Items that used the category keep existing but become uncategorised; shared templates drop it. The page asks for confirmation first when it was used. */
+export async function deleteCategory(id: number) {
+  const me = await requireUser("ADMIN");
+  const c = (await q<{ name: string }>("SELECT name FROM categories WHERE id=$1", [id]))[0];
+  if (c) {
+    const used = (await q<{ n: number }>("UPDATE work_items SET category_id = NULL WHERE category_id = $1 RETURNING 1", [id])).length;
+    await q("UPDATE templates SET data = data - 'category_id' WHERE data->>'category_id' = $1", [String(id)]);
+    await q("DELETE FROM categories WHERE id=$1", [id]);
+    await audit(staffActor(me), "category_delete", `หมวดหมู่ ${c.name}`, used ? `ลบ (เคยใช้กับ ${used} รายการ)` : "ลบ (ไม่เคยใช้งาน)");
+  }
+  revalidatePath("/settings/categories");
+}
+
 export async function updateCategory(id: number, f: FormData) {
   const me = await requireUser("ADMIN");
   const name = str(f, "name");
