@@ -150,7 +150,7 @@ export default async function DashboardPage({ searchParams }: { searchParams: SP
       )}
 
       <Card>
-        <CardHeader><CardTitle>ปริมาณงานรายวัน</CardTitle><p className="text-sm text-muted-foreground">คำขอใหม่เทียบกับงานปกติที่บันทึก</p></CardHeader>
+        <CardHeader><CardTitle>ปริมาณงานรายวัน</CardTitle><p className="text-sm text-muted-foreground">งานคำขอและงานที่บันทึกในแต่ละวัน</p></CardHeader>
         <CardContent><DailyChart data={daily} /></CardContent>
       </Card>
 
