@@ -6,6 +6,7 @@ import NavLinks from "@/components/nav-links";
 import { Brand } from "@/components/brand";
 import { Avatar } from "@/components/avatar";
 import { Button } from "@/components/ui/button";
+import LiveRefresh from "@/components/live-refresh";
 import { logout } from "../actions";
 
 export default async function AppLayout({ children }: { children: React.ReactNode }) {
@@ -40,6 +41,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
         </nav>
       </header>
       <main id="main" tabIndex={-1} className="mx-auto max-w-6xl px-4 py-6 md:py-8">{children}</main>
+      <LiveRefresh />
     </>
   );
 }

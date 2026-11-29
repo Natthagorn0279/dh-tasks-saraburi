@@ -150,3 +150,20 @@ ALTER TABLE work_item_notes ADD COLUMN IF NOT EXISTS edited_at timestamptz;
 -- The staff member the requester asked for, kept apart from the current assignee (who may differ after accepting/taking over).
 ALTER TABLE work_items ADD COLUMN IF NOT EXISTS requested_assignee_id int REFERENCES users(id);
 UPDATE work_items SET requested_assignee_id = assignee_id WHERE requested_assignee_id IS NULL AND assignee_id IS NOT NULL AND requester_emp_id IS NOT NULL AND status = 'OPEN';
+
+-- Live updates: any change to an item, its notes or its files pings the app (LISTEN dh_change), which pushes it to open pages over SSE.
+CREATE OR REPLACE FUNCTION dh_notify() RETURNS trigger LANGUAGE plpgsql AS $$
+BEGIN
+  IF TG_TABLE_NAME = 'work_items' THEN
+    PERFORM pg_notify('dh_change', COALESCE(NEW.id, OLD.id)::text);
+  ELSE
+    PERFORM pg_notify('dh_change', COALESCE(NEW.work_item_id, OLD.work_item_id)::text);
+  END IF;
+  RETURN NULL;
+END $$;
+DROP TRIGGER IF EXISTS dh_notify_items ON work_items;
+CREATE TRIGGER dh_notify_items AFTER INSERT OR UPDATE OR DELETE ON work_items FOR EACH ROW EXECUTE FUNCTION dh_notify();
+DROP TRIGGER IF EXISTS dh_notify_notes ON work_item_notes;
+CREATE TRIGGER dh_notify_notes AFTER INSERT OR UPDATE OR DELETE ON work_item_notes FOR EACH ROW EXECUTE FUNCTION dh_notify();
+DROP TRIGGER IF EXISTS dh_notify_files ON attachments;
+CREATE TRIGGER dh_notify_files AFTER INSERT OR UPDATE OR DELETE ON attachments FOR EACH ROW EXECUTE FUNCTION dh_notify();
