@@ -83,11 +83,13 @@ export default async function TemplatesPage({ searchParams }: { searchParams: Pr
                     <div className="space-y-3 border-t border-border p-5">
                       <form action={saveSharedTemplate.bind(null, t.id)} className="space-y-4">
                         <TemplateFields k={String(t.id)} t={t} cats={cats} staff={staff} />
-                        <Button variant="outline"><Save aria-hidden />บันทึกการแก้ไข</Button>
+                        <div className="flex flex-wrap items-center gap-2">
+                          <Button variant="outline"><Save aria-hidden />บันทึกการแก้ไข</Button>
+                          {/* submits the delete form below (a form cannot nest inside this one) */}
+                          <Button type="submit" form={`del${t.id}`} variant="ghost" className="text-destructive hover:bg-red-50" aria-label={`ลบเทมเพลต ${t.name}`}><Trash2 aria-hidden />ลบเทมเพลตนี้</Button>
+                        </div>
                       </form>
-                      <form action={deleteSharedTemplate.bind(null, t.id)}>
-                        <Button variant="ghost" className="text-destructive hover:bg-red-50" aria-label={`ลบเทมเพลต ${t.name}`}><Trash2 aria-hidden />ลบเทมเพลตนี้</Button>
-                      </form>
+                      <form id={`del${t.id}`} action={deleteSharedTemplate.bind(null, t.id)} />
                     </div>
                   </details>
                 </li>
