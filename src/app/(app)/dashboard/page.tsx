@@ -96,10 +96,10 @@ export default async function DashboardPage({ searchParams }: { searchParams: SP
   const dist = [5, 4, 3, 2, 1].map((n) => ({ n, c: rate[`c${n}` as "c1"] }));
 
   const tiles = [
-    { label: "รอดำเนินการ", v: kpi.open, unit: "รายการ", Icon: Hourglass, chip: "bg-orange-100 text-orange-700", hot: Number(kpi.open) > 0 },
-    { label: "กำลังดำเนินการ", v: kpi.in_progress, unit: "รายการ", Icon: Loader, chip: "bg-amber-100 text-amber-700", hot: false },
-    { label: `ดำเนินการแล้ว (${days} วัน)`, v: kpi.resolved, unit: "รายการ", Icon: CircleCheck, chip: "bg-emerald-100 text-emerald-700", hot: false },
-    { label: `เวลาแก้ไขเฉลี่ย (${days} วัน)`, v: kpi.avg_hours ?? "-", unit: "ชั่วโมง", Icon: Timer, chip: "bg-sky-100 text-sky-700", hot: false },
+    { label: "รอดำเนินการ", v: kpi.open, unit: "รายการ", Icon: Hourglass, chip: "bg-orange-100 text-orange-700" },
+    { label: "กำลังดำเนินการ", v: kpi.in_progress, unit: "รายการ", Icon: Loader, chip: "bg-amber-100 text-amber-700" },
+    { label: `ดำเนินการแล้ว (${days} วัน)`, v: kpi.resolved, unit: "รายการ", Icon: CircleCheck, chip: "bg-emerald-100 text-emerald-700" },
+    { label: `เวลาแก้ไขเฉลี่ย (${days} วัน)`, v: kpi.avg_hours ?? "-", unit: "ชั่วโมง", Icon: Timer, chip: "bg-sky-100 text-sky-700" },
   ];
   const empty = <p className="py-8 text-center text-sm text-muted-foreground">ยังไม่มีข้อมูล</p>;
 
@@ -117,8 +117,8 @@ export default async function DashboardPage({ searchParams }: { searchParams: SP
       </div>
 
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-        {tiles.map(({ label, v, unit, Icon, chip, hot }) => (
-          <Card key={label} className={cn("flex items-center gap-3 p-4", hot && "border-orange-300 bg-orange-50/60")}>
+        {tiles.map(({ label, v, unit, Icon, chip }) => (
+          <Card key={label} className="flex items-center gap-3 p-4">
             <span className={cn("grid size-11 shrink-0 place-items-center rounded-xl", chip)}><Icon className="size-5" aria-hidden /></span>
             <div className="min-w-0">
               <p className="text-sm text-muted-foreground">{label}</p>
