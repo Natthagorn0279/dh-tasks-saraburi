@@ -167,3 +167,7 @@ DROP TRIGGER IF EXISTS dh_notify_notes ON work_item_notes;
 CREATE TRIGGER dh_notify_notes AFTER INSERT OR UPDATE OR DELETE ON work_item_notes FOR EACH ROW EXECUTE FUNCTION dh_notify();
 DROP TRIGGER IF EXISTS dh_notify_files ON attachments;
 CREATE TRIGGER dh_notify_files AFTER INSERT OR UPDATE OR DELETE ON attachments FOR EACH ROW EXECUTE FUNCTION dh_notify();
+
+-- Display order of categories (the order staff set in settings; used by every category dropdown).
+ALTER TABLE categories ADD COLUMN IF NOT EXISTS sort_order int NOT NULL DEFAULT 0;
+UPDATE categories c SET sort_order = r.n FROM (SELECT id, row_number() OVER (ORDER BY name) AS n FROM categories) r WHERE c.id = r.id AND NOT EXISTS (SELECT 1 FROM categories WHERE sort_order > 0);

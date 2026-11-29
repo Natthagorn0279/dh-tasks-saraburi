@@ -1,8 +1,8 @@
 import Link from "next/link";
-import { Eye, EyeOff, Pencil, Plus } from "lucide-react";
+import { ArrowDown, ArrowUp, Eye, EyeOff, Pencil, Plus } from "lucide-react";
 import { requireUser } from "@/lib/auth";
 import { q } from "@/lib/db";
-import { createCategory, deleteCategory, toggleCategory, updateCategory } from "@/app/actions";
+import { createCategory, deleteCategory, moveCategory, toggleCategory, updateCategory } from "@/app/actions";
 import DeleteCategory from "./delete-category";
 import { Badge } from "@/components/ui/badge";
 import { Button, buttonVariants } from "@/components/ui/button";
@@ -14,7 +14,7 @@ export default async function CategoriesPage({ searchParams }: { searchParams: P
   await requireUser("ADMIN");
   const { error, show } = await searchParams;
   const showOff = show === "1"; // inactive categories stay hidden until asked for
-  const cats = await q<{ id: number; name: string; active: boolean; used: number }>("SELECT c.id, c.name, c.active, (SELECT count(*)::int FROM work_items w WHERE w.category_id = c.id) AS used FROM categories c ORDER BY c.name");
+  const cats = await q<{ id: number; name: string; active: boolean; used: number }>("SELECT c.id, c.name, c.active, (SELECT count(*)::int FROM work_items w WHERE w.category_id = c.id) AS used FROM categories c ORDER BY c.sort_order, c.name");
   const inactive = cats.filter((c) => !c.active).length;
   const shown = showOff ? cats : cats.filter((c) => c.active);
   return (
@@ -36,8 +36,16 @@ export default async function CategoriesPage({ searchParams }: { searchParams: P
       )}
       <Card>
         <ul className="divide-y divide-border">
-          {shown.map((c) => (
+          {shown.map((c, i) => (
             <li key={c.id} className="flex flex-wrap items-center gap-2 px-4 py-3">
+              <div className="flex shrink-0 flex-col">
+                <form action={moveCategory.bind(null, c.id, shown[i - 1]?.id ?? 0)}>
+                  <button disabled={i === 0} aria-label={`เลื่อน ${c.name} ขึ้น`} className="grid size-6 place-items-center rounded text-muted-foreground hover:bg-muted disabled:opacity-30"><ArrowUp className="size-4" aria-hidden /></button>
+                </form>
+                <form action={moveCategory.bind(null, c.id, shown[i + 1]?.id ?? 0)}>
+                  <button disabled={i === shown.length - 1} aria-label={`เลื่อน ${c.name} ลง`} className="grid size-6 place-items-center rounded text-muted-foreground hover:bg-muted disabled:opacity-30"><ArrowDown className="size-4" aria-hidden /></button>
+                </form>
+              </div>
               {/* Rename and enable/disable are separate forms: one button must not submit the other's field. */}
               <form action={updateCategory.bind(null, c.id)} className="flex min-w-0 grow items-center gap-2">
                 <label className="sr-only" htmlFor={`c${c.id}`}>ชื่อหมวดหมู่</label>

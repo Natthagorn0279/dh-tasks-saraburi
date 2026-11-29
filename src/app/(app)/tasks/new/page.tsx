@@ -7,7 +7,7 @@ import NewForm from "./new-form";
 export default async function NewPage() {
   const u = await requireUser();
   const [cats, templates] = await Promise.all([
-    q<{ id: number; name: string }>("SELECT id, name FROM categories WHERE active ORDER BY name"),
+    q<{ id: number; name: string }>("SELECT id, name FROM categories WHERE active ORDER BY sort_order, name"),
     listTemplates(`user:${u.id}`, "DAILY"),
   ]);
   return (

@@ -187,7 +187,7 @@ export async function createCategory(f: FormData) {
   const me = await requireUser("ADMIN");
   const name = str(f, "name");
   if (name) {
-    await q("INSERT INTO categories (name) VALUES ($1) ON CONFLICT DO NOTHING", [name]);
+    await q("INSERT INTO categories (name, sort_order) VALUES ($1, COALESCE((SELECT max(sort_order) FROM categories), 0) + 1) ON CONFLICT DO NOTHING", [name]);
     await audit(staffActor(me), "category_create", `หมวดหมู่ ${name}`);
   }
   revalidatePath("/settings/categories");
@@ -197,6 +197,19 @@ export async function toggleCategory(id: number) {
   const me = await requireUser("ADMIN");
   const r = await q<{ name: string; active: boolean }>("UPDATE categories SET active = NOT active WHERE id=$1 RETURNING name, active", [id]);
   if (r[0]) await audit(staffActor(me), "category_update", `หมวดหมู่ ${r[0].name}`, r[0].active ? "เปิดใช้งาน" : "ปิดการใช้งาน");
+  revalidatePath("/settings/categories");
+}
+
+/** Swap a category with the neighbour it is moved past (both ids come from the visible list). */
+export async function moveCategory(id: number, neighbourId: number) {
+  const me = await requireUser("ADMIN");
+  // Renumber everything first so equal/zero values cannot make the swap a no-op.
+  await q("UPDATE categories c SET sort_order = r.n FROM (SELECT id, row_number() OVER (ORDER BY sort_order, name) AS n FROM categories) r WHERE c.id = r.id");
+  const r = await q<{ name: string }>(
+    `WITH a AS (SELECT sort_order AS o FROM categories WHERE id = $1), b AS (SELECT sort_order AS o FROM categories WHERE id = $2)
+     UPDATE categories SET sort_order = CASE id WHEN $1 THEN (SELECT o FROM b) ELSE (SELECT o FROM a) END
+      WHERE id IN ($1, $2) AND EXISTS (SELECT 1 FROM a) AND EXISTS (SELECT 1 FROM b) RETURNING name`, [id, neighbourId]);
+  if (r.length === 2) await audit(staffActor(me), "category_update", `หมวดหมู่ ${r.map((x) => x.name).join(", ")}`, "เปลี่ยนลำดับ");
   revalidatePath("/settings/categories");
 }
 

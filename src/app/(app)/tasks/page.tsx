@@ -29,7 +29,7 @@ export default async function TasksPage({ searchParams }: { searchParams: SP }) 
       priority: sp.priority, assignee: sp.assignee, category: sp.category }),
     listQueue(sp.queue === "all" ? 100 : QUEUE_LIMIT),
     q<{ id: number; name: string }>("SELECT id, name FROM users WHERE active ORDER BY name"),
-    q<{ id: number; name: string }>("SELECT id, name FROM categories WHERE active OR id = $1::int ORDER BY name", [parseInt(sp.category ?? "", 10) || 0]), // inactive categories are hidden unless one is already selected
+    q<{ id: number; name: string }>("SELECT id, name FROM categories WHERE active OR id = $1::int ORDER BY sort_order, name", [parseInt(sp.category ?? "", 10) || 0]), // inactive categories are hidden unless one is already selected
   ]);
   const today = new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Bangkok" }).format(new Date()); // YYYY-MM-DD
   const isToday = dateOk(sp.from) === today && dateOk(sp.to) === today;

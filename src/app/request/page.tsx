@@ -14,7 +14,7 @@ export default async function RequestPage() {
   const emp = await getRequester();
   if (!emp) redirect("/signin?next=/request");
   const [cats, staff, names, sections, unit, templates] = await Promise.all([
-    q<{ id: number; name: string }>("SELECT id, name FROM categories WHERE active ORDER BY name"),
+    q<{ id: number; name: string }>("SELECT id, name FROM categories WHERE active ORDER BY sort_order, name"),
     q<{ id: number; name: string; nickname: string; duties: string[] }>(
       "SELECT id, name, nickname, duties FROM users WHERE active ORDER BY name"),
     empNames([emp]),

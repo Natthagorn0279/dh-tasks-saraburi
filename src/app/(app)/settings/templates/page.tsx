@@ -51,7 +51,7 @@ export default async function TemplatesPage({ searchParams }: { searchParams: Pr
   const { error } = await searchParams;
   const [list, cats, staff] = await Promise.all([
     listTemplates(SHARED, "TICKET"),
-    q<Opt>("SELECT id, name FROM categories WHERE active ORDER BY name"),
+    q<Opt>("SELECT id, name FROM categories WHERE active ORDER BY sort_order, name"),
     q<Opt>("SELECT id, name FROM users WHERE active ORDER BY name"),
   ]);
   return (

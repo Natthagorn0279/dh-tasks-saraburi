@@ -37,7 +37,7 @@ export default async function DetailPage({ params }: { params: Promise<{ id: str
   ]);
   const ticket = item.type === "TICKET";
   const canEditDaily = !ticket && (u.role !== "STAFF" || item.reporter_id === u.id || item.assignee_id === u.id);
-  const cats = canEditDaily ? await q<{ id: number; name: string }>("SELECT id, name FROM categories WHERE active OR id = $1::int ORDER BY name", [rated?.category_id ?? 0]) : [];
+  const cats = canEditDaily ? await q<{ id: number; name: string }>("SELECT id, name FROM categories WHERE active OR id = $1::int ORDER BY sort_order, name", [rated?.category_id ?? 0]) : [];
   const today = new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Bangkok" }).format(new Date());
   const base = process.env.NEXT_PUBLIC_BASE_PATH ?? ""; // plain <a> does not get basePath added for us
   const canUpdate = (u.role !== "STAFF" || item.reporter_id === u.id || item.assignee_id === u.id);
