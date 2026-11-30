@@ -3,7 +3,7 @@ import BackLink from "@/components/back-link";
 import { requireUser } from "@/lib/auth";
 import { getItem } from "@/lib/items";
 import { q } from "@/lib/db";
-import { STATUS_LABEL, PRIORITY_LABEL, TICKET_STATUSES, DAILY_STATUSES, fmtDateTime } from "@/lib/labels";
+import { STATUS_LABEL, PRIORITY_LABEL, TICKET_STATUSES, DAILY_STATUSES, fmtDate, fmtDateTime, fmtTime } from "@/lib/labels";
 import { fmtSize } from "@/lib/upload-limits";
 import { listAttachments, listNotes } from "@/lib/attachments";
 import { deleteAttachment, deleteNote } from "@/app/attachment-actions";
@@ -58,8 +58,8 @@ export default async function DetailPage({ params }: { params: Promise<{ id: str
                   </div>
   );
   const req = splitRequest(item.description ?? "");
-  // Only routine work shows its time spent here; a request's time is worked out by the system.
-  const facts: [string, React.ReactNode][] = ticket ? [] : [["เวลาที่ใช้", `${item.minutes_spent} นาที`]];
+  // Routine work shows when it was done and how long it took; a request's time is worked out by the system and not shown.
+  const facts: [string, React.ReactNode][] = ticket ? [] : [["วันที่ทำงาน", fmtDate(item.work_date)], ["เวลาที่ทำงาน", `${fmtTime(item.work_time)} น.`], ["เวลาที่ใช้", `${item.minutes_spent} นาที`]];
   const list = (rows: [string, React.ReactNode][]) => (
     <dl className="grid gap-x-6 gap-y-3 sm:grid-cols-2 lg:grid-cols-3">
       {rows.map(([k, v]) => (
@@ -73,15 +73,15 @@ export default async function DetailPage({ params }: { params: Promise<{ id: str
 
   const statusOptions = (ticket ? TICKET_STATUSES : DAILY_STATUSES).map((s) => ({ value: s, label: STATUS_LABEL[s] }));
   const updateEl = canUpdate && (
-    <UpdateForm key={`${item.status}-${item.assignee_id}-${item.minutes_spent}`} id={id} statuses={statusOptions} status={item.status}
-      canAssign={ticket && u.role !== "STAFF"} staff={staff} assigneeId={item.assignee_id} minutes={item.minutes_spent} showMinutes={!ticket} />
+    <UpdateForm key={`${item.status}-${item.assignee_id}`} id={id} statuses={statusOptions} status={item.status}
+      canAssign={ticket && u.role !== "STAFF"} staff={staff} assigneeId={item.assignee_id} />
   );
   const editedEl = rated?.edited_at && <p className="text-sm font-medium text-amber-700">ผู้แจ้งแก้ไขรายละเอียดหรือไฟล์แนบเมื่อ {fmtDateTime(rated.edited_at)}</p>;
   const bodyEl = <p className="whitespace-pre-wrap break-words text-sm leading-relaxed">{req.body || <span className="text-muted-foreground">ไม่มีรายละเอียด</span>}</p>;
   const purposeEl = req.purpose && <p className="whitespace-pre-wrap break-words text-sm leading-relaxed">{req.purpose}</p>;
   const editDailyEl = canEditDaily && (
-    <EditDaily key={`${item.title}|${item.description}|${rated?.d}|${rated?.t}|${item.requester_unit}|${item.requester_name}|${rated?.category_id}`} id={id} categories={cats} today={today}
-      v={{ title: item.title, description: item.description ?? "", category_id: String(rated?.category_id ?? ""), work_date: rated?.d ?? today, work_time: rated?.t ?? "00:00", requester_unit: item.requester_unit ?? "", requester_name: item.requester_name ?? "" }} />
+    <EditDaily key={`${item.title}|${item.description}|${rated?.d}|${rated?.t}|${item.requester_unit}|${item.requester_name}|${rated?.category_id}|${item.minutes_spent}`} id={id} categories={cats} today={today}
+      v={{ title: item.title, description: item.description ?? "", category_id: String(rated?.category_id ?? ""), work_date: rated?.d ?? today, work_time: rated?.t ?? "00:00", minutes: String(item.minutes_spent), requester_unit: item.requester_unit ?? "", requester_name: item.requester_name ?? "" }} />
   );
   const noteRow = (n: (typeof notes)[number]) => (
     <NoteRow key={n.id} itemId={id} noteId={n.id} body={n.body} canEdit={canUpdate} onDelete={deleteNote.bind(null, id, n.id)}
@@ -127,12 +127,12 @@ export default async function DetailPage({ params }: { params: Promise<{ id: str
   );
   const prioTone = item.priority === "URGENT" ? "red" : item.priority === "HIGH" ? "orange" : "neutral";
   const titleRow = (
-    <div className="flex flex-wrap items-start justify-between gap-3">
-      <div className="min-w-0 space-y-1">
+    <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+      <div className="min-w-0 flex-1 space-y-1">
         <p className="text-sm text-muted-foreground"><span className="num">#{item.id}</span> · {ticket ? "คำขอ" : "งานปกติ"}{item.category ? ` · ${item.category}` : ""}</p>
         <h1 className="break-words text-2xl font-bold leading-snug tracking-tight">{item.title}</h1>
       </div>
-      <div className="flex flex-wrap items-center gap-2">
+      <div className="flex shrink-0 items-center gap-2">
         {canEditDaily && <DeleteItem id={id} title={item.title} />}
         {ticket && <Badge tone={prioTone}>{PRIORITY_LABEL[item.priority]}</Badge>}
         <StatusBadge status={item.status} priority={item.priority} priorityWord={false} />

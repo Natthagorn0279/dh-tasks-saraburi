@@ -13,7 +13,6 @@ export default async function UsersPage({ searchParams }: { searchParams: Promis
     "SELECT id, username, name, role, active, duties FROM users ORDER BY id");
   return (
     <div className="space-y-4">
-      <h1 className="text-2xl font-bold tracking-tight">จัดการผู้ใช้</h1>
       {error && <p role="alert" className="card text-danger">{error}</p>}
       <NewUserForm />
       <div className="card p-0 overflow-x-auto">
@@ -22,8 +21,8 @@ export default async function UsersPage({ searchParams }: { searchParams: Promis
           <tbody>
             {users.map((u) => (
               <tr key={u.id}>
-                <td className="td">{u.username}</td>
-                <td className="td">{u.name}</td>
+                <td className="td whitespace-nowrap">{u.username}</td>
+                <td className="td whitespace-nowrap">{u.name}</td>
                 <td className="td">
                   <form action={updateUser.bind(null, u.id)} className="flex flex-wrap gap-2 items-center">
                     <Select name="role" defaultValue={u.role} className="w-40" aria-label="สิทธิ์">

@@ -9,7 +9,7 @@ import { Select } from "@/components/ui/select";
 import { DatePicker } from "@/components/ui/date-picker";
 import { TimePicker } from "@/components/ui/time-picker";
 
-type V = { title: string; description: string; category_id: string; work_date: string; work_time: string; requester_unit: string; requester_name: string };
+type V = { title: string; description: string; category_id: string; work_date: string; work_time: string; minutes: string; requester_unit: string; requester_name: string };
 
 /** Edit a routine-work entry: the same fields as the "บันทึกงาน" form (time spent and status stay in the update card). */
 export default function EditDaily({ id, v, categories, today }: { id: number; v: V; categories: { id: number; name: string }[]; today: string }) {
@@ -37,6 +37,7 @@ export default function EditDaily({ id, v, categories, today }: { id: number; v:
             </Field>
             <Field label="วันที่ทำงาน" htmlFor="e-date"><DatePicker id="e-date" name="work_date" defaultValue={v.work_date} max={today} /></Field>
             <Field label="เวลาที่ทำงาน" htmlFor="e-time"><TimePicker id="e-time" name="work_time" defaultValue={v.work_time} /></Field>
+            <Field label="เวลาที่ใช้รวม (นาที)" htmlFor="e-min"><Input id="e-min" name="minutes" type="number" min={0} max={100000} defaultValue={v.minutes} /></Field>
             <Field label="หน่วยงานที่แจ้ง" htmlFor="e-unit"><Input id="e-unit" name="requester_unit" defaultValue={v.requester_unit} maxLength={100} autoComplete="off" /></Field>
             <Field label="ผู้แจ้ง" htmlFor="e-name"><Input id="e-name" name="requester_name" defaultValue={v.requester_name} maxLength={100} autoComplete="off" /></Field>
           </div>
