@@ -174,3 +174,6 @@ UPDATE categories c SET sort_order = r.n FROM (SELECT id, row_number() OVER (ORD
 
 -- Which layout of the work detail page each staff member prefers.
 ALTER TABLE users ADD COLUMN IF NOT EXISTS detail_layout text NOT NULL DEFAULT 'classic';
+
+-- When the requester last opened their request (drives the "updated by staff" note on the tracking list).
+ALTER TABLE work_items ADD COLUMN IF NOT EXISTS requester_seen_at timestamptz;
