@@ -40,10 +40,13 @@ export async function updateRequest(id: number, _: EditState, f: FormData): Prom
     `SELECT title, description, requester_unit FROM work_items WHERE id=$1 AND type='TICKET' AND requester_emp_id=$2 AND ${EDITABLE}`, [id, emp]))[0];
   if (!cur) return { error: "แก้ไขไม่ได้ เพราะคำขอนี้เสร็จสิ้นหรือถูกยกเลิกแล้ว" };
   const old = splitRequest(cur.description);
+  // Each change is logged as "field: before → after" so staff can see exactly what the requester edited (shown on the request page).
+  const cut = (v: string) => { const t = v.replace(/\s+/g, " ").trim(); return t ? (t.length > 80 ? `${t.slice(0, 80)}…` : t) : "(ว่าง)"; };
+  const diff = (label: string, a: string, b: string) => (a.trim() !== b.trim() ? `${label}: ${cut(a)} → ${cut(b)}` : "");
   const changed = [
-    title !== cur.title && "หัวข้อ", purpose.replace(/\s+/g, " ") !== old.purpose.trim() && "วัตถุประสงค์", body !== old.body.trim() && "รายละเอียด",
-    (ext !== old.ext.trim() || mobile !== old.mobile.trim()) && "เบอร์โทร", unit !== cur.requester_unit && "หน่วยงาน",
-  ].filter(Boolean) as string[];
+    diff("หัวข้อ", cur.title, title), diff("วัตถุประสงค์", old.purpose, purpose.replace(/\s+/g, " ")), diff("รายละเอียด", old.body, body),
+    diff("เบอร์ภายใน", old.ext, ext), diff("เบอร์มือถือ", old.mobile, mobile), diff("หน่วยงาน", cur.requester_unit, unit),
+  ].filter(Boolean);
   if (changed.length) {
     const done = await q(
       `UPDATE work_items SET title=$3, description=$4, requester_unit=$5, edited_at=now(), updated_at=now()
@@ -56,7 +59,7 @@ export async function updateRequest(id: number, _: EditState, f: FormData): Prom
     await q("UPDATE work_items SET edited_at=now(), updated_at=now() WHERE id=$1", [id]);
     changed.push(`เพิ่มไฟล์ ${up.files.map((x) => x.name).join(", ")}`);
   }
-  if (changed.length) await audit(requesterActor(emp), "request_edit", `#${id}`, changed.join("; "));
+  if (changed.length) await audit(requesterActor(emp), "request_edit", `#${id}`, changed.join("\n"));
   revalidatePath("/track");
   revalidatePath("/", "layout");
   return { ok: true };
@@ -72,7 +75,7 @@ export async function deleteRequestFile(id: number, attId: number) {
       RETURNING a.filename`, [attId, id, emp]);
   if (gone[0]) {
     await q("UPDATE work_items SET edited_at=now(), updated_at=now() WHERE id=$1", [id]);
-    await audit(requesterActor(emp), "file_delete", `#${id}`, gone[0].filename);
+    await audit(requesterActor(emp), "request_edit", `#${id}`, `ลบไฟล์ ${gone[0].filename}`);
   }
   revalidatePath("/track");
   revalidatePath("/", "layout");

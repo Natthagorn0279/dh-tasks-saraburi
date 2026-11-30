@@ -29,7 +29,8 @@ export default async function DetailPage({ params }: { params: Promise<{ id: str
 
   const [files, notes] = await Promise.all([listAttachments([id]), listNotes([id])]);
   const [rated] = await q<{ rating: number | null; rating_comment: string; rated_at: string | null; edited_at: string | null; category_id: number | null; d: string; t: string }>("SELECT rating, rating_comment, rated_at, edited_at, category_id, work_date::text AS d, left(work_time::text, 5) AS t FROM work_items WHERE id = $1", [id]);
-  const [log, staff] = await Promise.all([
+  const [edits, log, staff] = await Promise.all([
+    q<{ at: string; detail: string }>("SELECT at, detail FROM audit_log WHERE action = 'request_edit' AND target = $1 ORDER BY id DESC LIMIT 30", [`#${id}`]),
     q<{ from_status: string | null; to_status: string; who: string; changed_at: string }>(
       `SELECT l.from_status, l.to_status, COALESCE(u.name, 'ผู้แจ้ง') AS who, l.changed_at FROM work_item_status_log l
          LEFT JOIN users u ON u.id = l.changed_by WHERE l.work_item_id = $1 ORDER BY l.id`, [id]),
@@ -174,6 +175,21 @@ export default async function DetailPage({ params }: { params: Promise<{ id: str
             <CardHeader><CardTitle>ไฟล์แนบและข้อความ</CardTitle></CardHeader>
             <CardContent>{filesEl}</CardContent>
           </Card>
+          {edits.length > 0 && (
+            <Card>
+              <CardHeader><CardTitle>ประวัติการแก้ไขโดยผู้แจ้ง</CardTitle></CardHeader>
+              <CardContent>
+                <ul className="space-y-3">
+                  {edits.map((e, i) => (
+                    <li key={i} className="space-y-0.5 text-sm">
+                      <p className="text-xs font-bold text-primary">{fmtDateTime(e.at)}</p>
+                      {e.detail.split("\n").map((d, j) => <p key={j} className="break-words">{d}</p>)}
+                    </li>
+                  ))}
+                </ul>
+              </CardContent>
+            </Card>
+          )}
           {ratingEl && (
             <Card>
               <CardHeader><CardTitle>ความพึงพอใจของผู้แจ้ง</CardTitle></CardHeader>

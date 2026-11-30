@@ -6,7 +6,7 @@ import { STATUS_LABEL, PRIORITY_LABEL, fmtDate, fmtDateTime, fmtTime } from "@/l
 import { PublicHeader } from "@/components/public-header";
 import { StatusBadge } from "@/components/badge";
 import { Card } from "@/components/ui/card";
-import { ChevronDown, Paperclip, Pencil, Trash2 } from "lucide-react";
+import { Paperclip, Pencil, Trash2 } from "lucide-react";
 import { listAttachments, listNotes } from "@/lib/attachments";
 import { Linkified } from "@/components/linkified";
 import { fmtSize } from "@/lib/upload-limits";
@@ -45,7 +45,7 @@ export default async function TrackPage() {
   return (
     <>
       <PublicHeader />
-      <main className="mx-auto max-w-2xl space-y-6 px-4 py-8">
+      <main className="mx-auto max-w-3xl space-y-6 px-4 py-8">
         <div className="space-y-1">
           <h1 className="text-2xl font-bold tracking-tight">ติดตามงาน</h1>
           <p className="text-muted-foreground">คำขอทั้งหมดของ <strong className="text-foreground">{names.get(emp) ?? emp}</strong> (รหัส {emp}) กดที่รายการเพื่อดูประวัติ</p>
@@ -107,31 +107,19 @@ export default async function TrackPage() {
                               <div key={k}><dt className="text-xs text-muted-foreground">{k}</dt><dd className="text-sm font-medium">{v}</dd></div>
                             ))}
                           </dl>
-                          <details className="group rounded-xl border border-border">
-                            <summary className="flex cursor-pointer list-none items-center gap-2 px-4 py-2.5 text-sm font-semibold hover:bg-muted/50 [&::-webkit-details-marker]:hidden">
-                              <ChevronDown className="size-4 transition-transform group-open:rotate-180" aria-hidden />
-                              <span className="group-open:hidden">ดูรายละเอียดคำขอ</span><span className="hidden group-open:inline">ซ่อนรายละเอียดคำขอ</span>
-                            </summary>
-                            <div className="space-y-4 border-t border-border p-3">
-                              <div className="space-y-1 rounded-lg bg-muted px-3 py-2 text-sm">
-                                {t.purpose && <p><span className="text-muted-foreground">วัตถุประสงค์: </span>{t.purpose}</p>}
-                                {t.body && <p className="whitespace-pre-wrap break-words">{t.body}</p>}
-                                <p className="text-xs text-muted-foreground">{r.requester_unit}{contactLine(t) ? ` · ${contactLine(t)}` : ""}{r.edited_at ? ` · แก้ไขล่าสุด ${fmtDateTime(r.edited_at)}` : ""}</p>
-                              </div>
-                              {editable && (
-                                <details className="rounded-xl border border-border">
-                                  <summary className="flex cursor-pointer items-center gap-2 px-4 py-2.5 text-sm font-semibold hover:bg-muted/50"><Pencil className="size-4" aria-hidden />แก้ไขรายละเอียดและไฟล์แนบ</summary>
-                                  <EditForm key={r.edited_at ?? "0"} id={r.id} title={r.title} unit={r.requester_unit} ext={t.ext} mobile={t.mobile} purpose={t.purpose} body={t.body} canAttach={mine.length < MAX_FILES_PER_ITEM} />
-                                </details>
-                              )}
-                              {mine.length > 0 && (
-                                <div className="space-y-1.5 text-sm">
-                                  <p className="text-xs text-muted-foreground">ไฟล์ที่คุณแนบ</p>
-                                  {mine.map((a) => fileLine(a, true))}
-                                </div>
-                              )}
+                          {editable && (
+                            <details className="rounded-xl border border-border">
+                              <summary className="flex cursor-pointer list-none items-center gap-2 px-4 py-2.5 text-sm font-semibold hover:bg-muted/50 [&::-webkit-details-marker]:hidden"><Pencil className="size-4" aria-hidden />แก้ไขคำขอ</summary>
+                              <EditForm key={r.edited_at ?? "0"} id={r.id} title={r.title} unit={r.requester_unit} ext={t.ext} mobile={t.mobile} purpose={t.purpose} body={t.body} canAttach={mine.length < MAX_FILES_PER_ITEM} />
+                            </details>
+                          )}
+                          {r.edited_at && <p className="text-xs text-muted-foreground">แก้ไขล่าสุด {fmtDateTime(r.edited_at)}</p>}
+                          {mine.length > 0 && (
+                            <div className="space-y-1.5 text-sm">
+                              <p className="text-xs text-muted-foreground">ไฟล์ที่คุณแนบ</p>
+                              {mine.map((a) => fileLine(a, true))}
                             </div>
-                          </details>
+                          )}
                           {(staffFiles.length > 0 || myNotes.length > 0) && (
                             <div className="space-y-2 text-sm">
                               <p className="text-xs text-muted-foreground">ไฟล์แนบและข้อความจากเจ้าหน้าที่</p>
