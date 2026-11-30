@@ -104,7 +104,7 @@ export default async function TrackPage() {
                               ["ความเร่งด่วน", PRIORITY_LABEL[r.priority]],
                               ["แจ้งเมื่อ", fmtDateTime(r.created_at)],
                             ] as [string, string][]).map(([k, v]) => (
-                              <div key={k}><dt className="text-xs text-muted-foreground">{k}</dt><dd className="text-sm font-medium">{v}</dd></div>
+                              <div key={k}><dt className="text-xs text-primary">{k}</dt><dd className="text-sm font-medium">{v}</dd></div>
                             ))}
                           </dl>
                           <div className="space-y-1.5">
@@ -132,7 +132,7 @@ export default async function TrackPage() {
                           )}
                           {(staffFiles.length > 0 || myNotes.length > 0) && (
                             <div className="space-y-2 text-sm">
-                              <p className="text-xs text-muted-foreground">ไฟล์แนบและข้อความจากเจ้าหน้าที่</p>
+                              <p className="text-xs text-primary">ไฟล์แนบและข้อความจากเจ้าหน้าที่</p>
                               {staffFiles.map((a) => fileLine(a, false))}
                               {myNotes.map((n) => (
                                 <div key={n.id} className="space-y-1 rounded-lg bg-muted px-3 py-2">
