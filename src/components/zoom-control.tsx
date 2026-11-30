@@ -11,6 +11,9 @@ const ACCENTS = [
   { id: "teal", label: "เขียวน้ำทะเล", color: "#0f766e" },
   { id: "blue", label: "น้ำเงิน", color: "#2a498d" },
   { id: "rose", label: "ชมพูกุหลาบ", color: "#af1c5c" },
+  { id: "purple", label: "ม่วง", color: "#4b3b93" },
+  { id: "gray", label: "เทา", color: "#404040" },
+  { id: "coolgray", label: "เทาโทนเย็น", color: "#3d4b5c" },
 ];
 
 /** Floating display settings: page scale (root font size, so rem-based sizes scale together) and accent color (html[data-accent]). Saved per browser. */
@@ -54,7 +57,7 @@ export default function ZoomControl() {
   return (
     <div ref={box} className="fixed bottom-4 right-4 z-40 print:hidden">
       {open && (
-        <div className="absolute bottom-full right-0 mb-2 w-52 space-y-3 rounded-lg border border-border bg-card p-3 shadow-md">
+        <div className="absolute bottom-full right-0 mb-2 w-56 space-y-3 rounded-lg border border-border bg-card p-3 shadow-md">
           <div role="group" aria-label="โหมดสี">
             <p className="mb-2 text-xs font-bold text-primary">โหมด</p>
             <div className="grid grid-cols-2 gap-2">
@@ -66,7 +69,7 @@ export default function ZoomControl() {
           </div>
           <div role="group" aria-label="สีหลักของระบบ">
           <p className="mb-2 text-xs font-bold text-primary">สีหลักของระบบ</p>
-          <div className="flex gap-2">
+          <div className="flex flex-wrap gap-2">
             {ACCENTS.map((a) => (
               <button key={a.id} type="button" onClick={() => pick(a.id)} title={a.label} aria-label={a.label} aria-pressed={accent === a.id}
                 className="inline-flex size-8 items-center justify-center rounded-full text-white ring-offset-2 ring-offset-card focus-visible:outline-2 aria-pressed:ring-2 aria-pressed:ring-foreground" style={{ background: a.color }}>
