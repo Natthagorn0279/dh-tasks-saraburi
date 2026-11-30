@@ -64,7 +64,7 @@ export default function RequestForm({ categories, staff, requester, sections, de
           <div className="grid gap-4 sm:grid-cols-2">
             <Field label="ความเร่งด่วน" htmlFor="priority">
               <Select key={tk("priority")} id="priority" name="priority" defaultValue={tv("priority", "NORMAL")}>
-                {["NORMAL", "HIGH", "URGENT"].map((k) => <option key={k} value={k}>{PRIORITY_LABEL[k]}</option>)}
+                {["LOW", "NORMAL", "HIGH", "URGENT"].map((k) => <option key={k} value={k}>{PRIORITY_LABEL[k]}</option>)}
               </Select>
             </Field>
             <Field label="ผู้ดำเนินการ" htmlFor="assignee_id">

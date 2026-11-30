@@ -8,7 +8,7 @@ import { composeRequest } from "@/lib/request-text";
 export type RequestState = { error?: string; id?: number } | undefined;
 
 const str = (f: FormData, k: string) => String(f.get(k) ?? "").trim();
-const PRIORITIES = ["NORMAL", "HIGH", "URGENT"];
+const PRIORITIES = ["LOW", "NORMAL", "HIGH", "URGENT"];
 const MAX_PER_10_MIN = 10; // per signed-in person
 
 /** The requester is whoever the signed cookie says; the form never supplies an ID. */
