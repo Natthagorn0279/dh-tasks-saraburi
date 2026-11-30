@@ -23,7 +23,7 @@ export default function UpdateForm({ id, statuses, status, canAssign, staff, ass
   };
   const saveMinutes = () => { if (mins.trim() !== String(minutes)) save("minutes", mins.trim() || "0"); };
   return (
-    <div className={compact ? "space-y-3" : "space-y-4 p-5"}>
+    <div data-autosave className={compact ? "space-y-3" : "space-y-4 p-5"}>
       <Field label="สถานะ" htmlFor="status">
         <Select id="status" defaultValue={status} disabled={pending} onValueChange={(v) => v !== status && save("status", v)}>
           {statuses.map((s) => <option key={s.value} value={s.value}>{s.label}</option>)}

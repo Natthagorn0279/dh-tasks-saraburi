@@ -114,7 +114,7 @@ export default async function TrackPage() {
                             </form>
                           )}
                         </div>
-                        <aside className="min-w-0 space-y-4 lg:border-l lg:border-border lg:pl-5" aria-label="สถานะและความคืบหน้า">
+                        <aside className="min-w-0 space-y-4 max-lg:order-first lg:border-l lg:border-border lg:pl-5" aria-label="สถานะและความคืบหน้า">
                           <dl className="grid grid-cols-2 gap-x-4 gap-y-3 lg:grid-cols-1">
                             {([
                               ["สถานะ", STATUS_LABEL[r.status]],

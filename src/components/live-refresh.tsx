@@ -22,7 +22,8 @@ export default function LiveRefresh() {
 
   useEffect(() => {
     if (!live) return;
-    const onInput = () => { dirty.current = true; };
+    // The update card saves by itself, so typing in it is not "unsent input".
+    const onInput = (e: Event) => { if (!(e.target as Element | null)?.closest?.("[data-autosave]")) dirty.current = true; };
     document.addEventListener("input", onInput, true);
     document.addEventListener("change", onInput, true);
     let timer: ReturnType<typeof setTimeout> | undefined;
