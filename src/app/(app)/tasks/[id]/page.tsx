@@ -152,39 +152,47 @@ export default async function DetailPage({ params }: { params: Promise<{ id: str
 
   if (wide) {
     const h = "mb-3 text-base font-semibold";
+    // Date and time read as one fact in this layout.
+    const factsWide = facts.filter(([k]) => k !== "เวลา").map(([k, v]): [string, React.ReactNode] => (k === "วันที่" ? ["วันที่ / เวลา", `${fmtDate(item.work_date)} ${fmtTime(item.work_time)} น.`] : [k, v]));
     return (
       <div className="space-y-4 lg:relative lg:left-1/2 lg:w-[min(calc(100vw-3rem),1800px)] lg:-translate-x-1/2">
         {top}
-        <Card>
-          <CardContent className="space-y-6">
-            {titleRow}
-            <div className="grid gap-6 border-t border-border pt-6 md:grid-cols-2 xl:grid-cols-[1.6fr_1fr_1fr_1fr]">
-              <section className="min-w-0 space-y-4 md:col-span-2 xl:col-span-1">
-                {purposeEl && <div><h2 className={h}>วัตถุประสงค์</h2>{purposeEl}</div>}
-                <div><h2 className={h}>รายละเอียดงาน</h2>{editedEl}{bodyEl}</div>
-              </section>
-              <section className="min-w-0"><h2 className={h}>ข้อมูลงาน</h2>{list(facts)}</section>
-              <section className="min-w-0"><h2 className={h}>ผู้เกี่ยวข้อง</h2>{list(people)}</section>
-              {canUpdate && (
-                <section className="min-w-0 space-y-4 md:col-span-2 xl:col-span-1"><h2 className={h}>อัปเดตงาน</h2>{updateEl}<AttachForm itemId={id} /></section>
-              )}
-            </div>
-            {editDailyEl && <div className="-mx-5 -mb-5 mt-2">{editDailyEl}</div>}
-          </CardContent>
-          <div className="grid gap-6 border-t border-border p-5 md:grid-cols-2">
-            <section className="min-w-0 space-y-2">
-              <h2 className={h}>ไฟล์แนบและข้อความ</h2>
-              {requesterFiles.length === 0 && !hasStaffStuff && <p className="text-sm text-muted-foreground">ไม่มีไฟล์แนบหรือข้อความ</p>}
-              {requesterFiles.length > 0 && <p className="text-xs font-bold text-primary">จากผู้ร้องขอ</p>}
-              {requesterFiles.map((a) => fileRow(a))}
-              {hasStaffStuff && <p className="pt-1 text-xs font-bold text-primary">จากเจ้าหน้าที่</p>}
-              {staffFiles.map((a) => fileRow(a))}
-              {notes.map((n) => noteRow(n))}
-              {ratingEl && <div className="pt-3"><h2 className={h}>ความพึงพอใจของผู้แจ้ง</h2>{ratingEl}</div>}
-            </section>
-            <section className="min-w-0"><h2 className={h}>ประวัติสถานะ</h2>{historyEl}</section>
-          </div>
-        </Card>
+        <div className="grid items-start gap-4 xl:grid-cols-[minmax(0,1fr)_20rem]">
+          <Card>
+            <CardContent className="space-y-6">
+              {titleRow}
+              <div className="grid gap-8 border-t border-border pt-6 lg:grid-cols-2 lg:gap-0 lg:divide-x lg:divide-border">
+                <div className="min-w-0 space-y-6 lg:pr-8">
+                  <section><h2 className={h}>ข้อมูลงาน</h2>{list(factsWide)}</section>
+                  <section className="border-t border-border pt-6"><h2 className={h}>ผู้เกี่ยวข้อง</h2>{list(people)}</section>
+                  {purposeEl && <section className="border-t border-border pt-6"><h2 className={h}>วัตถุประสงค์</h2>{purposeEl}</section>}
+                  <section className="border-t border-border pt-6"><h2 className={h}>รายละเอียดงาน</h2>{editedEl}{bodyEl}</section>
+                </div>
+                <div className="min-w-0 space-y-6 lg:pl-8">
+                  <section><h2 className={h}>ประวัติสถานะ</h2>{historyEl}</section>
+                  <section className="space-y-2 border-t border-border pt-6">
+                    <h2 className={h}>ไฟล์แนบและข้อความ</h2>
+                    {requesterFiles.length === 0 && !hasStaffStuff && <p className="text-sm text-muted-foreground">ไม่มีไฟล์แนบหรือข้อความ</p>}
+                    {requesterFiles.length > 0 && <p className="text-xs font-bold text-primary">จากผู้ร้องขอ</p>}
+                    {requesterFiles.map((a) => fileRow(a))}
+                    {hasStaffStuff && <p className="pt-1 text-xs font-bold text-primary">จากเจ้าหน้าที่</p>}
+                    {staffFiles.map((a) => fileRow(a))}
+                    {notes.map((n) => noteRow(n))}
+                  </section>
+                  {ratingEl && <section className="border-t border-border pt-6"><h2 className={h}>ความพึงพอใจของผู้แจ้ง</h2>{ratingEl}</section>}
+                </div>
+              </div>
+              {editDailyEl && <div className="-mx-5 -mb-5 mt-2">{editDailyEl}</div>}
+            </CardContent>
+          </Card>
+          {canUpdate && (
+            <Card>
+              <CardHeader><CardTitle>อัปเดตงาน</CardTitle></CardHeader>
+              {updateEl}
+              <div className="px-5 pb-5"><AttachForm itemId={id} /></div>
+            </Card>
+          )}
+        </div>
       </div>
     );
   }

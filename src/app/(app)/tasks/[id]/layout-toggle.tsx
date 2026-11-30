@@ -5,8 +5,8 @@ import { setDetailLayout } from "@/app/actions";
 import { cn } from "@/lib/utils";
 
 const OPTS = [
-  { v: "classic", label: "แบบเดิม", Icon: PanelsTopLeft },
-  { v: "wide", label: "แนวนอน", Icon: Columns3 },
+  { v: "classic", label: "แบบที่คนเท่ ๆ เค้าใช้กัน", Icon: PanelsTopLeft },
+  { v: "wide", label: "แบบขัดใจคนทำ", Icon: Columns3 },
 ] as const;
 
 /** Switches the detail page between the original and the horizontal layout; the choice is saved on the staff account. */
