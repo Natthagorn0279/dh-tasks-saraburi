@@ -22,7 +22,7 @@ export default function FilesCard({ id, editable, canAttach, children }: { id: n
         <Button type="button" size="sm" variant="outline" disabled={!can} aria-expanded={open} onClick={() => setOpen(!open)}><Plus aria-hidden />เพิ่มไฟล์</Button>
       </CardHeader>
       {open && (
-        <form action={action} className="space-y-3 border-b border-border px-5 pb-5">
+        <form action={action} className="space-y-3 border-b border-border p-5">
           <FilePicker label="เลือกไฟล์" hint="ขนาดไฟล์ไม่เกิน 50MB" />
           {state?.error && <p role="alert" className="rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm font-medium text-red-800">{state.error}</p>}
           <div className="flex gap-2">

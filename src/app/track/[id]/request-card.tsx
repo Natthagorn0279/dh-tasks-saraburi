@@ -7,7 +7,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Field } from "@/components/ui/label";
 import { Input, Textarea } from "@/components/ui/input";
 
-type V = { title: string; unit: string; ext: string; mobile: string; purpose: string; body: string };
+type V = { ext: string; mobile: string; purpose: string; body: string };
 
 /** The request text. "แก้ไข" turns this same card into the form (no extra box); saving or cancelling returns to the text. */
 export default function RequestCard({ id, v, editable, editedAt }: { id: number; v: V; editable: boolean; editedAt: string }) {
@@ -30,11 +30,8 @@ export default function RequestCard({ id, v, editable, editedAt }: { id: number;
       </CardHeader>
       {editing ? (
         <form action={action} className="space-y-4 px-5 pb-5">
-          <Field label="หัวข้อ *" htmlFor="rc-title"><Input id="rc-title" name="title" defaultValue={v.title} required maxLength={200} autoComplete="off" /></Field>
-          <Field label="วัตถุประสงค์" htmlFor="rc-purpose"><Textarea id="rc-purpose" name="purpose" defaultValue={v.purpose} rows={2} maxLength={500} /></Field>
           <Field label="รายละเอียด" htmlFor="rc-desc"><Textarea id="rc-desc" name="description" defaultValue={v.body} rows={5} maxLength={5000} /></Field>
-          <div className="grid gap-4 sm:grid-cols-3">
-            <Field label="หน่วยงาน *" htmlFor="rc-unit"><Input id="rc-unit" name="requester_unit" defaultValue={v.unit} required maxLength={100} autoComplete="off" /></Field>
+          <div className="grid gap-4 sm:grid-cols-2">
             <Field label="เบอร์ติดต่อ (ภายใน) *" htmlFor="rc-ext"><Input id="rc-ext" name="phone_ext" type="tel" defaultValue={v.ext} required maxLength={50} placeholder="1532, 1539" /></Field>
             <Field label="เบอร์โทรศัพท์มือถือ" htmlFor="rc-mobile" hint="ระบุกรณีไม่สามารถติดต่อเบอร์ภายในได้"><Input id="rc-mobile" name="phone_mobile" type="tel" defaultValue={v.mobile} maxLength={50} placeholder="06XXXXXXXX" /></Field>
           </div>
@@ -49,7 +46,14 @@ export default function RequestCard({ id, v, editable, editedAt }: { id: number;
           {v.purpose && (
             <div><p className="text-xs font-bold text-primary">วัตถุประสงค์</p><p className="whitespace-pre-wrap break-words text-sm leading-relaxed">{v.purpose}</p></div>
           )}
-          <p className="whitespace-pre-wrap break-words text-sm leading-relaxed">{v.body || <span className="text-muted-foreground">ไม่มีรายละเอียด</span>}</p>
+          <div>
+            <p className="text-xs font-bold text-primary">รายละเอียด</p>
+            <p className="whitespace-pre-wrap break-words text-sm leading-relaxed">{v.body || <span className="text-muted-foreground">ไม่มีรายละเอียด</span>}</p>
+          </div>
+          <dl className="grid gap-x-6 gap-y-3 sm:grid-cols-2">
+            <div><dt className="text-xs font-bold text-primary">เบอร์ติดต่อ (ภายใน)</dt><dd className="text-sm font-medium">{v.ext || "-"}</dd></div>
+            <div><dt className="text-xs font-bold text-primary">เบอร์โทรศัพท์มือถือ</dt><dd className="text-sm font-medium">{v.mobile || "-"}</dd></div>
+          </dl>
           {!editable && <p className="text-xs text-muted-foreground">สามารถแก้ไขคำขอที่อยู่ในสถานะรอดำเนินการหรือกำลังดำเนินการเท่านั้น</p>}
         </CardContent>
       )}

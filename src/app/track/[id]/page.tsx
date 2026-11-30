@@ -90,7 +90,7 @@ export default async function TrackDetail({ params }: { params: Promise<{ id: st
         <div className="grid items-start gap-4 lg:grid-cols-3">
           <div className="space-y-4 lg:col-span-2">
             <RequestCard id={r.id} editable={editable} editedAt={r.edited_at ? fmtDateTime(r.edited_at) : ""}
-              v={{ title: r.title, unit: r.requester_unit, ext: t.ext, mobile: t.mobile, purpose: t.purpose, body: t.body }} key={r.edited_at ?? "0"} />
+              v={{ ext: t.ext, mobile: t.mobile, purpose: t.purpose, body: t.body }} key={r.edited_at ?? "0"} />
             <FilesCard id={r.id} editable={editable} canAttach={mine.length < MAX_FILES_PER_ITEM}>
               <>
                 {mine.length + staffFiles.length + notes.length === 0 && <p className="text-sm text-muted-foreground">ไม่มีไฟล์แนบหรือข้อความ</p>}

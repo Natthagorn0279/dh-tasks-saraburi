@@ -29,10 +29,9 @@ const EDITABLE = "status IN ('OPEN','IN_PROGRESS')";
 export async function updateRequest(id: number, _: EditState, f: FormData): Promise<EditState> {
   const emp = await getRequester();
   if (!emp) return { error: "หมดเวลาการเข้าสู่ระบบ กรุณาโหลดหน้านี้ใหม่แล้วเข้าสู่ระบบอีกครั้ง" };
-  const title = str(f, "title"), unit = str(f, "requester_unit"), ext = str(f, "phone_ext"), mobile = str(f, "phone_mobile"), purpose = str(f, "purpose"), body = str(f, "description");
-  if (!title || !unit) return { error: "กรุณากรอกข้อมูลที่มี * ให้ครบ" };
+  const ext = str(f, "phone_ext"), mobile = str(f, "phone_mobile"), body = str(f, "description");
   if (!ext) return { error: "กรุณากรอกเบอร์ติดต่อ (ภายใน)" };
-  if (unit.length > 100 || ext.length > 50 || mobile.length > 50 || title.length > 200 || body.length > 5000 || purpose.length > 500) return { error: "ข้อความยาวเกินไป" };
+  if (ext.length > 50 || mobile.length > 50 || body.length > 5000) return { error: "ข้อความยาวเกินไป" };
   const up = await readUploads(f);
   if ("error" in up) return up;
 
@@ -44,13 +43,12 @@ export async function updateRequest(id: number, _: EditState, f: FormData): Prom
   const cut = (v: string) => { const t = v.replace(/\s+/g, " ").trim(); return t ? (t.length > 80 ? `${t.slice(0, 80)}…` : t) : "(ว่าง)"; };
   const diff = (label: string, a: string, b: string) => (a.trim() !== b.trim() ? `${label}: ${cut(a)} → ${cut(b)}` : "");
   const changed = [
-    diff("หัวข้อ", cur.title, title), diff("วัตถุประสงค์", old.purpose, purpose.replace(/\s+/g, " ")), diff("รายละเอียด", old.body, body),
-    diff("เบอร์ภายใน", old.ext, ext), diff("เบอร์มือถือ", old.mobile, mobile), diff("หน่วยงาน", cur.requester_unit, unit),
+    diff("รายละเอียด", old.body, body), diff("เบอร์ภายใน", old.ext, ext), diff("เบอร์มือถือ", old.mobile, mobile),
   ].filter(Boolean);
   if (changed.length) {
     const done = await q(
-      `UPDATE work_items SET title=$3, description=$4, requester_unit=$5, edited_at=now(), updated_at=now()
-        WHERE id=$1 AND requester_emp_id=$2 AND ${EDITABLE} RETURNING id`, [id, emp, title, composeRequest(ext, mobile, purpose, body), unit]);
+      `UPDATE work_items SET description=$3, edited_at=now(), updated_at=now()
+        WHERE id=$1 AND requester_emp_id=$2 AND ${EDITABLE} RETURNING id`, [id, emp, composeRequest(ext, mobile, old.purpose, body)]);
     if (!done[0]) return { error: "แก้ไขไม่ได้ เพราะคำขอนี้เสร็จสิ้นหรือถูกยกเลิกแล้ว" };
   }
   if (up.files.length) {
