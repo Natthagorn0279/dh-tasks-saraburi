@@ -7,9 +7,9 @@ import { Select } from "@/components/ui/select";
 type Field3 = "status" | "assignee" | "minutes";
 
 /** The "อัปเดตงาน" card: each control saves by itself as soon as it changes, so there is no save button. */
-export default function UpdateForm({ id, statuses, status, canAssign, staff, assigneeId, minutes, compact = false }: {
+export default function UpdateForm({ id, statuses, status, canAssign, staff, assigneeId, minutes, showMinutes = true, compact = false }: {
   id: number; statuses: { value: string; label: string }[]; status: string;
-  canAssign: boolean; staff: { id: number; name: string }[]; assigneeId: number | null; minutes: number; compact?: boolean;
+  canAssign: boolean; staff: { id: number; name: string }[]; assigneeId: number | null; minutes: number; showMinutes?: boolean; compact?: boolean;
 }) {
   const [pending, start] = useTransition();
   const [msg, setMsg] = useState<{ text: string; bad?: boolean }>();
@@ -37,12 +37,12 @@ export default function UpdateForm({ id, statuses, status, canAssign, staff, ass
           </Select>
         </Field>
       )}
-      <div>
+      {showMinutes && <div>
         <label className="label" htmlFor="minutes">เวลาที่ใช้รวม (นาที)</label>
         <input id="minutes" type="number" min={0} value={mins} disabled={pending} className="input"
           onChange={(e) => setMins(e.target.value)} onBlur={saveMinutes}
           onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); saveMinutes(); } }} />
-      </div>
+      </div>}
       <p role={msg?.bad ? "alert" : "status"} className={`min-h-5 text-xs font-medium ${msg?.bad ? "text-destructive" : "text-primary"}`}>
         {pending ? "กำลังบันทึก…" : msg?.text ?? "เปลี่ยนค่าแล้วระบบบันทึกให้ทันที"}
       </p>

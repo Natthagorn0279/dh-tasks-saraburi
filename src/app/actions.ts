@@ -95,19 +95,24 @@ export async function updateTicket(id: number, field: "status" | "assignee" | "m
       if (!ticket || u.role === "STAFF") { await c.query("ROLLBACK"); return; } // only managers hand-pick an owner
       assignee = parseInt(value) || null;
     } else if (field === "minutes") {
+      if (ticket) { await c.query("ROLLBACK"); return; } // a request's time is worked out from its start and finish
       minutes = Math.max(0, Math.min(100000, parseInt(value) || 0));
     } else { await c.query("ROLLBACK"); return; }
+    // A request's time spent = from when work started to when it was first marked done (kept, not shown).
+    const DONE = ["RESOLVED", "CLOSED"];
+    const recompute = ticket && field === "status" && DONE.includes(status) && !DONE.includes(before.status);
     await c.query(
-      `UPDATE work_items SET status=$2, minutes_spent=$3, assignee_id=$4, updated_at=now(),
+      `UPDATE work_items SET status=$2, assignee_id=$4, updated_at=now(),
+         minutes_spent = CASE WHEN $5::boolean AND started_at IS NOT NULL THEN GREATEST(0, round(extract(epoch FROM now() - started_at) / 60))::int ELSE $3 END,
          started_at  = CASE WHEN $2='IN_PROGRESS' AND started_at IS NULL THEN now() ELSE started_at END,
          resolved_at = CASE WHEN $2 IN ('RESOLVED','CLOSED','DONE') THEN COALESCE(resolved_at, now()) ELSE NULL END
-       WHERE id=$1`, [id, status, minutes, assignee]);
+       WHERE id=$1`, [id, status, minutes, assignee, recompute]);
     if (before.status !== status) changes.push(`สถานะ: ${STATUS_LABEL[before.status]} → ${STATUS_LABEL[status]}`);
     if (before.assignee_id !== assignee) {
       const names = new Map((await c.query("SELECT id, name FROM users WHERE id = ANY($1::int[])", [[before.assignee_id, assignee].filter(Boolean)])).rows.map((r) => [r.id, r.name]));
       changes.push(`ผู้รับผิดชอบ: ${names.get(before.assignee_id) ?? "-"} → ${names.get(assignee) ?? "-"}`);
     }
-    if (before.minutes_spent !== minutes) changes.push(`เวลาที่ใช้: ${before.minutes_spent} → ${minutes} นาที`);
+    if (field === "minutes" && before.minutes_spent !== minutes) changes.push(`เวลาที่ใช้: ${before.minutes_spent} → ${minutes} นาที`);
     if (before.status !== status)
       await c.query("INSERT INTO work_item_status_log (work_item_id,from_status,to_status,changed_by) VALUES ($1,$2,$3,$4)",
         [id, before.status, status, u.id]);

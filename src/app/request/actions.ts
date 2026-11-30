@@ -18,10 +18,11 @@ export async function submitRequest(_: RequestState, f: FormData): Promise<Reque
   if (str(f, "website")) return { error: "ส่งคำขอไม่สำเร็จ" }; // honeypot
 
   const unit = str(f, "requester_unit");
-  const phone = str(f, "phone");
+  const ext = str(f, "phone_ext"), mobile = str(f, "phone_mobile");
   const title = str(f, "title");
-  if (!unit || !phone || !title) return { error: "กรุณากรอกข้อมูลที่มี * ให้ครบ" };
-  if (unit.length > 100 || phone.length > 50 || title.length > 200 || str(f, "description").length > 5000 || str(f, "purpose").length > 500)
+  if (!unit || !title) return { error: "กรุณากรอกข้อมูลที่มี * ให้ครบ" };
+  if (!ext && !mobile) return { error: "กรุณากรอกเบอร์ภายในหรือเบอร์มือถืออย่างน้อยหนึ่งเบอร์" };
+  if (unit.length > 100 || ext.length > 50 || mobile.length > 50 || title.length > 200 || str(f, "description").length > 5000 || str(f, "purpose").length > 500)
     return { error: "ข้อความยาวเกินไป" };
 
   const up = await readUploads(f);
@@ -34,7 +35,7 @@ export async function submitRequest(_: RequestState, f: FormData): Promise<Reque
   const catId = parseInt(str(f, "category_id")) || null;
   const assigneeId = parseInt(str(f, "assignee_id")) || null;
   const purpose = str(f, "purpose");
-  const description = composeRequest(phone, purpose, str(f, "description"));
+  const description = composeRequest(ext, mobile, purpose, str(f, "description"));
   const rows = await q<{ id: number }>(
     `INSERT INTO work_items (type,title,description,category_id,requester_unit,requester_name,requester_emp_id,priority,status,reporter_id,assignee_id,requested_assignee_id)
      VALUES ('TICKET',$1,$2,(SELECT id FROM categories WHERE id=$3 AND active),$4,'',$5,$6,'OPEN',NULL,

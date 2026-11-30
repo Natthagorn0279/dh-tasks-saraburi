@@ -14,7 +14,7 @@ import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/input";
 import { StarRating, Stars } from "@/components/star-rating";
 import { rateRequest, deleteRequestFile } from "./actions";
-import { splitRequest } from "@/lib/request-text";
+import { splitRequest, contactLine } from "@/lib/request-text";
 import { MAX_FILES_PER_ITEM } from "@/lib/upload-limits";
 import EditForm from "./edit-form";
 
@@ -88,12 +88,12 @@ export default async function TrackPage() {
                           <div className="space-y-1 rounded-lg bg-muted px-3 py-2 text-sm">
                             {t.purpose && <p><span className="text-muted-foreground">วัตถุประสงค์: </span>{t.purpose}</p>}
                             {t.body && <p className="whitespace-pre-wrap break-words">{t.body}</p>}
-                            <p className="text-xs text-muted-foreground">{r.requester_unit}{t.phone ? ` · โทร ${t.phone}` : ""}{r.edited_at ? ` · แก้ไขล่าสุด ${fmtDateTime(r.edited_at)}` : ""}</p>
+                            <p className="text-xs text-muted-foreground">{r.requester_unit}{contactLine(t) ? ` · ${contactLine(t)}` : ""}{r.edited_at ? ` · แก้ไขล่าสุด ${fmtDateTime(r.edited_at)}` : ""}</p>
                           </div>
                           {editable && (
                             <details className="rounded-xl border border-border">
                               <summary className="flex cursor-pointer items-center gap-2 px-4 py-2.5 text-sm font-semibold hover:bg-muted/50"><Pencil className="size-4" aria-hidden />แก้ไขรายละเอียดและไฟล์แนบ</summary>
-                              <EditForm key={r.edited_at ?? "0"} id={r.id} title={r.title} unit={r.requester_unit} phone={t.phone} purpose={t.purpose} body={t.body} canAttach={mine.length < MAX_FILES_PER_ITEM} />
+                              <EditForm key={r.edited_at ?? "0"} id={r.id} title={r.title} unit={r.requester_unit} ext={t.ext} mobile={t.mobile} purpose={t.purpose} body={t.body} canAttach={mine.length < MAX_FILES_PER_ITEM} />
                             </details>
                           )}
                           {mine.length > 0 && (

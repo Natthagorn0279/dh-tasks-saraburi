@@ -17,8 +17,8 @@ export function tone(status: string, priority: string) {
 }
 
 /** Colour is never the only signal: an icon shows status and the urgent/high word is spelled out. */
-export function StatusBadge({ status, priority = "NORMAL" }: { status: string; priority?: string }) {
-  const word = status !== "CANCELLED" && !FINISHED.includes(status) && (priority === "URGENT" || priority === "HIGH") ? `${PRIORITY_LABEL[priority]} · ` : "";
+export function StatusBadge({ status, priority = "NORMAL", priorityWord = true }: { status: string; priority?: string; priorityWord?: boolean }) {
+  const word = priorityWord && status !== "CANCELLED" && !FINISHED.includes(status) && (priority === "URGENT" || priority === "HIGH") ? `${PRIORITY_LABEL[priority]} · ` : "";
   const Icon = ICON[status] ?? CircleDashed;
   return (
     <Badge tone={tone(status, priority)}>

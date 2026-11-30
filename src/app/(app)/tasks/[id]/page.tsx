@@ -6,10 +6,11 @@ import { q } from "@/lib/db";
 import { STATUS_LABEL, PRIORITY_LABEL, TICKET_STATUSES, DAILY_STATUSES, fmtDate, fmtDateTime, fmtTime } from "@/lib/labels";
 import { fmtSize } from "@/lib/upload-limits";
 import { listAttachments, listNotes } from "@/lib/attachments";
-import { Linkified } from "@/components/linkified";
 import { deleteAttachment, deleteNote } from "@/app/attachment-actions";
 import AttachForm from "./attach-form";
-import { EditFile, EditNote } from "./edit-attachment";
+import { EditFile } from "./edit-attachment";
+import NoteRow from "./note-row";
+import { Badge } from "@/components/ui/badge";
 import EditDaily from "./edit-daily";
 import { splitRequest } from "@/lib/request-text";
 import { StatusBadge } from "@/components/badge";
@@ -62,10 +63,9 @@ export default async function DetailPage({ params }: { params: Promise<{ id: str
   const facts: [string, React.ReactNode][] = [
     ["วันที่", fmtDate(item.work_date)],
     ["เวลา", `${fmtTime(item.work_time)} น.`],
-    ...(ticket ? [["เบอร์ติดต่อ", req.phone || "-"] as [string, React.ReactNode]] : []),
     ["ความสำคัญ", ticket ? PRIORITY_LABEL[item.priority] : "-"],
     ["หมวดหมู่", item.category ?? "-"],
-    ["เวลาที่ใช้", `${item.minutes_spent} นาที`],
+    ...(ticket ? [] : [["เวลาที่ใช้", `${item.minutes_spent} นาที`] as [string, React.ReactNode]]),
   ];
   const people: [string, React.ReactNode][] = [
     ["หน่วยงานที่แจ้ง", item.requester_unit || "-"],
@@ -89,7 +89,7 @@ export default async function DetailPage({ params }: { params: Promise<{ id: str
   const statusOptions = (ticket ? TICKET_STATUSES : DAILY_STATUSES).map((s) => ({ value: s, label: STATUS_LABEL[s] }));
   const updateEl = canUpdate && (
     <UpdateForm key={`${item.status}-${item.assignee_id}-${item.minutes_spent}`} id={id} statuses={statusOptions} status={item.status}
-      canAssign={ticket && u.role !== "STAFF"} staff={staff} assigneeId={item.assignee_id} minutes={item.minutes_spent} compact={wide} />
+      canAssign={ticket && u.role !== "STAFF"} staff={staff} assigneeId={item.assignee_id} minutes={item.minutes_spent} showMinutes={!ticket} compact={wide} />
   );
   const editedEl = rated?.edited_at && <p className="text-sm font-medium text-amber-700">ผู้แจ้งแก้ไขรายละเอียดหรือไฟล์แนบเมื่อ {fmtDateTime(rated.edited_at)}</p>;
   const bodyEl = <p className="whitespace-pre-wrap break-words text-sm leading-relaxed">{req.body || <span className="text-muted-foreground">ไม่มีรายละเอียด</span>}</p>;
@@ -99,18 +99,8 @@ export default async function DetailPage({ params }: { params: Promise<{ id: str
       v={{ title: item.title, description: item.description ?? "", category_id: String(rated?.category_id ?? ""), work_date: rated?.d ?? today, work_time: rated?.t ?? "00:00", requester_unit: item.requester_unit ?? "", requester_name: item.requester_name ?? "" }} />
   );
   const noteRow = (n: (typeof notes)[number]) => (
-    <div key={n.id} className="flex flex-wrap items-start gap-2 rounded-lg bg-muted px-3 py-2">
-      <div className="min-w-0 flex-1 space-y-1">
-        <Linkified text={n.body} />
-        <p className="text-xs text-muted-foreground">{n.adder ?? "-"} · {fmtDateTime(n.created_at)}{n.edited_at ? ` · แก้ไขแล้ว ${fmtDateTime(n.edited_at)}` : ""}</p>
-      </div>
-      {canUpdate && <EditNote itemId={id} noteId={n.id} body={n.body} />}
-      {canUpdate && (
-        <form action={deleteNote.bind(null, id, n.id)}>
-          <Button size="sm" variant="ghost" className="text-destructive hover:bg-red-50" aria-label="ลบข้อความ"><Trash2 aria-hidden />ลบ</Button>
-        </form>
-      )}
-    </div>
+    <NoteRow key={n.id} itemId={id} noteId={n.id} body={n.body} canEdit={canUpdate} onDelete={deleteNote.bind(null, id, n.id)}
+      meta={`${n.adder ?? "-"} · ${fmtDateTime(n.created_at)}${n.edited_at ? ` · แก้ไขแล้ว ${fmtDateTime(n.edited_at)}` : ""}`} />
   );
   const ratingEl = rated?.rating && (
     <div className="space-y-2">
@@ -131,18 +121,41 @@ export default async function DetailPage({ params }: { params: Promise<{ id: str
     </ol>
   );
   const hasStaffStuff = staffFiles.length > 0 || notes.length > 0;
-  const titleRow = (
-    <div className="flex flex-wrap items-start justify-between gap-3">
-      <div className="min-w-0 space-y-1">
-        <p className="text-sm text-muted-foreground"><span className="num">#{item.id}</span> · {ticket ? "คำขอ" : "งานปกติ"}</p>
-        <h1 className="break-words text-2xl font-bold leading-snug tracking-tight">{item.title}</h1>
-      </div>
-      <div className="flex flex-wrap items-center gap-2">
-        {canEditDaily && <DeleteItem id={id} title={item.title} />}
-        <StatusBadge status={item.status} priority={item.priority} />
-      </div>
+  const hasAnyFiles = requesterFiles.length > 0 || hasStaffStuff;
+  // One block for everything attached: what the requester sent, then what staff added, kept apart.
+  const filesEl = (
+    <div className="space-y-2">
+      {!hasAnyFiles && <p className="text-sm text-muted-foreground">ไม่มีไฟล์แนบหรือข้อความ</p>}
+      {requesterFiles.length > 0 && <p className="text-xs font-bold text-primary">จากผู้ร้องขอ</p>}
+      {requesterFiles.map((a) => fileRow(a))}
+      {hasStaffStuff && <p className={`text-xs font-bold text-primary ${requesterFiles.length ? "pt-2" : ""}`}>จากเจ้าหน้าที่</p>}
+      {staffFiles.map((a) => fileRow(a))}
+      {notes.map((n) => noteRow(n))}
     </div>
   );
+  const contactEl = ticket && list([["เบอร์ติดต่อ (ภายใน)", req.ext || "-"], ["เบอร์โทรศัพท์มือถือ", req.mobile || "-"]]);
+  const titleRow = (detailed: boolean) => {
+    const who = ticket ? [item.requester_emp_id, item.requester_name].filter(Boolean).join(" · ") : (item.reporter ?? item.requester_name);
+    const prioTone = item.priority === "URGENT" ? "red" : item.priority === "HIGH" ? "orange" : "neutral";
+    return (
+      <div className="flex flex-wrap items-start justify-between gap-3">
+        <div className="min-w-0 space-y-1">
+          <p className="text-sm text-muted-foreground"><span className="num">#{item.id}</span> · {ticket ? "คำขอ" : "งานปกติ"}{detailed && item.category ? ` · ${item.category}` : ""}</p>
+          <h1 className="break-words text-2xl font-bold leading-snug tracking-tight">{item.title}</h1>
+          {detailed && (
+            <p className="text-sm text-muted-foreground">
+              คีย์วันที่ {fmtDate(item.work_date)} เวลา {fmtTime(item.work_time)} น.{who ? ` โดย ${who}` : ""}{item.requester_unit ? ` จาก${item.requester_unit}` : ""}
+            </p>
+          )}
+        </div>
+        <div className="flex flex-wrap items-center gap-2">
+          {canEditDaily && <DeleteItem id={id} title={item.title} />}
+          {detailed && ticket && <Badge tone={prioTone}>ความสำคัญ: {PRIORITY_LABEL[item.priority]}</Badge>}
+          <StatusBadge status={item.status} priority={item.priority} priorityWord={!detailed} />
+        </div>
+      </div>
+    );
+  };
   const top = (
     <div className="flex flex-wrap items-center justify-between gap-3">
       <BackLink />
@@ -160,24 +173,20 @@ export default async function DetailPage({ params }: { params: Promise<{ id: str
         <div className="grid items-start gap-4 xl:grid-cols-[minmax(0,1fr)_20rem]">
           <Card>
             <CardContent className="space-y-6">
-              {titleRow}
+              {titleRow(false)}
               <div className="grid gap-8 border-t border-border pt-6 lg:grid-cols-2 lg:gap-0 lg:divide-x lg:divide-border">
                 <div className="min-w-0 space-y-6 lg:pr-8">
                   <section><h2 className={h}>ข้อมูลงาน</h2>{list(factsWide)}</section>
                   <section className="border-t border-border pt-6"><h2 className={h}>ผู้เกี่ยวข้อง</h2>{list(people)}</section>
+                  {contactEl && <section className="border-t border-border pt-6"><h2 className={h}>ติดต่อผู้ร้องขอ</h2>{contactEl}</section>}
                   {purposeEl && <section className="border-t border-border pt-6"><h2 className={h}>วัตถุประสงค์</h2>{purposeEl}</section>}
                   <section className="border-t border-border pt-6"><h2 className={h}>รายละเอียดงาน</h2>{editedEl}{bodyEl}</section>
                 </div>
                 <div className="min-w-0 space-y-6 lg:pl-8">
                   <section><h2 className={h}>ประวัติสถานะ</h2>{historyEl}</section>
-                  <section className="space-y-2 border-t border-border pt-6">
+                  <section className="border-t border-border pt-6">
                     <h2 className={h}>ไฟล์แนบและข้อความ</h2>
-                    {requesterFiles.length === 0 && !hasStaffStuff && <p className="text-sm text-muted-foreground">ไม่มีไฟล์แนบหรือข้อความ</p>}
-                    {requesterFiles.length > 0 && <p className="text-xs font-bold text-primary">จากผู้ร้องขอ</p>}
-                    {requesterFiles.map((a) => fileRow(a))}
-                    {hasStaffStuff && <p className="pt-1 text-xs font-bold text-primary">จากเจ้าหน้าที่</p>}
-                    {staffFiles.map((a) => fileRow(a))}
-                    {notes.map((n) => noteRow(n))}
+                    {filesEl}
                   </section>
                   {ratingEl && <section className="border-t border-border pt-6"><h2 className={h}>ความพึงพอใจของผู้แจ้ง</h2>{ratingEl}</section>}
                 </div>
@@ -202,7 +211,7 @@ export default async function DetailPage({ params }: { params: Promise<{ id: str
       {top}
 
       <Card>
-        <CardContent>{titleRow}</CardContent>
+        <CardContent>{titleRow(true)}</CardContent>
       </Card>
 
       <div className="grid items-start gap-4 lg:grid-cols-3">
@@ -221,23 +230,16 @@ export default async function DetailPage({ params }: { params: Promise<{ id: str
             </CardContent>
             {editDailyEl}
           </Card>
-          {requesterFiles.length > 0 && (
+          {contactEl && (
             <Card>
-              <CardHeader><CardTitle>ไฟล์แนบจากผู้ร้องขอ</CardTitle></CardHeader>
-              <CardContent className="space-y-2">
-                {requesterFiles.map((a) => fileRow(a))}
-              </CardContent>
+              <CardHeader><CardTitle>ติดต่อผู้ร้องขอ</CardTitle></CardHeader>
+              <CardContent>{contactEl}</CardContent>
             </Card>
           )}
-          {hasStaffStuff && (
-            <Card>
-              <CardHeader><CardTitle>ไฟล์แนบและข้อความจากเจ้าหน้าที่</CardTitle></CardHeader>
-              <CardContent className="space-y-2">
-                {staffFiles.map((a) => fileRow(a))}
-                {notes.map((n) => noteRow(n))}
-              </CardContent>
-            </Card>
-          )}
+          <Card>
+            <CardHeader><CardTitle>ไฟล์แนบและข้อความ</CardTitle></CardHeader>
+            <CardContent>{filesEl}</CardContent>
+          </Card>
           {ratingEl && (
             <Card>
               <CardHeader><CardTitle>ความพึงพอใจของผู้แจ้ง</CardTitle></CardHeader>

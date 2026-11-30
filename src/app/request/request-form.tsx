@@ -96,7 +96,8 @@ export default function RequestForm({ categories, staff, requester, sections, de
           <div className="grid gap-4 sm:grid-cols-2">
             <Field label="หน่วยงาน *" htmlFor="requester_unit"><Input id="requester_unit" name="requester_unit" list="sections" defaultValue={defaultUnit} autoComplete="off" required maxLength={100} placeholder="เลือกจากรายการ หรือพิมพ์เอง" />
               <datalist id="sections">{sections.map((s) => <option key={s} value={s} />)}</datalist></Field>
-            <Field label="เบอร์โทรติดต่อกลับ *" htmlFor="phone" hint="ระบุเบอร์ภายใน หรือมือถือที่ติดต่อได้"><Input id="phone" name="phone" type="tel" autoComplete="tel" required maxLength={50} /></Field>
+            <Field label="เบอร์ติดต่อ (ภายใน)" htmlFor="phone_ext" hint="กรอกเบอร์ภายในหรือเบอร์มือถืออย่างน้อยหนึ่งเบอร์"><Input id="phone_ext" name="phone_ext" type="tel" maxLength={50} /></Field>
+            <Field label="เบอร์โทรศัพท์มือถือ" htmlFor="phone_mobile"><Input id="phone_mobile" name="phone_mobile" type="tel" autoComplete="tel" maxLength={50} /></Field>
           </div>
         </fieldset>
         {state?.error && <p role="alert" className="rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm font-medium text-red-800">{state.error}</p>}
