@@ -42,7 +42,7 @@ export async function listQueue(limit: number): Promise<{ rows: Row[]; total: nu
   return { rows: await withNames(rows), total: n };
 }
 
-export type Filters = { type?: string; status?: string; search?: string; from?: string; to?: string; userId?: number;
+export type Filters = { type?: string; status?: string | string[]; search?: string; from?: string; to?: string; userId?: number;
   field?: string; priority?: string; assignee?: string; category?: string };
 
 export async function listItems(u: User, f: Filters, limit = 200): Promise<Row[]> {
@@ -50,7 +50,9 @@ export async function listItems(u: User, f: Filters, limit = 200): Promise<Row[]
   const where: string[] = ["TRUE"];
   const add = (sql: string, v: unknown) => { params.push(v); where.push(sql.replaceAll("?",`$${params.length}`)); };
   if (f.type === "TICKET" || f.type === "DAILY") add("w.type = ?", f.type);
-  if (f.status) add("w.status = ?", f.status);
+  // "เสร็จสิ้น" (CLOSED) also covers routine work finished as DONE.
+  const sts = [f.status ?? []].flat().filter(Boolean).flatMap((s) => (s === "CLOSED" ? ["CLOSED", "DONE"] : [s]));
+  if (sts.length) add("w.status = ANY(?::text[])", sts);
   if (f.search) {
     if (f.field === "id") { const n = parseInt(f.search.replace("#", ""), 10); add("w.id = ?::int", Number.isFinite(n) && n < 2147483647 ? n : 0); }
     else if (f.field === "requester") {

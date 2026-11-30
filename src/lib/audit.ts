@@ -9,7 +9,7 @@ export const requesterActor = (emp: string): Actor => ({ id: null, label: `ผ�
 /** Action codes -> Thai labels shown on the audit page. */
 export const AUDIT_LABEL: Record<string, string> = {
   login: "เข้าสู่ระบบ", login_failed: "เข้าสู่ระบบไม่สำเร็จ", requester_login: "ผู้แจ้งเข้าสู่ระบบ", requester_login_failed: "ผู้แจ้งเข้าสู่ระบบไม่สำเร็จ",
-  item_create: "สร้างงาน", item_update: "อัปเดตงาน", item_edit: "แก้ไขรายละเอียดงาน", item_claim: "รับงาน", request_submit: "ส่งคำขอ", rating: "ให้คะแนน", request_edit: "ผู้แจ้งแก้ไขคำขอ", template_save: "บันทึกเทมเพลตคำขอ", template_delete: "ลบเทมเพลตคำขอ",
+  item_create: "สร้างงาน", item_update: "อัปเดตงาน", item_edit: "แก้ไขรายละเอียดงาน", item_delete: "ลบงานปกติ", item_claim: "รับงาน", request_submit: "ส่งคำขอ", rating: "ให้คะแนน", request_edit: "ผู้แจ้งแก้ไขคำขอ", template_save: "บันทึกเทมเพลตคำขอ", template_delete: "ลบเทมเพลตคำขอ",
   file_add: "แนบไฟล์", file_delete: "ลบไฟล์", note_add: "แนบข้อความ", note_delete: "ลบข้อความ", note_edit: "แก้ไขข้อความ", file_edit: "แก้ไขไฟล์แนบ",
   user_create: "เพิ่มผู้ใช้", user_update: "แก้ไขผู้ใช้", notify_token: "รหัสแจ้งเตือน Windows", category_create: "เพิ่มหมวดหมู่", category_update: "แก้ไขหมวดหมู่", category_delete: "ลบหมวดหมู่",
 };

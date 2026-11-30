@@ -66,11 +66,12 @@ export async function createItem(_: FormState, f: FormData): Promise<FormState> 
   redirect(`/tasks/${rows[0].id}`);
 }
 
-export async function updateTicket(id: number, f: FormData) {
+/**
+ * Saves ONE field of the update card the moment it changes (status, assignee or minutes); the other two keep their stored values.
+ * On a ticket, moving to in-progress / done / closed makes the person who clicked the owner, and waiting / cancelled clears the owner.
+ */
+export async function updateTicket(id: number, field: "status" | "assignee" | "minutes", value: string) {
   const u = await requireUser();
-  const status = str(f, "status");
-  const minutes = Math.max(0, Math.min(100000, parseInt(str(f, "minutes")) || 0));
-  const assignee = parseInt(str(f, "assignee_id")) || null;
   const c = await pool.connect();
   const changes: string[] = [];
   try {
@@ -80,34 +81,57 @@ export async function updateTicket(id: number, f: FormData) {
       `SELECT status, type, assignee_id, minutes_spent FROM work_items WHERE id=$1
          AND ($2::boolean OR reporter_id=$3 OR assignee_id=$3) FOR UPDATE`, [id, u.role !== "STAFF", u.id]);
     if (!cur.rows[0]) { await c.query("ROLLBACK"); return; }
-    const ticket = cur.rows[0].type === "TICKET";
-    const allowed = ticket ? ["OPEN", "IN_PROGRESS", "RESOLVED", "CLOSED", "CANCELLED"] : ["IN_PROGRESS", "DONE", "CANCELLED"];
-    if (!oneOf(status, allowed as readonly string[])) { await c.query("ROLLBACK"); return; }
-    const setAssignee = ticket && u.role !== "STAFF"; // only tickets have a hand-picked assignee
-    const upd = await c.query(
-      `UPDATE work_items SET status=$2, minutes_spent=$3, updated_at=now(),
-         -- Moving a ticket to "in progress" without an owner makes the person doing it the owner (same as "รับงาน"),
-         -- so it can never sit in progress with nobody assigned.
-         assignee_id = COALESCE(CASE WHEN $4::boolean THEN $5::int ELSE assignee_id END,
-                                CASE WHEN $2='IN_PROGRESS' AND $7::boolean THEN $6::int END),
+    const before = cur.rows[0];
+    const ticket = before.type === "TICKET";
+    let status: string = before.status;
+    let assignee: number | null = before.assignee_id;
+    let minutes: number = before.minutes_spent;
+    if (field === "status") {
+      const allowed = ticket ? ["OPEN", "IN_PROGRESS", "RESOLVED", "CLOSED", "CANCELLED"] : ["IN_PROGRESS", "DONE", "CANCELLED"];
+      if (!oneOf(value, allowed as readonly string[])) { await c.query("ROLLBACK"); return; }
+      status = value;
+      if (ticket) assignee = ["IN_PROGRESS", "RESOLVED", "CLOSED"].includes(status) ? u.id : null;
+    } else if (field === "assignee") {
+      if (!ticket || u.role === "STAFF") { await c.query("ROLLBACK"); return; } // only managers hand-pick an owner
+      assignee = parseInt(value) || null;
+    } else if (field === "minutes") {
+      minutes = Math.max(0, Math.min(100000, parseInt(value) || 0));
+    } else { await c.query("ROLLBACK"); return; }
+    await c.query(
+      `UPDATE work_items SET status=$2, minutes_spent=$3, assignee_id=$4, updated_at=now(),
          started_at  = CASE WHEN $2='IN_PROGRESS' AND started_at IS NULL THEN now() ELSE started_at END,
          resolved_at = CASE WHEN $2 IN ('RESOLVED','CLOSED','DONE') THEN COALESCE(resolved_at, now()) ELSE NULL END
-       WHERE id=$1 RETURNING assignee_id`, [id, status, minutes, setAssignee, assignee, u.id, ticket]);
-    const before = cur.rows[0];
-    const newAssignee: number | null = upd.rows[0].assignee_id;
+       WHERE id=$1`, [id, status, minutes, assignee]);
     if (before.status !== status) changes.push(`สถานะ: ${STATUS_LABEL[before.status]} → ${STATUS_LABEL[status]}`);
-    if (before.assignee_id !== newAssignee) {
-      const names = new Map((await c.query("SELECT id, name FROM users WHERE id = ANY($1::int[])", [[before.assignee_id, newAssignee].filter(Boolean)])).rows.map((r) => [r.id, r.name]));
-      changes.push(`ผู้รับผิดชอบ: ${names.get(before.assignee_id) ?? "-"} → ${names.get(newAssignee) ?? "-"}`);
+    if (before.assignee_id !== assignee) {
+      const names = new Map((await c.query("SELECT id, name FROM users WHERE id = ANY($1::int[])", [[before.assignee_id, assignee].filter(Boolean)])).rows.map((r) => [r.id, r.name]));
+      changes.push(`ผู้รับผิดชอบ: ${names.get(before.assignee_id) ?? "-"} → ${names.get(assignee) ?? "-"}`);
     }
     if (before.minutes_spent !== minutes) changes.push(`เวลาที่ใช้: ${before.minutes_spent} → ${minutes} นาที`);
-    if (cur.rows[0].status !== status)
+    if (before.status !== status)
       await c.query("INSERT INTO work_item_status_log (work_item_id,from_status,to_status,changed_by) VALUES ($1,$2,$3,$4)",
-        [id, cur.rows[0].status, status, u.id]);
+        [id, before.status, status, u.id]);
     await c.query("COMMIT");
   } catch (e) { await c.query("ROLLBACK"); throw e; } finally { c.release(); }
   if (changes.length) await audit(staffActor(u), "item_update", `#${id}`, changes.join("; "));
   revalidatePath("/", "layout");
+}
+
+/** Only routine work can be deleted (requests stay on record). Same permission rule as editing: managers/admins any, staff their own. */
+export async function deleteDaily(id: number) {
+  const u = await requireUser();
+  const r = await q<{ title: string }>(
+    `DELETE FROM work_items WHERE id=$1 AND type='DAILY' AND ($2::boolean OR reporter_id=$3 OR assignee_id=$3) RETURNING title`,
+    [id, u.role !== "STAFF", u.id]);
+  if (r[0]) await audit(staffActor(u), "item_delete", `#${id}`, r[0].title);
+  revalidatePath("/", "layout");
+  redirect("/tasks");
+}
+
+export async function setDetailLayout(layout: string) {
+  const u = await requireUser();
+  await q("UPDATE users SET detail_layout=$2 WHERE id=$1", [u.id, layout === "wide" ? "wide" : "classic"]);
+  revalidatePath("/tasks/[id]", "page");
 }
 
 export async function claimTicket(id: number) {

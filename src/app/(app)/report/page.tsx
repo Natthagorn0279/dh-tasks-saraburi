@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { requireUser } from "@/lib/auth";
 import { listItems } from "@/lib/items";
-import { STATUS_LABEL, PRIORITY_LABEL, fmtDate, fmtTime, todayBkk } from "@/lib/labels";
+import { STATUS_LABEL, FILTER_STATUSES, PRIORITY_LABEL, fmtDate, fmtTime, todayBkk } from "@/lib/labels";
 import { StatusBadge } from "@/components/badge";
 import { Select } from "@/components/ui/select";
 import { DatePicker } from "@/components/ui/date-picker";
@@ -61,7 +61,7 @@ export default async function ReportPage({ searchParams }: { searchParams: SP })
           <label className="label label-accent" htmlFor="status">สถานะ</label>
           <Select id="status" name="status" defaultValue={status} className="w-full">
             <option value="">ทั้งหมด</option>
-            {Object.entries(STATUS_LABEL).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
+            {FILTER_STATUSES.map((k) => <option key={k} value={k}>{STATUS_LABEL[k]}</option>)}
           </Select>
         </div>
         <div>

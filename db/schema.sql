@@ -171,3 +171,6 @@ CREATE TRIGGER dh_notify_files AFTER INSERT OR UPDATE OR DELETE ON attachments F
 -- Display order of categories (the order staff set in settings; used by every category dropdown).
 ALTER TABLE categories ADD COLUMN IF NOT EXISTS sort_order int NOT NULL DEFAULT 0;
 UPDATE categories c SET sort_order = r.n FROM (SELECT id, row_number() OVER (ORDER BY name) AS n FROM categories) r WHERE c.id = r.id AND NOT EXISTS (SELECT 1 FROM categories WHERE sort_order > 0);
+
+-- Which layout of the work detail page each staff member prefers.
+ALTER TABLE users ADD COLUMN IF NOT EXISTS detail_layout text NOT NULL DEFAULT 'classic';

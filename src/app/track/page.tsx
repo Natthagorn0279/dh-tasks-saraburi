@@ -45,7 +45,7 @@ export default async function TrackPage() {
   return (
     <>
       <PublicHeader />
-      <main className="mx-auto max-w-2xl space-y-6 px-4 py-8">
+      <main className="mx-auto max-w-5xl space-y-6 px-4 py-8">
         <div className="space-y-1">
           <h1 className="text-2xl font-bold tracking-tight">ติดตามงาน</h1>
           <p className="text-muted-foreground">คำขอทั้งหมดของ <strong className="text-foreground">{names.get(emp) ?? emp}</strong> (รหัส {emp}) กดที่รายการเพื่อดูประวัติ</p>
@@ -64,81 +64,89 @@ export default async function TrackPage() {
                     </span>
                     <StatusBadge status={r.status} priority={r.priority} />
                   </summary>
-                  <div className="space-y-4 border-t border-border p-4">
-                    <dl className="grid gap-x-6 gap-y-3 sm:grid-cols-2">
-                      {([
-                        ["สถานะ", STATUS_LABEL[r.status]],
-                        ["ผู้ดำเนินการ", r.assignee ?? "ยังไม่มีผู้รับงาน"],
-                        ["ความเร่งด่วน", PRIORITY_LABEL[r.priority]],
-                        ["แจ้งเมื่อ", fmtDateTime(r.created_at)],
-                      ] as [string, string][]).map(([k, v]) => (
-                        <div key={k}><dt className="text-xs text-muted-foreground">{k}</dt><dd className="text-sm font-medium">{v}</dd></div>
-                      ))}
-                    </dl>
-                    {(() => {
-                      const t = splitRequest(r.description);
-                      const mine = files.filter((a) => a.work_item_id === r.id);
-                      return (
-                        <div className="space-y-3">
+                  {(() => {
+                    const t = splitRequest(r.description);
+                    const all = files.filter((a) => a.work_item_id === r.id);
+                    const mine = all.filter((a) => a.by_requester);
+                    const staffFiles = all.filter((a) => !a.by_requester);
+                    const myNotes = notes.filter((n) => n.work_item_id === r.id);
+                    const editable = r.status === "OPEN" || r.status === "IN_PROGRESS";
+                    const fileLine = (a: (typeof all)[number], canDelete: boolean) => (
+                      <p key={a.id} className="flex items-center gap-2"><Paperclip className="size-4 shrink-0 text-muted-foreground" aria-hidden />
+                        <a className="min-w-0 break-all font-medium text-primary underline" href={`${base}/attachments/${a.id}`}>{a.filename}</a>
+                        <span className="shrink-0 text-xs text-muted-foreground">{fmtSize(a.size)}</span>
+                        {canDelete && editable && (
+                          <form action={deleteRequestFile.bind(null, r.id, a.id)} className="ml-auto">
+                            <Button size="sm" variant="ghost" className="text-destructive hover:bg-red-50" aria-label={`ลบไฟล์ ${a.filename}`}><Trash2 aria-hidden />ลบ</Button>
+                          </form>
+                        )}</p>
+                    );
+                    return (
+                      // The request (which can be long) on the left; what staff did about it sits beside it so it stays in view.
+                      <div className="grid gap-5 border-t border-border p-4 lg:grid-cols-[minmax(0,1fr)_20rem]">
+                        <div className="min-w-0 space-y-4">
                           <div className="space-y-1 rounded-lg bg-muted px-3 py-2 text-sm">
                             {t.purpose && <p><span className="text-muted-foreground">วัตถุประสงค์: </span>{t.purpose}</p>}
                             {t.body && <p className="whitespace-pre-wrap break-words">{t.body}</p>}
                             <p className="text-xs text-muted-foreground">{r.requester_unit}{t.phone ? ` · โทร ${t.phone}` : ""}{r.edited_at ? ` · แก้ไขล่าสุด ${fmtDateTime(r.edited_at)}` : ""}</p>
                           </div>
-                          {(r.status === "OPEN" || r.status === "IN_PROGRESS") && (
+                          {editable && (
                             <details className="rounded-xl border border-border">
                               <summary className="flex cursor-pointer items-center gap-2 px-4 py-2.5 text-sm font-semibold hover:bg-muted/50"><Pencil className="size-4" aria-hidden />แก้ไขรายละเอียดและไฟล์แนบ</summary>
                               <EditForm key={r.edited_at ?? "0"} id={r.id} title={r.title} unit={r.requester_unit} phone={t.phone} purpose={t.purpose} body={t.body} canAttach={mine.length < MAX_FILES_PER_ITEM} />
                             </details>
                           )}
+                          {mine.length > 0 && (
+                            <div className="space-y-1.5 text-sm">
+                              <p className="text-xs text-muted-foreground">ไฟล์ที่คุณแนบ</p>
+                              {mine.map((a) => fileLine(a, true))}
+                            </div>
+                          )}
+                          {(r.status === "RESOLVED" || r.status === "CLOSED") && (
+                            <form action={rateRequest.bind(null, r.id)} className="space-y-3 rounded-xl border border-border bg-muted/40 p-4">
+                              <div>
+                                <p className="font-semibold">{r.rating ? "ขอบคุณสำหรับคะแนนของคุณ" : "งานนี้เสร็จแล้ว คุณพอใจกับการดำเนินการแค่ไหน"}</p>
+                                <p className="text-sm text-muted-foreground">{r.rating ? "ถ้าเปลี่ยนใจ แก้คะแนนแล้วกดส่งอีกครั้งได้" : "คะแนนช่วยให้กลุ่มงานปรับปรุงการให้บริการ"}</p>
+                              </div>
+                              <StarRating name="rating" defaultValue={r.rating ?? 0} />
+                              <Textarea name="comment" rows={2} maxLength={500} defaultValue={r.rating_comment} placeholder="ข้อเสนอแนะเพิ่มเติม (ไม่บังคับ)" aria-label="ข้อเสนอแนะเพิ่มเติม" />
+                              <Button size="sm">{r.rating ? "แก้ไขคะแนน" : "ส่งคะแนน"}</Button>
+                            </form>
+                          )}
                         </div>
-                      );
-                    })()}
-                    {(files.some((a) => a.work_item_id === r.id) || notes.some((n) => n.work_item_id === r.id)) && (
-                      <div className="space-y-1.5 text-sm">
-                        {files.some((a) => a.work_item_id === r.id && a.by_requester) && <p className="text-xs text-muted-foreground">ไฟล์ที่คุณแนบ</p>}
-                        {files.filter((a) => a.work_item_id === r.id && a.by_requester).map((a) => (
-                          <p key={a.id} className="flex items-center gap-2"><Paperclip className="size-4 shrink-0 text-muted-foreground" aria-hidden />
-                            <a className="break-all font-medium text-primary underline" href={`${base}/attachments/${a.id}`}>{a.filename}</a>
-                            <span className="text-xs text-muted-foreground">{fmtSize(a.size)}</span>
-                            {(r.status === "OPEN" || r.status === "IN_PROGRESS") && (
-                              <form action={deleteRequestFile.bind(null, r.id, a.id)} className="ml-auto">
-                                <Button size="sm" variant="ghost" className="text-destructive hover:bg-red-50" aria-label={`ลบไฟล์ ${a.filename}`}><Trash2 aria-hidden />ลบ</Button>
-                              </form>
-                            )}</p>
-                        ))}
-                        {(files.some((a) => a.work_item_id === r.id && !a.by_requester) || notes.some((n) => n.work_item_id === r.id)) && <p className="pt-1 text-xs text-muted-foreground">ไฟล์แนบและข้อความจากเจ้าหน้าที่</p>}
-                        {files.filter((a) => a.work_item_id === r.id && !a.by_requester).map((a) => (
-                          <p key={a.id} className="flex items-center gap-2"><Paperclip className="size-4 shrink-0 text-muted-foreground" aria-hidden />
-                            <a className="break-all font-medium text-primary underline" href={`${base}/attachments/${a.id}`}>{a.filename}</a>
-                            <span className="text-xs text-muted-foreground">{fmtSize(a.size)}</span></p>
-                        ))}
-                        {notes.filter((n) => n.work_item_id === r.id).map((n) => (
-                          <div key={n.id} className="rounded-lg bg-muted px-3 py-2"><Linkified text={n.body} /></div>
-                        ))}
+                        <aside className="min-w-0 space-y-4 lg:border-l lg:border-border lg:pl-5" aria-label="สถานะและความคืบหน้า">
+                          <dl className="grid grid-cols-2 gap-x-4 gap-y-3 lg:grid-cols-1">
+                            {([
+                              ["สถานะ", STATUS_LABEL[r.status]],
+                              ["ผู้ดำเนินการ", r.assignee ?? "ยังไม่มีผู้รับงาน"],
+                              ["ความเร่งด่วน", PRIORITY_LABEL[r.priority]],
+                              ["แจ้งเมื่อ", fmtDateTime(r.created_at)],
+                            ] as [string, string][]).map(([k, v]) => (
+                              <div key={k}><dt className="text-xs text-muted-foreground">{k}</dt><dd className="text-sm font-medium">{v}</dd></div>
+                            ))}
+                          </dl>
+                          {(staffFiles.length > 0 || myNotes.length > 0) && (
+                            <div className="space-y-1.5 border-t border-border pt-4 text-sm">
+                              <p className="text-xs text-muted-foreground">ไฟล์แนบและข้อความจากเจ้าหน้าที่</p>
+                              {staffFiles.map((a) => fileLine(a, false))}
+                              {myNotes.map((n) => (
+                                <div key={n.id} className="rounded-lg bg-muted px-3 py-2"><Linkified text={n.body} /></div>
+                              ))}
+                            </div>
+                          )}
+                          <ol className="space-y-3 border-l-2 border-border pl-4">
+                            {logs.filter((l) => l.work_item_id === r.id).map((l, i) => (
+                              <li key={i} className="relative text-sm">
+                                <span className="absolute -left-[1.4rem] top-1.5 size-2.5 rounded-full bg-primary ring-4 ring-card" aria-hidden />
+                                <p className="font-bold">{l.from_status ? `${STATUS_LABEL[l.from_status]} → ` : "รับคำขอ: "}{STATUS_LABEL[l.to_status]}</p>
+                                <p className="text-xs text-muted-foreground">{fmtDateTime(l.changed_at)}</p>
+                              </li>
+                            ))}
+                          </ol>
+                        </aside>
                       </div>
-                    )}
-                    {(r.status === "RESOLVED" || r.status === "CLOSED") && (
-                      <form action={rateRequest.bind(null, r.id)} className="space-y-3 rounded-xl border border-border bg-muted/40 p-4">
-                        <div>
-                          <p className="font-semibold">{r.rating ? "ขอบคุณสำหรับคะแนนของคุณ" : "งานนี้เสร็จแล้ว คุณพอใจกับการดำเนินการแค่ไหน"}</p>
-                          <p className="text-sm text-muted-foreground">{r.rating ? "ถ้าเปลี่ยนใจ แก้คะแนนแล้วกดส่งอีกครั้งได้" : "คะแนนช่วยให้กลุ่มงานปรับปรุงการให้บริการ"}</p>
-                        </div>
-                        <StarRating name="rating" defaultValue={r.rating ?? 0} />
-                        <Textarea name="comment" rows={2} maxLength={500} defaultValue={r.rating_comment} placeholder="ข้อเสนอแนะเพิ่มเติม (ไม่บังคับ)" aria-label="ข้อเสนอแนะเพิ่มเติม" />
-                        <Button size="sm">{r.rating ? "แก้ไขคะแนน" : "ส่งคะแนน"}</Button>
-                      </form>
-                    )}
-                    <ol className="space-y-3 border-l-2 border-border pl-4">
-                      {logs.filter((l) => l.work_item_id === r.id).map((l, i) => (
-                        <li key={i} className="relative text-sm">
-                          <span className="absolute -left-[1.4rem] top-1.5 size-2.5 rounded-full bg-primary ring-4 ring-card" aria-hidden />
-                          <p className="font-bold">{l.from_status ? `${STATUS_LABEL[l.from_status]} → ` : "รับคำขอ: "}{STATUS_LABEL[l.to_status]}</p>
-                          <p className="text-xs text-muted-foreground">{fmtDateTime(l.changed_at)}</p>
-                        </li>
-                      ))}
-                    </ol>
-                  </div>
+                    );
+                  })()}
                 </details>
               </Card>
             ))}

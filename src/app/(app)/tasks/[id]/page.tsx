@@ -15,9 +15,9 @@ import { splitRequest } from "@/lib/request-text";
 import { StatusBadge } from "@/components/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Field } from "@/components/ui/label";
-import { Select } from "@/components/ui/select";
-import { updateTicket } from "@/app/actions";
+import UpdateForm from "./update-form";
+import DeleteItem from "./delete-item";
+import LayoutToggle from "./layout-toggle";
 import { Paperclip, Trash2 } from "lucide-react";
 import { Stars } from "@/components/star-rating";
 
@@ -27,7 +27,8 @@ export default async function DetailPage({ params }: { params: Promise<{ id: str
   const item = Number.isInteger(id) ? await getItem(u, id) : undefined;
   if (!item) notFound();
 
-  const [files, notes] = await Promise.all([listAttachments([id]), listNotes([id])]);
+  const [files, notes, [pref]] = await Promise.all([listAttachments([id]), listNotes([id]), q<{ detail_layout: string }>("SELECT detail_layout FROM users WHERE id = $1", [u.id])]);
+  const wide = pref?.detail_layout === "wide";
   const [rated] = await q<{ rating: number | null; rating_comment: string; rated_at: string | null; edited_at: string | null; category_id: number | null; d: string; t: string }>("SELECT rating, rating_comment, rated_at, edited_at, category_id, work_date::text AS d, left(work_time::text, 5) AS t FROM work_items WHERE id = $1", [id]);
   const [log, staff] = await Promise.all([
     q<{ from_status: string | null; to_status: string; who: string; changed_at: string }>(
@@ -75,7 +76,7 @@ export default async function DetailPage({ params }: { params: Promise<{ id: str
     ["ผู้รับผิดชอบ", item.assignee ?? (ticket ? <span className="italic text-muted-foreground">ยังไม่มีผู้รับงาน</span> : "-")],
   ];
   const list = (rows: [string, React.ReactNode][]) => (
-    <dl className="grid gap-x-6 gap-y-3 sm:grid-cols-2">
+    <dl className={wide ? "grid gap-y-3" : "grid gap-x-6 gap-y-3 sm:grid-cols-2"}>
       {rows.map(([k, v]) => (
         <div key={k} className="min-w-0">
           <dt className="text-xs font-bold text-primary">{k}</dt>
@@ -85,38 +86,132 @@ export default async function DetailPage({ params }: { params: Promise<{ id: str
     </dl>
   );
 
+  const statusOptions = (ticket ? TICKET_STATUSES : DAILY_STATUSES).map((s) => ({ value: s, label: STATUS_LABEL[s] }));
+  const updateEl = canUpdate && (
+    <UpdateForm key={`${item.status}-${item.assignee_id}-${item.minutes_spent}`} id={id} statuses={statusOptions} status={item.status}
+      canAssign={ticket && u.role !== "STAFF"} staff={staff} assigneeId={item.assignee_id} minutes={item.minutes_spent} compact={wide} />
+  );
+  const editedEl = rated?.edited_at && <p className="text-sm font-medium text-amber-700">ผู้แจ้งแก้ไขรายละเอียดหรือไฟล์แนบเมื่อ {fmtDateTime(rated.edited_at)}</p>;
+  const bodyEl = <p className="whitespace-pre-wrap break-words text-sm leading-relaxed">{req.body || <span className="text-muted-foreground">ไม่มีรายละเอียด</span>}</p>;
+  const purposeEl = req.purpose && <p className="whitespace-pre-wrap break-words text-sm leading-relaxed">{req.purpose}</p>;
+  const editDailyEl = canEditDaily && (
+    <EditDaily key={`${item.title}|${item.description}|${rated?.d}|${rated?.t}|${item.requester_unit}|${item.requester_name}|${rated?.category_id}`} id={id} categories={cats} today={today}
+      v={{ title: item.title, description: item.description ?? "", category_id: String(rated?.category_id ?? ""), work_date: rated?.d ?? today, work_time: rated?.t ?? "00:00", requester_unit: item.requester_unit ?? "", requester_name: item.requester_name ?? "" }} />
+  );
+  const noteRow = (n: (typeof notes)[number]) => (
+    <div key={n.id} className="flex flex-wrap items-start gap-2 rounded-lg bg-muted px-3 py-2">
+      <div className="min-w-0 flex-1 space-y-1">
+        <Linkified text={n.body} />
+        <p className="text-xs text-muted-foreground">{n.adder ?? "-"} · {fmtDateTime(n.created_at)}{n.edited_at ? ` · แก้ไขแล้ว ${fmtDateTime(n.edited_at)}` : ""}</p>
+      </div>
+      {canUpdate && <EditNote itemId={id} noteId={n.id} body={n.body} />}
+      {canUpdate && (
+        <form action={deleteNote.bind(null, id, n.id)}>
+          <Button size="sm" variant="ghost" className="text-destructive hover:bg-red-50" aria-label="ลบข้อความ"><Trash2 aria-hidden />ลบ</Button>
+        </form>
+      )}
+    </div>
+  );
+  const ratingEl = rated?.rating && (
+    <div className="space-y-2">
+      <p className="flex items-center gap-2"><Stars value={rated.rating} className="[&_svg]:size-5" /><span className="font-semibold">{rated.rating}/5</span>
+        {rated.rated_at && <span className="text-xs text-muted-foreground">{fmtDateTime(rated.rated_at)}</span>}</p>
+      {rated.rating_comment && <p className="whitespace-pre-wrap break-words rounded-lg bg-muted px-3 py-2 text-sm">{rated.rating_comment}</p>}
+    </div>
+  );
+  const historyEl = (
+    <ol className="space-y-4 border-l-2 border-border pl-4">
+      {log.map((l, i) => (
+        <li key={i} className="relative text-sm">
+          <span className="absolute -left-[1.4rem] top-1.5 size-2.5 rounded-full bg-primary ring-4 ring-card" aria-hidden />
+          <p className="font-bold">{l.from_status ? `${STATUS_LABEL[l.from_status]} → ` : "สร้างเป็น "}{STATUS_LABEL[l.to_status]}</p>
+          <p className="text-xs text-muted-foreground">{fmtDateTime(l.changed_at)} · {l.who}</p>
+        </li>
+      ))}
+    </ol>
+  );
+  const hasStaffStuff = staffFiles.length > 0 || notes.length > 0;
+  const titleRow = (
+    <div className="flex flex-wrap items-start justify-between gap-3">
+      <div className="min-w-0 space-y-1">
+        <p className="text-sm text-muted-foreground"><span className="num">#{item.id}</span> · {ticket ? "คำขอ" : "งานปกติ"}</p>
+        <h1 className="break-words text-2xl font-bold leading-snug tracking-tight">{item.title}</h1>
+      </div>
+      <div className="flex flex-wrap items-center gap-2">
+        {canEditDaily && <DeleteItem id={id} title={item.title} />}
+        <StatusBadge status={item.status} priority={item.priority} />
+      </div>
+    </div>
+  );
+  const top = (
+    <div className="flex flex-wrap items-center justify-between gap-3">
+      <BackLink />
+      <LayoutToggle value={wide ? "wide" : "classic"} />
+    </div>
+  );
+
+  if (wide) {
+    const h = "mb-3 text-base font-semibold";
+    return (
+      <div className="space-y-4 lg:relative lg:left-1/2 lg:w-[min(calc(100vw-3rem),1800px)] lg:-translate-x-1/2">
+        {top}
+        <Card>
+          <CardContent className="space-y-6">
+            {titleRow}
+            <div className="grid gap-6 border-t border-border pt-6 md:grid-cols-2 xl:grid-cols-[1.6fr_1fr_1fr_1fr]">
+              <section className="min-w-0 space-y-4 md:col-span-2 xl:col-span-1">
+                {purposeEl && <div><h2 className={h}>วัตถุประสงค์</h2>{purposeEl}</div>}
+                <div><h2 className={h}>รายละเอียดงาน</h2>{editedEl}{bodyEl}</div>
+              </section>
+              <section className="min-w-0"><h2 className={h}>ข้อมูลงาน</h2>{list(facts)}</section>
+              <section className="min-w-0"><h2 className={h}>ผู้เกี่ยวข้อง</h2>{list(people)}</section>
+              {canUpdate && (
+                <section className="min-w-0 space-y-4 md:col-span-2 xl:col-span-1"><h2 className={h}>อัปเดตงาน</h2>{updateEl}<AttachForm itemId={id} /></section>
+              )}
+            </div>
+            {editDailyEl && <div className="-mx-5 -mb-5 mt-2">{editDailyEl}</div>}
+          </CardContent>
+          <div className="grid gap-6 border-t border-border p-5 md:grid-cols-2">
+            <section className="min-w-0 space-y-2">
+              <h2 className={h}>ไฟล์แนบและข้อความ</h2>
+              {requesterFiles.length === 0 && !hasStaffStuff && <p className="text-sm text-muted-foreground">ไม่มีไฟล์แนบหรือข้อความ</p>}
+              {requesterFiles.length > 0 && <p className="text-xs font-bold text-primary">จากผู้ร้องขอ</p>}
+              {requesterFiles.map((a) => fileRow(a))}
+              {hasStaffStuff && <p className="pt-1 text-xs font-bold text-primary">จากเจ้าหน้าที่</p>}
+              {staffFiles.map((a) => fileRow(a))}
+              {notes.map((n) => noteRow(n))}
+              {ratingEl && <div className="pt-3"><h2 className={h}>ความพึงพอใจของผู้แจ้ง</h2>{ratingEl}</div>}
+            </section>
+            <section className="min-w-0"><h2 className={h}>ประวัติสถานะ</h2>{historyEl}</section>
+          </div>
+        </Card>
+      </div>
+    );
+  }
+
   return (
     <div className="space-y-4">
-      <BackLink />
+      {top}
 
       <Card>
-        <CardContent className="flex flex-wrap items-start justify-between gap-3">
-          <div className="min-w-0 space-y-1">
-            <p className="text-sm text-muted-foreground"><span className="num">#{item.id}</span> · {ticket ? "คำขอ" : "งานปกติ"}</p>
-            <h1 className="break-words text-2xl font-bold leading-snug tracking-tight">{item.title}</h1>
-          </div>
-          <StatusBadge status={item.status} priority={item.priority} />
-        </CardContent>
+        <CardContent>{titleRow}</CardContent>
       </Card>
 
       <div className="grid items-start gap-4 lg:grid-cols-3">
         <div className="space-y-4 lg:col-span-2">
-          {req.purpose && (
+          {purposeEl && (
             <Card>
               <CardHeader><CardTitle>วัตถุประสงค์</CardTitle></CardHeader>
-              <CardContent><p className="whitespace-pre-wrap break-words text-sm leading-relaxed">{req.purpose}</p></CardContent>
+              <CardContent>{purposeEl}</CardContent>
             </Card>
           )}
           <Card>
-            <CardHeader><CardTitle>รายละเอียดงาน</CardTitle>{rated?.edited_at && <p className="text-sm font-medium text-amber-700">ผู้แจ้งแก้ไขรายละเอียดหรือไฟล์แนบเมื่อ {fmtDateTime(rated.edited_at)}</p>}</CardHeader>
+            <CardHeader><CardTitle>รายละเอียดงาน</CardTitle>{editedEl}</CardHeader>
             <CardContent className="space-y-5">
-              <p className="whitespace-pre-wrap break-words text-sm leading-relaxed">{req.body || <span className="text-muted-foreground">ไม่มีรายละเอียด</span>}</p>
+              {bodyEl}
               <div className="border-t border-border pt-5">{list(facts)}</div>
             </CardContent>
-            {canEditDaily && (
-              <EditDaily key={`${item.title}|${item.description}|${rated?.d}|${rated?.t}|${item.requester_unit}|${item.requester_name}|${rated?.category_id}`} id={id} categories={cats} today={today}
-                v={{ title: item.title, description: item.description ?? "", category_id: String(rated?.category_id ?? ""), work_date: rated?.d ?? today, work_time: rated?.t ?? "00:00", requester_unit: item.requester_unit ?? "", requester_name: item.requester_name ?? "" }} />
-            )}
+            {editDailyEl}
           </Card>
           {requesterFiles.length > 0 && (
             <Card>
@@ -126,36 +221,19 @@ export default async function DetailPage({ params }: { params: Promise<{ id: str
               </CardContent>
             </Card>
           )}
-          {(staffFiles.length > 0 || notes.length > 0) && (
+          {hasStaffStuff && (
             <Card>
               <CardHeader><CardTitle>ไฟล์แนบและข้อความจากเจ้าหน้าที่</CardTitle></CardHeader>
               <CardContent className="space-y-2">
                 {staffFiles.map((a) => fileRow(a))}
-                {notes.map((n) => (
-                  <div key={n.id} className="flex flex-wrap items-start gap-2 rounded-lg bg-muted px-3 py-2">
-                    <div className="min-w-0 flex-1 space-y-1">
-                      <Linkified text={n.body} />
-                      <p className="text-xs text-muted-foreground">{n.adder ?? "-"} · {fmtDateTime(n.created_at)}{n.edited_at ? ` · แก้ไขแล้ว ${fmtDateTime(n.edited_at)}` : ""}</p>
-                    </div>
-                    {canUpdate && <EditNote itemId={id} noteId={n.id} body={n.body} />}
-                    {canUpdate && (
-                      <form action={deleteNote.bind(null, id, n.id)}>
-                        <Button size="sm" variant="ghost" className="text-destructive hover:bg-red-50" aria-label="ลบข้อความ"><Trash2 aria-hidden />ลบ</Button>
-                      </form>
-                    )}
-                  </div>
-                ))}
+                {notes.map((n) => noteRow(n))}
               </CardContent>
             </Card>
           )}
-          {rated?.rating && (
+          {ratingEl && (
             <Card>
               <CardHeader><CardTitle>ความพึงพอใจของผู้แจ้ง</CardTitle></CardHeader>
-              <CardContent className="space-y-2">
-                <p className="flex items-center gap-2"><Stars value={rated.rating} className="[&_svg]:size-5" /><span className="font-semibold">{rated.rating}/5</span>
-                  {rated.rated_at && <span className="text-xs text-muted-foreground">{fmtDateTime(rated.rated_at)}</span>}</p>
-                {rated.rating_comment && <p className="whitespace-pre-wrap break-words rounded-lg bg-muted px-3 py-2 text-sm">{rated.rating_comment}</p>}
-              </CardContent>
+              <CardContent>{ratingEl}</CardContent>
             </Card>
           )}
           <Card>
@@ -168,42 +246,13 @@ export default async function DetailPage({ params }: { params: Promise<{ id: str
           {canUpdate && (
             <Card>
               <CardHeader><CardTitle>อัปเดตงาน</CardTitle></CardHeader>
-              <form key={`${item.status}-${item.assignee_id}-${item.minutes_spent}`} action={updateTicket.bind(null, id)} className="space-y-4 p-5">
-                <Field label="สถานะ" htmlFor="status">
-                  <Select id="status" name="status" defaultValue={item.status}>
-                    {(ticket ? TICKET_STATUSES : DAILY_STATUSES).map((s) => <option key={s} value={s}>{STATUS_LABEL[s]}</option>)}
-                  </Select>
-                </Field>
-                {ticket && u.role !== "STAFF" && (
-                  <Field label="ผู้รับผิดชอบ" htmlFor="assignee_id">
-                    <Select id="assignee_id" name="assignee_id" defaultValue={item.assignee_id ?? ""}>
-                      <option value="">-</option>
-                      {staff.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}
-                    </Select>
-                  </Field>
-                )}
-                <div>
-                  <label className="label" htmlFor="minutes">เวลาที่ใช้รวม (นาที)</label>
-                  <input id="minutes" name="minutes" type="number" min={0} defaultValue={item.minutes_spent} className="input" />
-                </div>
-                <Button className="w-full">บันทึกการอัปเดต</Button>
-              </form>
+              {updateEl}
               <div className="px-5 pb-5"><AttachForm itemId={id} /></div>
             </Card>
           )}
           <Card>
             <CardHeader><CardTitle>ประวัติสถานะ</CardTitle></CardHeader>
-            <CardContent>
-              <ol className="space-y-4 border-l-2 border-border pl-4">
-                {log.map((l, i) => (
-                  <li key={i} className="relative text-sm">
-                    <span className="absolute -left-[1.4rem] top-1.5 size-2.5 rounded-full bg-primary ring-4 ring-card" aria-hidden />
-                    <p className="font-bold">{l.from_status ? `${STATUS_LABEL[l.from_status]} → ` : "สร้างเป็น "}{STATUS_LABEL[l.to_status]}</p>
-                    <p className="text-xs text-muted-foreground">{fmtDateTime(l.changed_at)} · {l.who}</p>
-                  </li>
-                ))}
-              </ol>
-            </CardContent>
+            <CardContent>{historyEl}</CardContent>
           </Card>
         </div>
       </div>

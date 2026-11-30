@@ -4,7 +4,7 @@ import { requireUser } from "@/lib/auth";
 import { listItems, listQueue } from "@/lib/items";
 import { q } from "@/lib/db";
 import { claimTicket } from "@/app/actions";
-import { STATUS_LABEL, PRIORITY_LABEL, fmtDate, fmtTime } from "@/lib/labels";
+import { STATUS_LABEL, FILTER_STATUSES, PRIORITY_LABEL, fmtDate, fmtTime } from "@/lib/labels";
 import { StatusBadge } from "@/components/badge";
 import { Badge } from "@/components/ui/badge";
 import { Assignee } from "@/components/assignee-cell";
@@ -14,6 +14,7 @@ import { Card } from "@/components/ui/card";
 import { Field } from "@/components/ui/label";
 import { Input, Select } from "@/components/ui/input";
 import { DatePicker } from "@/components/ui/date-picker";
+import StatusFilter from "@/components/status-filter";
 
 const QUEUE_LIMIT = 10; // rows shown in the waiting list before "show all"
 
@@ -23,9 +24,11 @@ export default async function TasksPage({ searchParams }: { searchParams: SP }) 
   const u = await requireUser();
   const sp = await searchParams;
   const type = sp.type ?? "TICKET"; // no filter chosen yet: show requests; "ทั้งหมด" sends type= (empty)
+  // Several statuses arrive as repeated ?status= params; "DONE" (old links) is the same choice as "เสร็จสิ้น".
+  const statuses = [...new Set(([sp.status ?? []].flat() as string[]).map((x) => (x === "DONE" ? "CLOSED" : x)).filter((x) => (FILTER_STATUSES as readonly string[]).includes(x)))];
   const dateOk = (s?: string) => (s && /^\d{4}-\d{2}-\d{2}$/.test(s) ? s : "");
   const [rows, { rows: queue, total: queueTotal }, people, cats] = await Promise.all([
-    listItems(u, { type, status: sp.status, search: sp.search, field: sp.field, from: dateOk(sp.from), to: dateOk(sp.to),
+    listItems(u, { type, status: statuses, search: sp.search, field: sp.field, from: dateOk(sp.from), to: dateOk(sp.to),
       priority: sp.priority, assignee: sp.assignee, category: sp.category }),
     listQueue(sp.queue === "all" ? 100 : QUEUE_LIMIT),
     q<{ id: number; name: string }>("SELECT id, name FROM users WHERE active ORDER BY name"),
@@ -33,7 +36,10 @@ export default async function TasksPage({ searchParams }: { searchParams: SP }) 
   ]);
   const today = new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Bangkok" }).format(new Date()); // YYYY-MM-DD
   const isToday = dateOk(sp.from) === today && dateOk(sp.to) === today;
-  const todayHref = `/tasks?${new URLSearchParams({ ...Object.fromEntries(Object.entries(sp).filter((e): e is [string, string] => !!e[1])), from: today, to: today })}`;
+  const todayQs = new URLSearchParams();
+  for (const [k, v] of Object.entries(sp)) if (k !== "from" && k !== "to") for (const x of [v ?? []].flat() as string[]) if (x) todayQs.append(k, x);
+  todayQs.set("from", today); todayQs.set("to", today);
+  const todayHref = `/tasks?${todayQs}`;
   return (
     <div className="space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-3">
@@ -108,10 +114,7 @@ export default async function TasksPage({ searchParams }: { searchParams: SP }) 
             </Select>
           </Field>
           <Field accent label="สถานะ" htmlFor="status">
-            <Select id="status" name="status" defaultValue={sp.status ?? ""}>
-              <option value="">ทั้งหมด</option>
-              {Object.entries(STATUS_LABEL).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
-            </Select>
+            <StatusFilter key={statuses.join()} selected={statuses} options={FILTER_STATUSES.map((k) => ({ value: k, label: STATUS_LABEL[k] }))} />
           </Field>
           <Field accent label="ความเร่งด่วน" htmlFor="priority">
             <Select id="priority" name="priority" defaultValue={sp.priority ?? ""}>
