@@ -4,10 +4,12 @@ import { BellDot } from "lucide-react";
 import { q } from "@/lib/db";
 import { empNames } from "@/lib/intranet";
 import { getRequester } from "@/lib/requester";
-import { STATUS_LABEL, FILTER_STATUSES, fmtDate, fmtDateTime, fmtTime } from "@/lib/labels";
+import { STATUS_LABEL, FILTER_STATUSES, PRIORITY_LABEL, fmtDate, fmtDateTime, fmtTime } from "@/lib/labels";
 import { PublicHeader } from "@/components/public-header";
 import { StatusBadge } from "@/components/badge";
 import { Select } from "@/components/ui/select";
+import { Badge } from "@/components/ui/badge";
+import { Card } from "@/components/ui/card";
 import { DatePicker } from "@/components/ui/date-picker";
 
 export const dynamic = "force-dynamic";
@@ -18,7 +20,7 @@ type Req = { id: number; title: string; status: string; priority: string; catego
 type SP = Promise<Record<string, string | undefined>>;
 const isDate = (s?: string) => !!s && /^\d{4}-\d{2}-\d{2}$/.test(s);
 
-// Public page, signed in with the intranet EmpID: lists every request filed under that ID, grouped by day like the staff "งานที่รับผิดชอบ" page.
+// Public page, signed in with the intranet EmpID: lists every request filed under that ID, in the same table style as the staff "งานทั้งหมด" page.
 export default async function TrackPage({ searchParams }: { searchParams: SP }) {
   const emp = await getRequester();
   if (!emp) redirect("/signin?next=/track");
@@ -44,16 +46,11 @@ export default async function TrackPage({ searchParams }: { searchParams: SP }) 
             ) x ORDER BY work_date DESC, work_time DESC, id DESC LIMIT 300`, [emp, from, to, status]),
     empNames([emp]),
   ]);
-  const byDay = new Map<string, Req[]>();
-  for (const r of items) {
-    const day = byDay.get(r.work_date);
-    if (day) day.push(r); else byDay.set(r.work_date, [r]);
-  }
   const updated = items.filter((r) => r.staff_update_at).length;
   return (
     <>
       <PublicHeader />
-      <main className="mx-auto max-w-4xl space-y-4 px-4 py-8">
+      <main className="mx-auto max-w-5xl space-y-4 px-4 py-8">
         <div className="space-y-1">
           <h1 className="text-2xl font-bold tracking-tight">ติดตามงาน</h1>
           <p className="text-muted-foreground">คำขอทั้งหมดของ <strong className="text-foreground">{names.get(emp) ?? emp}</strong> (รหัส {emp}) กดที่หัวข้อเพื่อดูรายละเอียด</p>
@@ -82,35 +79,36 @@ export default async function TrackPage({ searchParams }: { searchParams: SP }) 
         {items.length === 0 ? (
           <p className="card text-ink2">ไม่พบคำขอตามที่เลือก</p>
         ) : (
-          <div className="card overflow-hidden p-0">
-            <table className="stack w-full table-fixed">
-              <colgroup><col className="w-24" /><col /><col className="w-40" /><col className="w-44" /></colgroup>
-              <thead><tr><th className="th">เวลา</th><th className="th">หัวข้อ</th><th className="th">ผู้ดำเนินการ</th><th className="th">สถานะ</th></tr></thead>
-              {[...byDay.entries()].map(([day, rows]) => (
-                <tbody key={day}>
-                  <tr className="day bg-bg">
-                    <td colSpan={4} className="td font-bold">{fmtDate(day)} <span className="font-normal text-ink2">· {rows.length} รายการ</span></td>
+          <Card className="overflow-hidden">
+            <table className="stack w-full">
+              <thead>
+                <tr><th className="th">#</th><th className="th">วันที่ / เวลา</th><th className="th">หัวข้อ</th><th className="th">ผู้ดำเนินการ</th><th className="th">ความเร่งด่วน</th><th className="th">สถานะ</th></tr>
+              </thead>
+              <tbody>
+                {items.map((r) => (
+                  <tr key={r.id}>
+                    <td className="td id-col num text-muted-foreground">{r.id}</td>
+                    <td className="td whitespace-nowrap" data-label="วันที่">
+                      <span className="block font-medium">{fmtDate(r.work_date)}</span>
+                      <span className="num block text-xs text-muted-foreground">{fmtTime(r.work_time)} น.</span>
+                    </td>
+                    <td className="td grow-title break-words">
+                      <Link className="font-medium text-primary underline" href={`/track/${r.id}`}>{r.title}</Link>
+                      {r.category && <span className="text-muted-foreground"> · {r.category}</span>}
+                      {r.staff_update_at && (
+                        <span className="mt-1 flex items-center gap-1.5 text-xs font-medium text-primary">
+                          <BellDot className="size-3.5 shrink-0" aria-hidden />มีการอัปเดตจากเจ้าหน้าที่ · {fmtDateTime(r.staff_update_at)}
+                        </span>
+                      )}
+                    </td>
+                    <td className="td whitespace-nowrap" data-label="ผู้ดำเนินการ">{r.assignee ?? <span className="italic text-muted-foreground">ยังไม่มีผู้รับงาน</span>}</td>
+                    <td className="td" data-label="ความเร่งด่วน"><Badge tone={r.priority === "URGENT" ? "red" : r.priority === "HIGH" ? "orange" : "neutral"}>{PRIORITY_LABEL[r.priority]}</Badge></td>
+                    <td className="td"><StatusBadge status={r.status} priority={r.priority} priorityWord={false} /></td>
                   </tr>
-                  {rows.map((r) => (
-                    <tr key={r.id}>
-                      <td className="td num whitespace-nowrap" data-label="เวลา">{fmtTime(r.work_time)} น.</td>
-                      <td className="td grow-title break-words">
-                        <Link className="font-medium text-primary underline" href={`/track/${r.id}`}><span className="num">#{r.id}</span> {r.title}</Link>
-                        {r.category && <span className="font-normal text-ink2"> · {r.category}</span>}
-                        {r.staff_update_at && (
-                          <span className="mt-1 flex items-center gap-1.5 text-xs font-medium text-primary">
-                            <BellDot className="size-3.5 shrink-0" aria-hidden />มีการอัปเดตจากเจ้าหน้าที่ · {fmtDateTime(r.staff_update_at)}
-                          </span>
-                        )}
-                      </td>
-                      <td className="td" data-label="ผู้ดำเนินการ">{r.assignee ?? <span className="italic text-muted-foreground">ยังไม่มีผู้รับงาน</span>}</td>
-                      <td className="td"><StatusBadge status={r.status} priority={r.priority} /></td>
-                    </tr>
-                  ))}
-                </tbody>
-              ))}
+                ))}
+              </tbody>
             </table>
-          </div>
+          </Card>
         )}
         {items.length >= 300 && <p className="text-xs text-muted-foreground">แสดงสูงสุด 300 รายการล่าสุด ให้ลดช่วงวันที่</p>}
       </main>
