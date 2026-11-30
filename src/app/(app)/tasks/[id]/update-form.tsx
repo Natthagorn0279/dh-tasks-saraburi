@@ -44,7 +44,7 @@ export default function UpdateForm({ id, statuses, status, canAssign, staff, ass
           onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); saveMinutes(); } }} />
       </div>}
       <p role={msg?.bad ? "alert" : "status"} className={`min-h-5 text-xs font-medium ${msg?.bad ? "text-destructive" : "text-primary"}`}>
-        {pending ? "กำลังบันทึก…" : msg?.text ?? "เปลี่ยนค่าแล้วระบบบันทึกให้ทันที"}
+        {pending ? "กำลังบันทึก…" : msg?.text}
       </p>
     </div>
   );

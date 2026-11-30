@@ -133,12 +133,6 @@ export async function deleteDaily(id: number) {
   redirect("/tasks");
 }
 
-export async function setDetailLayout(layout: string) {
-  const u = await requireUser();
-  await q("UPDATE users SET detail_layout=$2 WHERE id=$1", [u.id, layout === "wide" ? "wide" : "classic"]);
-  revalidatePath("/tasks/[id]", "page");
-}
-
 export async function claimTicket(id: number) {
   const u = await requireUser();
   // Anyone may accept a waiting request, also one assigned to a colleague (taking over). The status check makes this

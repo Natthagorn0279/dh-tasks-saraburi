@@ -3,7 +3,7 @@ import BackLink from "@/components/back-link";
 import { requireUser } from "@/lib/auth";
 import { getItem } from "@/lib/items";
 import { q } from "@/lib/db";
-import { STATUS_LABEL, PRIORITY_LABEL, TICKET_STATUSES, DAILY_STATUSES, fmtDate, fmtDateTime, fmtTime } from "@/lib/labels";
+import { STATUS_LABEL, PRIORITY_LABEL, TICKET_STATUSES, DAILY_STATUSES, fmtDateTime } from "@/lib/labels";
 import { fmtSize } from "@/lib/upload-limits";
 import { listAttachments, listNotes } from "@/lib/attachments";
 import { deleteAttachment, deleteNote } from "@/app/attachment-actions";
@@ -18,7 +18,6 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import UpdateForm from "./update-form";
 import DeleteItem from "./delete-item";
-import LayoutToggle from "./layout-toggle";
 import { Paperclip, Trash2 } from "lucide-react";
 import { Stars } from "@/components/star-rating";
 
@@ -28,8 +27,7 @@ export default async function DetailPage({ params }: { params: Promise<{ id: str
   const item = Number.isInteger(id) ? await getItem(u, id) : undefined;
   if (!item) notFound();
 
-  const [files, notes, [pref]] = await Promise.all([listAttachments([id]), listNotes([id]), q<{ detail_layout: string }>("SELECT detail_layout FROM users WHERE id = $1", [u.id])]);
-  const wide = pref?.detail_layout === "wide";
+  const [files, notes] = await Promise.all([listAttachments([id]), listNotes([id])]);
   const [rated] = await q<{ rating: number | null; rating_comment: string; rated_at: string | null; edited_at: string | null; category_id: number | null; d: string; t: string }>("SELECT rating, rating_comment, rated_at, edited_at, category_id, work_date::text AS d, left(work_time::text, 5) AS t FROM work_items WHERE id = $1", [id]);
   const [log, staff] = await Promise.all([
     q<{ from_status: string | null; to_status: string; who: string; changed_at: string }>(
@@ -60,23 +58,10 @@ export default async function DetailPage({ params }: { params: Promise<{ id: str
                   </div>
   );
   const req = splitRequest(item.description ?? "");
-  const facts: [string, React.ReactNode][] = [
-    ["วันที่", fmtDate(item.work_date)],
-    ["เวลา", `${fmtTime(item.work_time)} น.`],
-    ["ความสำคัญ", ticket ? PRIORITY_LABEL[item.priority] : "-"],
-    ["หมวดหมู่", item.category ?? "-"],
-    ...(ticket ? [] : [["เวลาที่ใช้", `${item.minutes_spent} นาที`] as [string, React.ReactNode]]),
-  ];
-  const people: [string, React.ReactNode][] = [
-    ["หน่วยงานที่แจ้ง", item.requester_unit || "-"],
-    ["ผู้บันทึก", item.reporter ?? item.requester_name ?? "-"],
-    ...(item.requester_emp_id ? [["รหัสผู้แจ้ง", item.requester_emp_id] as [string, React.ReactNode]] : []),
-    ["ผู้แจ้ง", item.requester_name || "-"],
-    ...(ticket ? [["ผู้ดำเนินการที่ร้องขอ", item.requested_assignee ?? <span className="text-muted-foreground">ไม่ระบุ</span>] as [string, React.ReactNode]] : []),
-    ["ผู้รับผิดชอบ", item.assignee ?? (ticket ? <span className="italic text-muted-foreground">ยังไม่มีผู้รับงาน</span> : "-")],
-  ];
+  // Only routine work shows its time spent here; a request's time is worked out by the system.
+  const facts: [string, React.ReactNode][] = ticket ? [] : [["เวลาที่ใช้", `${item.minutes_spent} นาที`]];
   const list = (rows: [string, React.ReactNode][]) => (
-    <dl className={wide ? "grid grid-cols-[repeat(auto-fill,minmax(10rem,1fr))] gap-x-6 gap-y-3" : "grid gap-x-6 gap-y-3 sm:grid-cols-2"}>
+    <dl className="grid gap-x-6 gap-y-3 sm:grid-cols-2 lg:grid-cols-3">
       {rows.map(([k, v]) => (
         <div key={k} className="min-w-0">
           <dt className="text-xs font-bold text-primary">{k}</dt>
@@ -89,7 +74,7 @@ export default async function DetailPage({ params }: { params: Promise<{ id: str
   const statusOptions = (ticket ? TICKET_STATUSES : DAILY_STATUSES).map((s) => ({ value: s, label: STATUS_LABEL[s] }));
   const updateEl = canUpdate && (
     <UpdateForm key={`${item.status}-${item.assignee_id}-${item.minutes_spent}`} id={id} statuses={statusOptions} status={item.status}
-      canAssign={ticket && u.role !== "STAFF"} staff={staff} assigneeId={item.assignee_id} minutes={item.minutes_spent} showMinutes={!ticket} compact={wide} />
+      canAssign={ticket && u.role !== "STAFF"} staff={staff} assigneeId={item.assignee_id} minutes={item.minutes_spent} showMinutes={!ticket} />
   );
   const editedEl = rated?.edited_at && <p className="text-sm font-medium text-amber-700">ผู้แจ้งแก้ไขรายละเอียดหรือไฟล์แนบเมื่อ {fmtDateTime(rated.edited_at)}</p>;
   const bodyEl = <p className="whitespace-pre-wrap break-words text-sm leading-relaxed">{req.body || <span className="text-muted-foreground">ไม่มีรายละเอียด</span>}</p>;
@@ -133,89 +118,44 @@ export default async function DetailPage({ params }: { params: Promise<{ id: str
       {notes.map((n) => noteRow(n))}
     </div>
   );
-  const contactEl = ticket && list([["เบอร์ติดต่อ (ภายใน)", req.ext || "-"], ["เบอร์โทรศัพท์มือถือ", req.mobile || "-"]]);
-  const titleRow = (detailed: boolean) => {
-    const who = ticket ? [item.requester_emp_id, item.requester_name].filter(Boolean).join(" · ") : (item.reporter ?? item.requester_name);
-    const prioTone = item.priority === "URGENT" ? "red" : item.priority === "HIGH" ? "orange" : "neutral";
-    return (
-      <div className="flex flex-wrap items-start justify-between gap-3">
-        <div className="min-w-0 space-y-1">
-          <p className="text-sm text-muted-foreground"><span className="num">#{item.id}</span> · {ticket ? "คำขอ" : "งานปกติ"}{detailed && item.category ? ` · ${item.category}` : ""}</p>
-          <h1 className="break-words text-2xl font-bold leading-snug tracking-tight">{item.title}</h1>
-          {detailed && (
-            <p className="text-sm text-muted-foreground">
-              คีย์วันที่ {fmtDate(item.work_date)} เวลา {fmtTime(item.work_time)} น.{who ? ` โดย ${who}` : ""}{item.requester_unit ? ` จาก${item.requester_unit}` : ""}
-            </p>
-          )}
-        </div>
-        <div className="flex flex-wrap items-center gap-2">
-          {canEditDaily && <DeleteItem id={id} title={item.title} />}
-          {detailed && ticket && <Badge tone={prioTone}>ความสำคัญ: {PRIORITY_LABEL[item.priority]}</Badge>}
-          <StatusBadge status={item.status} priority={item.priority} priorityWord={!detailed} />
-        </div>
+  // Who asked and how to reach them: unit, ID, name on the first line, phone numbers on the next.
+  const contactEl = ticket && (
+    <div className="space-y-3">
+      {list([["หน่วยงานที่แจ้ง", item.requester_unit || "-"], ["รหัสผู้แจ้ง", item.requester_emp_id || "-"], ["ผู้แจ้ง", item.requester_name || "-"]])}
+      {list([["เบอร์ติดต่อ (ภายใน)", req.ext || "-"], ["เบอร์โทรศัพท์มือถือ", req.mobile || "-"]])}
+    </div>
+  );
+  const prioTone = item.priority === "URGENT" ? "red" : item.priority === "HIGH" ? "orange" : "neutral";
+  const titleRow = (
+    <div className="flex flex-wrap items-start justify-between gap-3">
+      <div className="min-w-0 space-y-1">
+        <p className="text-sm text-muted-foreground"><span className="num">#{item.id}</span> · {ticket ? "คำขอ" : "งานปกติ"}{item.category ? ` · ${item.category}` : ""}</p>
+        <h1 className="break-words text-2xl font-bold leading-snug tracking-tight">{item.title}</h1>
       </div>
-    );
-  };
-  const top = (
-    <div className="flex flex-wrap items-center justify-between gap-3">
-      <BackLink />
-      <LayoutToggle value={wide ? "wide" : "classic"} />
+      <div className="flex flex-wrap items-center gap-2">
+        {canEditDaily && <DeleteItem id={id} title={item.title} />}
+        {ticket && <Badge tone={prioTone}>{PRIORITY_LABEL[item.priority]}</Badge>}
+        <StatusBadge status={item.status} priority={item.priority} priorityWord={false} />
+      </div>
     </div>
   );
 
-  if (wide) {
-    const h = "mb-3 text-base font-semibold";
-    // Date and time read as one fact in this layout.
-    const factsWide = facts.filter(([k]) => k !== "เวลา").map(([k, v]): [string, React.ReactNode] => (k === "วันที่" ? ["วันที่ / เวลา", `${fmtDate(item.work_date)} ${fmtTime(item.work_time)} น.`] : [k, v]));
-    return (
-      <div className="space-y-4 lg:relative lg:left-1/2 lg:w-[min(calc(100vw-3rem),1800px)] lg:-translate-x-1/2">
-        {top}
-        <div className="grid items-start gap-4 xl:grid-cols-[minmax(0,1fr)_20rem]">
-          <Card>
-            <CardContent className="space-y-6">
-              {titleRow(false)}
-              <div className="grid gap-8 border-t border-border pt-6 lg:grid-cols-2 lg:gap-0 lg:divide-x lg:divide-border">
-                <div className="min-w-0 space-y-6 lg:pr-8">
-                  <section><h2 className={h}>ข้อมูลงาน</h2>{list(factsWide)}</section>
-                  <section className="border-t border-border pt-6"><h2 className={h}>ผู้เกี่ยวข้อง</h2>{list(people)}</section>
-                  {contactEl && <section className="border-t border-border pt-6"><h2 className={h}>ติดต่อผู้ร้องขอ</h2>{contactEl}</section>}
-                  {purposeEl && <section className="border-t border-border pt-6"><h2 className={h}>วัตถุประสงค์</h2>{purposeEl}</section>}
-                  <section className="border-t border-border pt-6"><h2 className={h}>รายละเอียดงาน</h2>{editedEl}{bodyEl}</section>
-                </div>
-                <div className="min-w-0 space-y-6 lg:pl-8">
-                  <section><h2 className={h}>ประวัติสถานะ</h2>{historyEl}</section>
-                  <section className="border-t border-border pt-6">
-                    <h2 className={h}>ไฟล์แนบและข้อความ</h2>
-                    {filesEl}
-                  </section>
-                  {ratingEl && <section className="border-t border-border pt-6"><h2 className={h}>ความพึงพอใจของผู้แจ้ง</h2>{ratingEl}</section>}
-                </div>
-              </div>
-              {editDailyEl && <div className="-mx-5 -mb-5 mt-2">{editDailyEl}</div>}
-            </CardContent>
-          </Card>
-          {canUpdate && (
-            <Card>
-              <CardHeader><CardTitle>อัปเดตงาน</CardTitle></CardHeader>
-              {updateEl}
-              <div className="px-5 pb-5"><AttachForm itemId={id} /></div>
-            </Card>
-          )}
-        </div>
-      </div>
-    );
-  }
-
   return (
     <div className="space-y-4">
-      {top}
+      <BackLink />
 
       <Card>
-        <CardContent>{titleRow(true)}</CardContent>
+        <CardContent>{titleRow}</CardContent>
       </Card>
 
       <div className="grid items-start gap-4 lg:grid-cols-3">
         <div className="space-y-4 lg:col-span-2">
+          {contactEl && (
+            <Card>
+              <CardHeader><CardTitle>ติดต่อผู้ร้องขอ</CardTitle></CardHeader>
+              <CardContent>{contactEl}</CardContent>
+            </Card>
+          )}
           {purposeEl && (
             <Card>
               <CardHeader><CardTitle>วัตถุประสงค์</CardTitle></CardHeader>
@@ -226,16 +166,10 @@ export default async function DetailPage({ params }: { params: Promise<{ id: str
             <CardHeader><CardTitle>รายละเอียดงาน</CardTitle>{editedEl}</CardHeader>
             <CardContent className="space-y-5">
               {bodyEl}
-              <div className="border-t border-border pt-5">{list(facts)}</div>
+              {facts.length > 0 && <div className="border-t border-border pt-5">{list(facts)}</div>}
             </CardContent>
             {editDailyEl}
           </Card>
-          {contactEl && (
-            <Card>
-              <CardHeader><CardTitle>ติดต่อผู้ร้องขอ</CardTitle></CardHeader>
-              <CardContent>{contactEl}</CardContent>
-            </Card>
-          )}
           <Card>
             <CardHeader><CardTitle>ไฟล์แนบและข้อความ</CardTitle></CardHeader>
             <CardContent>{filesEl}</CardContent>
@@ -246,10 +180,6 @@ export default async function DetailPage({ params }: { params: Promise<{ id: str
               <CardContent>{ratingEl}</CardContent>
             </Card>
           )}
-          <Card>
-            <CardHeader><CardTitle>ผู้เกี่ยวข้อง</CardTitle></CardHeader>
-            <CardContent>{list(people)}</CardContent>
-          </Card>
         </div>
 
         <div className="space-y-4">
