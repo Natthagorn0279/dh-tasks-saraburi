@@ -87,7 +87,7 @@ export default async function TrackPage() {
                     return (
                       // Left: how the request progressed. Right: where it stands, the request itself (hidden until asked for), and what staff added.
                       <div className="grid gap-5 border-t border-border p-4 sm:grid-cols-[13rem_minmax(0,1fr)]">
-                        <ol className="space-y-3 self-start border-l-2 border-border pl-4" aria-label="ประวัติสถานะ">
+                        <ol className="ml-2 space-y-3 self-start border-l-2 border-border pl-4" aria-label="ประวัติสถานะ">
                           {logs.filter((l) => l.work_item_id === r.id).map((l, i) => (
                             <li key={i} className="relative text-sm">
                               <span className="absolute -left-[1.4rem] top-1.5 size-2.5 rounded-full bg-primary ring-4 ring-card" aria-hidden />
@@ -107,13 +107,23 @@ export default async function TrackPage() {
                               <div key={k}><dt className="text-xs text-muted-foreground">{k}</dt><dd className="text-sm font-medium">{v}</dd></div>
                             ))}
                           </dl>
-                          {editable && (
-                            <details className="rounded-xl border border-border">
-                              <summary className="flex cursor-pointer list-none items-center gap-2 px-4 py-2.5 text-sm font-semibold hover:bg-muted/50 [&::-webkit-details-marker]:hidden"><Pencil className="size-4" aria-hidden />แก้ไขคำขอ</summary>
-                              <EditForm key={r.edited_at ?? "0"} id={r.id} title={r.title} unit={r.requester_unit} ext={t.ext} mobile={t.mobile} purpose={t.purpose} body={t.body} canAttach={mine.length < MAX_FILES_PER_ITEM} />
-                            </details>
-                          )}
-                          {r.edited_at && <p className="text-xs text-muted-foreground">แก้ไขล่าสุด {fmtDateTime(r.edited_at)}</p>}
+                          <div className="space-y-1.5">
+                            {editable ? (
+                              <details className="rounded-xl border border-border">
+                                <summary className="flex cursor-pointer list-none flex-wrap items-center gap-x-3 gap-y-1 px-4 py-2.5 hover:bg-muted/50 [&::-webkit-details-marker]:hidden">
+                                  <span className="inline-flex items-center gap-2 text-sm font-semibold"><Pencil className="size-4" aria-hidden />แก้ไขคำขอ</span>
+                                  {r.edited_at && <span className="text-xs text-muted-foreground">แก้ไขล่าสุด {fmtDateTime(r.edited_at)}</span>}
+                                </summary>
+                                <EditForm key={r.edited_at ?? "0"} id={r.id} title={r.title} unit={r.requester_unit} ext={t.ext} mobile={t.mobile} purpose={t.purpose} body={t.body} canAttach={mine.length < MAX_FILES_PER_ITEM} />
+                              </details>
+                            ) : (
+                              <div aria-disabled="true" className="flex flex-wrap items-center gap-x-3 gap-y-1 rounded-xl border border-border bg-muted/40 px-4 py-2.5">
+                                <span className="inline-flex items-center gap-2 text-sm font-semibold text-muted-foreground"><Pencil className="size-4" aria-hidden />แก้ไขคำขอ</span>
+                                {r.edited_at && <span className="text-xs text-muted-foreground">แก้ไขล่าสุด {fmtDateTime(r.edited_at)}</span>}
+                              </div>
+                            )}
+                            <p className="text-xs text-muted-foreground">สามารถแก้ไขคำขอที่อยู่ในสถานะรอดำเนินการหรือกำลังดำเนินการเท่านั้น</p>
+                          </div>
                           {mine.length > 0 && (
                             <div className="space-y-1.5 text-sm">
                               <p className="text-xs text-muted-foreground">ไฟล์ที่คุณแนบ</p>
