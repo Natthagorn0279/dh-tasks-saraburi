@@ -10,7 +10,6 @@ const STEPS = [80, 90, 100, 110, 125, 150];
 const ACCENTS = [
   { id: "teal", label: "เขียวน้ำทะเล", color: "#0f766e" },
   { id: "blue", label: "น้ำเงิน", color: "#2a498d" },
-  { id: "rose", label: "ชมพูกุหลาบ", color: "#af1c5c" },
   { id: "purple", label: "ม่วง", color: "#4b3b93" },
   { id: "gray", label: "เทา", color: "#404040" },
   { id: "coolgray", label: "เทาโทนเย็น", color: "#3d4b5c" },

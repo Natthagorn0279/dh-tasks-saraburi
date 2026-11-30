@@ -22,8 +22,12 @@ if (cmd === "migrate") {
     );
     console.log(`admin '${user}' created`);
   }
-  for (const c of ["ฮาร์ดแวร์/คอมพิวเตอร์", "เครือข่าย/อินเทอร์เน็ต", "โปรแกรม HIS", "ระบบเอกสาร/รายงาน", "บัญชีผู้ใช้/สิทธิ์", "อื่น ๆ"]) {
-    await client.query("INSERT INTO categories (name) VALUES ($1) ON CONFLICT DO NOTHING", [c]);
+  // Default categories only on a fresh install, so ones staff delete or rename are not brought back by every deploy.
+  const cats = await client.query("SELECT count(*)::int AS n FROM categories");
+  if (rows[0].n === 0 && cats.rows[0].n === 0) {
+    for (const c of ["ฮาร์ดแวร์/คอมพิวเตอร์", "เครือข่าย/อินเทอร์เน็ต", "โปรแกรม HIS", "ระบบเอกสาร/รายงาน", "บัญชีผู้ใช้/สิทธิ์", "อื่น ๆ"]) {
+      await client.query("INSERT INTO categories (name) VALUES ($1) ON CONFLICT DO NOTHING", [c]);
+    }
   }
   console.log("seed done");
 } else {
