@@ -76,7 +76,7 @@ export default async function DetailPage({ params }: { params: Promise<{ id: str
     ["ผู้รับผิดชอบ", item.assignee ?? (ticket ? <span className="italic text-muted-foreground">ยังไม่มีผู้รับงาน</span> : "-")],
   ];
   const list = (rows: [string, React.ReactNode][]) => (
-    <dl className={wide ? "grid gap-y-3" : "grid gap-x-6 gap-y-3 sm:grid-cols-2"}>
+    <dl className={wide ? "grid grid-cols-[repeat(auto-fill,minmax(10rem,1fr))] gap-x-6 gap-y-3" : "grid gap-x-6 gap-y-3 sm:grid-cols-2"}>
       {rows.map(([k, v]) => (
         <div key={k} className="min-w-0">
           <dt className="text-xs font-bold text-primary">{k}</dt>
