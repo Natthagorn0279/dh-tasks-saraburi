@@ -65,6 +65,24 @@ export async function updateRequest(id: number, _: EditState, f: FormData): Prom
   return { ok: true };
 }
 
+/** The requester adds files to their own open request (the "เพิ่มไฟล์" button on the detail page). */
+export async function addRequestFiles(id: number, _: EditState, f: FormData): Promise<EditState> {
+  const emp = await getRequester();
+  if (!emp) return { error: "หมดเวลาการเข้าสู่ระบบ กรุณาโหลดหน้านี้ใหม่แล้วเข้าสู่ระบบอีกครั้ง" };
+  const up = await readUploads(f);
+  if ("error" in up) return up;
+  if (!up.files.length) return { error: "กรุณาเลือกไฟล์" };
+  const own = await q(`SELECT 1 FROM work_items WHERE id=$1 AND type='TICKET' AND requester_emp_id=$2 AND ${EDITABLE}`, [id, emp]);
+  if (!own[0]) return { error: "เพิ่มไฟล์ไม่ได้ เพราะคำขอนี้เสร็จสิ้นหรือถูกยกเลิกแล้ว" };
+  const err = await saveUploads(id, up.files, { userId: null, requester: true });
+  if (err) return { error: err };
+  await q("UPDATE work_items SET edited_at=now(), updated_at=now() WHERE id=$1", [id]);
+  await audit(requesterActor(emp), "request_edit", `#${id}`, `เพิ่มไฟล์ ${up.files.map((x) => x.name).join(", ")}`);
+  revalidatePath("/track");
+  revalidatePath("/", "layout");
+  return { ok: true };
+}
+
 /** The requester removes a file they attached themselves (never staff files). */
 export async function deleteRequestFile(id: number, attId: number) {
   const emp = await getRequester();

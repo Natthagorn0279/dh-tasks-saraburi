@@ -1,9 +1,9 @@
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
-import { ArrowLeft, Paperclip, Pencil, Trash2 } from "lucide-react";
+import { ArrowLeft, Paperclip, Trash2 } from "lucide-react";
 import { q } from "@/lib/db";
 import { getRequester } from "@/lib/requester";
-import { STATUS_LABEL, PRIORITY_LABEL, fmtDate, fmtDateTime, fmtTime } from "@/lib/labels";
+import { STATUS_LABEL, PRIORITY_LABEL, fmtDateTime } from "@/lib/labels";
 import { PublicHeader } from "@/components/public-header";
 import { StatusBadge } from "@/components/badge";
 import { Badge } from "@/components/ui/badge";
@@ -16,7 +16,8 @@ import { listAttachments, listNotes } from "@/lib/attachments";
 import { fmtSize, MAX_FILES_PER_ITEM } from "@/lib/upload-limits";
 import { splitRequest } from "@/lib/request-text";
 import { rateRequest, deleteRequestFile } from "../actions";
-import EditForm from "../edit-form";
+import RequestCard from "./request-card";
+import FilesCard from "./files-card";
 
 export const dynamic = "force-dynamic";
 export const metadata = { title: "รายละเอียดคำขอ – กลุ่มงานสุขภาพดิจิทัล" };
@@ -51,13 +52,6 @@ export default async function TrackDetail({ params }: { params: Promise<{ id: st
   const staffFiles = files.filter((a) => !a.by_requester);
   const editable = r.status === "OPEN" || r.status === "IN_PROGRESS";
   const prioTone = r.priority === "URGENT" ? "red" : r.priority === "HIGH" ? "orange" : "neutral";
-  const list = (rows: [string, React.ReactNode][]) => (
-    <dl className="grid gap-x-6 gap-y-3 sm:grid-cols-2">
-      {rows.map(([k, v]) => (
-        <div key={k} className="min-w-0"><dt className="text-xs font-bold text-primary">{k}</dt><dd className="break-words text-sm font-medium">{v}</dd></div>
-      ))}
-    </dl>
-  );
   const fileLine = (a: (typeof files)[number]) => (
     <div key={a.id} className="space-y-0.5 text-sm">
       <p className="flex flex-wrap items-center gap-2"><Paperclip className="size-4 shrink-0 text-muted-foreground" aria-hidden />
@@ -95,23 +89,10 @@ export default async function TrackDetail({ params }: { params: Promise<{ id: st
 
         <div className="grid items-start gap-4 lg:grid-cols-3">
           <div className="space-y-4 lg:col-span-2">
-            <Card>
-              <CardHeader><CardTitle>ติดต่อผู้ร้องขอ</CardTitle></CardHeader>
-              <CardContent>{list([["หน่วยงานที่แจ้ง", r.requester_unit || "-"], ["เบอร์ติดต่อ (ภายใน)", t.ext || "-"], ["เบอร์โทรศัพท์มือถือ", t.mobile || "-"]])}</CardContent>
-            </Card>
-            {t.purpose && (
-              <Card>
-                <CardHeader><CardTitle>วัตถุประสงค์</CardTitle></CardHeader>
-                <CardContent><p className="whitespace-pre-wrap break-words text-sm leading-relaxed">{t.purpose}</p></CardContent>
-              </Card>
-            )}
-            <Card>
-              <CardHeader><CardTitle>รายละเอียดคำขอ</CardTitle></CardHeader>
-              <CardContent><p className="whitespace-pre-wrap break-words text-sm leading-relaxed">{t.body || <span className="text-muted-foreground">ไม่มีรายละเอียด</span>}</p></CardContent>
-            </Card>
-            <Card>
-              <CardHeader><CardTitle>ไฟล์แนบและข้อความ</CardTitle></CardHeader>
-              <CardContent className="space-y-2">
+            <RequestCard id={r.id} editable={editable} editedAt={r.edited_at ? fmtDateTime(r.edited_at) : ""}
+              v={{ title: r.title, unit: r.requester_unit, ext: t.ext, mobile: t.mobile, purpose: t.purpose, body: t.body }} key={r.edited_at ?? "0"} />
+            <FilesCard id={r.id} editable={editable} canAttach={mine.length < MAX_FILES_PER_ITEM}>
+              <>
                 {mine.length + staffFiles.length + notes.length === 0 && <p className="text-sm text-muted-foreground">ไม่มีไฟล์แนบหรือข้อความ</p>}
                 {mine.length > 0 && <p className="text-xs font-bold text-primary">ไฟล์ที่คุณแนบ</p>}
                 {mine.map((a) => fileLine(a))}
@@ -123,8 +104,8 @@ export default async function TrackDetail({ params }: { params: Promise<{ id: st
                     <p className="text-xs text-muted-foreground">{n.adder ?? "เจ้าหน้าที่"} · {fmtDateTime(n.created_at)}</p>
                   </div>
                 ))}
-              </CardContent>
-            </Card>
+              </>
+            </FilesCard>
             {(r.status === "RESOLVED" || r.status === "CLOSED") && (
               <Card>
                 <CardHeader><CardTitle>ความพึงพอใจ</CardTitle></CardHeader>
@@ -142,33 +123,6 @@ export default async function TrackDetail({ params }: { params: Promise<{ id: st
           </div>
 
           <div className="space-y-4">
-            <Card>
-              <CardHeader><CardTitle>สถานะคำขอ</CardTitle></CardHeader>
-              <CardContent className="space-y-4">
-                <dl className="grid grid-cols-2 gap-x-4 gap-y-3">
-                  {([["สถานะ", STATUS_LABEL[r.status]], ["ผู้ดำเนินการ", r.assignee ?? "ยังไม่มีผู้รับงาน"], ["ความเร่งด่วน", PRIORITY_LABEL[r.priority]], ["แจ้งเมื่อ", `${fmtDate(r.work_date)} ${fmtTime(r.work_time)} น.`]] as [string, string][]).map(([k, v]) => (
-                    <div key={k}><dt className="text-xs text-primary">{k}</dt><dd className={k === "แจ้งเมื่อ" ? "text-sm" : "text-sm font-medium"}>{v}</dd></div>
-                  ))}
-                </dl>
-                <div className="space-y-1.5">
-                  {editable ? (
-                    <details className="rounded-xl border border-border">
-                      <summary className="flex cursor-pointer list-none flex-wrap items-center gap-x-3 gap-y-1 px-4 py-2.5 hover:bg-muted/50 [&::-webkit-details-marker]:hidden">
-                        <span className="inline-flex items-center gap-2 text-sm font-semibold"><Pencil className="size-4" aria-hidden />แก้ไขคำขอ</span>
-                        {r.edited_at && <span className="text-xs text-muted-foreground">แก้ไขล่าสุด {fmtDateTime(r.edited_at)}</span>}
-                      </summary>
-                      <EditForm key={r.edited_at ?? "0"} id={r.id} title={r.title} unit={r.requester_unit} ext={t.ext} mobile={t.mobile} purpose={t.purpose} body={t.body} canAttach={mine.length < MAX_FILES_PER_ITEM} />
-                    </details>
-                  ) : (
-                    <div aria-disabled="true" className="flex flex-wrap items-center gap-x-3 gap-y-1 rounded-xl border border-border bg-muted/40 px-4 py-2.5">
-                      <span className="inline-flex items-center gap-2 text-sm font-semibold text-muted-foreground"><Pencil className="size-4" aria-hidden />แก้ไขคำขอ</span>
-                      {r.edited_at && <span className="text-xs text-muted-foreground">แก้ไขล่าสุด {fmtDateTime(r.edited_at)}</span>}
-                    </div>
-                  )}
-                  <p className="text-xs text-muted-foreground">สามารถแก้ไขคำขอที่อยู่ในสถานะรอดำเนินการหรือกำลังดำเนินการเท่านั้น</p>
-                </div>
-              </CardContent>
-            </Card>
             <Card>
               <CardHeader><CardTitle>ประวัติสถานะ</CardTitle></CardHeader>
               <CardContent>
