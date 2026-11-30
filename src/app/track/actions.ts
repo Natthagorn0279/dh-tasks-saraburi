@@ -31,7 +31,7 @@ export async function updateRequest(id: number, _: EditState, f: FormData): Prom
   if (!emp) return { error: "หมดเวลาการเข้าสู่ระบบ กรุณาโหลดหน้านี้ใหม่แล้วเข้าสู่ระบบอีกครั้ง" };
   const title = str(f, "title"), unit = str(f, "requester_unit"), ext = str(f, "phone_ext"), mobile = str(f, "phone_mobile"), purpose = str(f, "purpose"), body = str(f, "description");
   if (!title || !unit) return { error: "กรุณากรอกข้อมูลที่มี * ให้ครบ" };
-  if (!ext && !mobile) return { error: "กรุณากรอกเบอร์ภายในหรือเบอร์มือถืออย่างน้อยหนึ่งเบอร์" };
+  if (!ext) return { error: "กรุณากรอกเบอร์ติดต่อ (ภายใน)" };
   if (unit.length > 100 || ext.length > 50 || mobile.length > 50 || title.length > 200 || body.length > 5000 || purpose.length > 500) return { error: "ข้อความยาวเกินไป" };
   const up = await readUploads(f);
   if ("error" in up) return up;

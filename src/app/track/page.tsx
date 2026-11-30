@@ -6,7 +6,7 @@ import { STATUS_LABEL, PRIORITY_LABEL, fmtDate, fmtDateTime, fmtTime } from "@/l
 import { PublicHeader } from "@/components/public-header";
 import { StatusBadge } from "@/components/badge";
 import { Card } from "@/components/ui/card";
-import { Paperclip, Pencil, Trash2 } from "lucide-react";
+import { ChevronDown, Paperclip, Pencil, Trash2 } from "lucide-react";
 import { listAttachments, listNotes } from "@/lib/attachments";
 import { Linkified } from "@/components/linkified";
 import { fmtSize } from "@/lib/upload-limits";
@@ -45,7 +45,7 @@ export default async function TrackPage() {
   return (
     <>
       <PublicHeader />
-      <main className="mx-auto max-w-5xl space-y-6 px-4 py-8">
+      <main className="mx-auto max-w-2xl space-y-6 px-4 py-8">
         <div className="space-y-1">
           <h1 className="text-2xl font-bold tracking-tight">ติดตามงาน</h1>
           <p className="text-muted-foreground">คำขอทั้งหมดของ <strong className="text-foreground">{names.get(emp) ?? emp}</strong> (รหัส {emp}) กดที่รายการเพื่อดูประวัติ</p>
@@ -72,34 +72,76 @@ export default async function TrackPage() {
                     const myNotes = notes.filter((n) => n.work_item_id === r.id);
                     const editable = r.status === "OPEN" || r.status === "IN_PROGRESS";
                     const fileLine = (a: (typeof all)[number], canDelete: boolean) => (
-                      <p key={a.id} className="flex items-center gap-2"><Paperclip className="size-4 shrink-0 text-muted-foreground" aria-hidden />
-                        <a className="min-w-0 break-all font-medium text-primary underline" href={`${base}/attachments/${a.id}`}>{a.filename}</a>
-                        <span className="shrink-0 text-xs text-muted-foreground">{fmtSize(a.size)}</span>
-                        {canDelete && editable && (
-                          <form action={deleteRequestFile.bind(null, r.id, a.id)} className="ml-auto">
-                            <Button size="sm" variant="ghost" className="text-destructive hover:bg-red-50" aria-label={`ลบไฟล์ ${a.filename}`}><Trash2 aria-hidden />ลบ</Button>
-                          </form>
-                        )}</p>
+                      <div key={a.id} className="space-y-0.5">
+                        <p className="flex items-center gap-2"><Paperclip className="size-4 shrink-0 text-muted-foreground" aria-hidden />
+                          <a className="min-w-0 break-all font-medium text-primary underline" href={`${base}/attachments/${a.id}`}>{a.filename}</a>
+                          <span className="shrink-0 text-xs text-muted-foreground">{fmtSize(a.size)}</span>
+                          {canDelete && editable && (
+                            <form action={deleteRequestFile.bind(null, r.id, a.id)} className="ml-auto">
+                              <Button size="sm" variant="ghost" className="text-destructive hover:bg-red-50" aria-label={`ลบไฟล์ ${a.filename}`}><Trash2 aria-hidden />ลบ</Button>
+                            </form>
+                          )}</p>
+                        <p className="pl-6 text-xs text-muted-foreground">{canDelete ? "" : `${a.uploader ?? "เจ้าหน้าที่"} · `}{fmtDateTime(a.created_at)}</p>
+                      </div>
                     );
                     return (
-                      // The request (which can be long) on the left; what staff did about it sits beside it so it stays in view.
-                      <div className="grid gap-5 border-t border-border p-4 lg:grid-cols-[minmax(0,1fr)_20rem]">
+                      // Left: how the request progressed. Right: where it stands, the request itself (hidden until asked for), and what staff added.
+                      <div className="grid gap-5 border-t border-border p-4 sm:grid-cols-[13rem_minmax(0,1fr)]">
+                        <ol className="space-y-3 self-start border-l-2 border-border pl-4" aria-label="ประวัติสถานะ">
+                          {logs.filter((l) => l.work_item_id === r.id).map((l, i) => (
+                            <li key={i} className="relative text-sm">
+                              <span className="absolute -left-[1.4rem] top-1.5 size-2.5 rounded-full bg-primary ring-4 ring-card" aria-hidden />
+                              <p className="font-bold">{l.from_status ? `${STATUS_LABEL[l.from_status]} → ` : "รับคำขอ: "}{STATUS_LABEL[l.to_status]}</p>
+                              <p className="text-xs text-muted-foreground">{fmtDateTime(l.changed_at)}</p>
+                            </li>
+                          ))}
+                        </ol>
                         <div className="min-w-0 space-y-4">
-                          <div className="space-y-1 rounded-lg bg-muted px-3 py-2 text-sm">
-                            {t.purpose && <p><span className="text-muted-foreground">วัตถุประสงค์: </span>{t.purpose}</p>}
-                            {t.body && <p className="whitespace-pre-wrap break-words">{t.body}</p>}
-                            <p className="text-xs text-muted-foreground">{r.requester_unit}{contactLine(t) ? ` · ${contactLine(t)}` : ""}{r.edited_at ? ` · แก้ไขล่าสุด ${fmtDateTime(r.edited_at)}` : ""}</p>
-                          </div>
-                          {editable && (
-                            <details className="rounded-xl border border-border">
-                              <summary className="flex cursor-pointer items-center gap-2 px-4 py-2.5 text-sm font-semibold hover:bg-muted/50"><Pencil className="size-4" aria-hidden />แก้ไขรายละเอียดและไฟล์แนบ</summary>
-                              <EditForm key={r.edited_at ?? "0"} id={r.id} title={r.title} unit={r.requester_unit} ext={t.ext} mobile={t.mobile} purpose={t.purpose} body={t.body} canAttach={mine.length < MAX_FILES_PER_ITEM} />
-                            </details>
-                          )}
-                          {mine.length > 0 && (
-                            <div className="space-y-1.5 text-sm">
-                              <p className="text-xs text-muted-foreground">ไฟล์ที่คุณแนบ</p>
-                              {mine.map((a) => fileLine(a, true))}
+                          <dl className="grid grid-cols-2 gap-x-4 gap-y-3">
+                            {([
+                              ["สถานะ", STATUS_LABEL[r.status]],
+                              ["ผู้ดำเนินการ", r.assignee ?? "ยังไม่มีผู้รับงาน"],
+                              ["ความเร่งด่วน", PRIORITY_LABEL[r.priority]],
+                              ["แจ้งเมื่อ", fmtDateTime(r.created_at)],
+                            ] as [string, string][]).map(([k, v]) => (
+                              <div key={k}><dt className="text-xs text-muted-foreground">{k}</dt><dd className="text-sm font-medium">{v}</dd></div>
+                            ))}
+                          </dl>
+                          <details className="group rounded-xl border border-border">
+                            <summary className="flex cursor-pointer list-none items-center gap-2 px-4 py-2.5 text-sm font-semibold hover:bg-muted/50 [&::-webkit-details-marker]:hidden">
+                              <ChevronDown className="size-4 transition-transform group-open:rotate-180" aria-hidden />
+                              <span className="group-open:hidden">ดูรายละเอียดคำขอ</span><span className="hidden group-open:inline">ซ่อนรายละเอียดคำขอ</span>
+                            </summary>
+                            <div className="space-y-4 border-t border-border p-3">
+                              <div className="space-y-1 rounded-lg bg-muted px-3 py-2 text-sm">
+                                {t.purpose && <p><span className="text-muted-foreground">วัตถุประสงค์: </span>{t.purpose}</p>}
+                                {t.body && <p className="whitespace-pre-wrap break-words">{t.body}</p>}
+                                <p className="text-xs text-muted-foreground">{r.requester_unit}{contactLine(t) ? ` · ${contactLine(t)}` : ""}{r.edited_at ? ` · แก้ไขล่าสุด ${fmtDateTime(r.edited_at)}` : ""}</p>
+                              </div>
+                              {editable && (
+                                <details className="rounded-xl border border-border">
+                                  <summary className="flex cursor-pointer items-center gap-2 px-4 py-2.5 text-sm font-semibold hover:bg-muted/50"><Pencil className="size-4" aria-hidden />แก้ไขรายละเอียดและไฟล์แนบ</summary>
+                                  <EditForm key={r.edited_at ?? "0"} id={r.id} title={r.title} unit={r.requester_unit} ext={t.ext} mobile={t.mobile} purpose={t.purpose} body={t.body} canAttach={mine.length < MAX_FILES_PER_ITEM} />
+                                </details>
+                              )}
+                              {mine.length > 0 && (
+                                <div className="space-y-1.5 text-sm">
+                                  <p className="text-xs text-muted-foreground">ไฟล์ที่คุณแนบ</p>
+                                  {mine.map((a) => fileLine(a, true))}
+                                </div>
+                              )}
+                            </div>
+                          </details>
+                          {(staffFiles.length > 0 || myNotes.length > 0) && (
+                            <div className="space-y-2 text-sm">
+                              <p className="text-xs text-muted-foreground">ไฟล์แนบและข้อความจากเจ้าหน้าที่</p>
+                              {staffFiles.map((a) => fileLine(a, false))}
+                              {myNotes.map((n) => (
+                                <div key={n.id} className="space-y-1 rounded-lg bg-muted px-3 py-2">
+                                  <Linkified text={n.body} />
+                                  <p className="text-xs text-muted-foreground">{n.adder ?? "เจ้าหน้าที่"} · {fmtDateTime(n.created_at)}</p>
+                                </div>
+                              ))}
                             </div>
                           )}
                           {(r.status === "RESOLVED" || r.status === "CLOSED") && (
@@ -114,36 +156,6 @@ export default async function TrackPage() {
                             </form>
                           )}
                         </div>
-                        <aside className="min-w-0 space-y-4 max-lg:order-first lg:border-l lg:border-border lg:pl-5" aria-label="สถานะและความคืบหน้า">
-                          <dl className="grid grid-cols-2 gap-x-4 gap-y-3 lg:grid-cols-1">
-                            {([
-                              ["สถานะ", STATUS_LABEL[r.status]],
-                              ["ผู้ดำเนินการ", r.assignee ?? "ยังไม่มีผู้รับงาน"],
-                              ["ความเร่งด่วน", PRIORITY_LABEL[r.priority]],
-                              ["แจ้งเมื่อ", fmtDateTime(r.created_at)],
-                            ] as [string, string][]).map(([k, v]) => (
-                              <div key={k}><dt className="text-xs text-muted-foreground">{k}</dt><dd className="text-sm font-medium">{v}</dd></div>
-                            ))}
-                          </dl>
-                          {(staffFiles.length > 0 || myNotes.length > 0) && (
-                            <div className="space-y-1.5 border-t border-border pt-4 text-sm">
-                              <p className="text-xs text-muted-foreground">ไฟล์แนบและข้อความจากเจ้าหน้าที่</p>
-                              {staffFiles.map((a) => fileLine(a, false))}
-                              {myNotes.map((n) => (
-                                <div key={n.id} className="rounded-lg bg-muted px-3 py-2"><Linkified text={n.body} /></div>
-                              ))}
-                            </div>
-                          )}
-                          <ol className="space-y-3 border-l-2 border-border pl-4">
-                            {logs.filter((l) => l.work_item_id === r.id).map((l, i) => (
-                              <li key={i} className="relative text-sm">
-                                <span className="absolute -left-[1.4rem] top-1.5 size-2.5 rounded-full bg-primary ring-4 ring-card" aria-hidden />
-                                <p className="font-bold">{l.from_status ? `${STATUS_LABEL[l.from_status]} → ` : "รับคำขอ: "}{STATUS_LABEL[l.to_status]}</p>
-                                <p className="text-xs text-muted-foreground">{fmtDateTime(l.changed_at)}</p>
-                              </li>
-                            ))}
-                          </ol>
-                        </aside>
                       </div>
                     );
                   })()}

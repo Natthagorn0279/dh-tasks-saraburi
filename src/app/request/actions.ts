@@ -21,7 +21,7 @@ export async function submitRequest(_: RequestState, f: FormData): Promise<Reque
   const ext = str(f, "phone_ext"), mobile = str(f, "phone_mobile");
   const title = str(f, "title");
   if (!unit || !title) return { error: "กรุณากรอกข้อมูลที่มี * ให้ครบ" };
-  if (!ext && !mobile) return { error: "กรุณากรอกเบอร์ภายในหรือเบอร์มือถืออย่างน้อยหนึ่งเบอร์" };
+  if (!ext) return { error: "กรุณากรอกเบอร์ติดต่อ (ภายใน)" };
   if (unit.length > 100 || ext.length > 50 || mobile.length > 50 || title.length > 200 || str(f, "description").length > 5000 || str(f, "purpose").length > 500)
     return { error: "ข้อความยาวเกินไป" };
 
