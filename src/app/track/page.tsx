@@ -104,7 +104,7 @@ export default async function TrackPage() {
                               ["ความเร่งด่วน", PRIORITY_LABEL[r.priority]],
                               ["แจ้งเมื่อ", fmtDateTime(r.created_at)],
                             ] as [string, string][]).map(([k, v]) => (
-                              <div key={k}><dt className="text-xs text-primary">{k}</dt><dd className="text-sm font-medium">{v}</dd></div>
+                              <div key={k}><dt className="text-xs text-primary">{k}</dt><dd className={k === "แจ้งเมื่อ" ? "text-sm" : "text-sm font-medium"}>{v}</dd></div>
                             ))}
                           </dl>
                           <div className="space-y-1.5">
@@ -126,7 +126,7 @@ export default async function TrackPage() {
                           </div>
                           {mine.length > 0 && (
                             <div className="space-y-1.5 text-sm">
-                              <p className="text-xs text-muted-foreground">ไฟล์ที่คุณแนบ</p>
+                              <p className="text-xs text-primary">ไฟล์ที่คุณแนบ</p>
                               {mine.map((a) => fileLine(a, true))}
                             </div>
                           )}

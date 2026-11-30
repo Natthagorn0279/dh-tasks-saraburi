@@ -67,18 +67,18 @@ export default function RequestForm({ categories, staff, requester, sections, de
                 {["NORMAL", "HIGH", "URGENT"].map((k) => <option key={k} value={k}>{PRIORITY_LABEL[k]}</option>)}
               </Select>
             </Field>
+            <Field label="ผู้ดำเนินการ" htmlFor="assignee_id">
+              <Select key={tk("assignee_id")} id="assignee_id" name="assignee_id" defaultValue={tv("assignee_id")}>
+                <option value="">ไม่ระบุ</option>
+                {staff.map((s) => (
+                  <SelectOption key={s.id} value={s.id}
+                    extra={s.duties.map((d) => <Badge key={d} tone="blue" className="px-2 py-0 text-[11px]">{d}</Badge>)}>
+                    {s.name}{s.nickname ? ` (${s.nickname})` : ""}
+                  </SelectOption>
+                ))}
+              </Select>
+            </Field>
           </div>
-          <Field label="ผู้ดำเนินการ" htmlFor="assignee_id">
-            <Select key={tk("assignee_id")} id="assignee_id" name="assignee_id" defaultValue={tv("assignee_id")}>
-              <option value="">ไม่ระบุ</option>
-              {staff.map((s) => (
-                <SelectOption key={s.id} value={s.id}
-                  extra={s.duties.map((d) => <Badge key={d} tone="blue" className="px-2 py-0 text-[11px]">{d}</Badge>)}>
-                  {s.name}{s.nickname ? ` (${s.nickname})` : ""}
-                </SelectOption>
-              ))}
-            </Select>
-          </Field>
           <div>
             <span className="mb-1.5 block text-sm font-medium">ไฟล์แนบ</span>
             <FilePicker label="แนบไฟล์" hint="แนบรูปภาพ เอกสารที่เกี่ยวข้อง ขนาดไฟล์ไม่เกิน 50MB" />
