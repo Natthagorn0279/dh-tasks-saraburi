@@ -7,7 +7,7 @@ export default async function SettingsLayout({ children }: { children: React.Rea
     { href: "/settings/profile", label: "โปรไฟล์" },
     { href: "/settings/files", label: "จัดการไฟล์แนบ" },
     { href: "/settings/templates", label: "เทมเพลตคำขอ" },
-    ...(u.role === "ADMIN" ? [{ href: "/settings/users", label: "จัดการผู้ใช้" }, { href: "/settings/categories", label: "จัดการหมวดหมู่" }, { href: "/settings/audit", label: "ประวัติการใช้งาน" }] : []),
+    ...(u.role === "ADMIN" ? [{ href: "/settings/users", label: "จัดการผู้ใช้" }, { href: "/settings/categories", label: "จัดการหมวดหมู่" }, { href: "/settings/audit", label: "Log" }] : []),
   ];
   return (
     <div className="space-y-6">

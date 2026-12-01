@@ -17,7 +17,7 @@ const DUMMY = bcrypt.hashSync("x", 10); // keeps timing equal for unknown userna
 
 export async function login(_: FormState, f: FormData): Promise<FormState> {
   const rows = await q<{ id: number; password_hash: string }>(
-    "SELECT id, password_hash FROM users WHERE username = $1 AND active", [str(f, "username")]);
+    "SELECT id, password_hash FROM users WHERE lower(username) = lower($1) AND active ORDER BY (username = $1) DESC LIMIT 1", [str(f, "username")]);
   const ok = await bcrypt.compare(str(f, "password"), rows[0]?.password_hash ?? DUMMY);
   if (!rows[0] || !ok) {
     await audit({ id: null, label: str(f, "username").slice(0, 60) || "(ว่าง)" }, "login_failed");
@@ -156,6 +156,7 @@ export async function createUser(_: FormState, f: FormData): Promise<FormState> 
   if (!oneOf(role, ["STAFF", "MANAGER", "ADMIN"] as const)) return { error: "สิทธิ์ไม่ถูกต้อง" };
   if (!str(f, "username") || !str(f, "name")) return { error: "กรุณากรอกข้อมูลให้ครบ" };
   if (!str(f, "password")) return { error: "กรุณากรอกรหัสผ่าน" };
+  if ((await q("SELECT 1 FROM users WHERE lower(username) = lower($1)", [str(f, "username")])).length) return { error: "ชื่อผู้ใช้นี้ถูกใช้แล้ว" };
   try {
     await q("INSERT INTO users (username,name,password_hash,role) VALUES ($1,$2,$3,$4)",
       [str(f, "username"), str(f, "name"), await bcrypt.hash(str(f, "password"), 10), role]);
