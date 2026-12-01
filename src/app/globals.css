@@ -26,8 +26,6 @@
   --series-1: #0f766e;
   --series-2: #6dc496;
   --series-3: #2f9e87;
-  /* distinct colours for bars that are different categories inside one chart */
-  --cat-1: #0f766e; --cat-2: #2563eb; --cat-3: #d97706; --cat-4: #7c3aed; --cat-5: #db2777; --cat-6: #0891b2; --cat-7: #65a30d; --cat-8: #dc2626; --cat-9: #475569;
 }
 
 /* Accent themes picked in the floating display control (html[data-accent]); teal is the default above. Each also tints the page, borders and text. White on primary is 4.5:1 or better. */
@@ -38,7 +36,6 @@ html[data-accent="gray"] { --primary: #404040; --ring: #404040; --secondary: #ec
 html[data-accent="coolgray"] { --primary: #3d4b5c; --ring: #3d4b5c; --secondary: #e6ebf1; --secondary-foreground: #1f2a37; --background: #f4f6f8; --foreground: #111827; --card-foreground: #111827; --muted: #edf0f4; --muted-foreground: #4b5563; --border: #dde2e9; --input: #c8cfd9; --series-1: #3d4b5c; --series-2: #94a3b8; --series-3: #64748b; }
 
 /* Dark mode (html[data-mode="dark"]), one set per accent. The Tailwind palette variables used by badges and alerts are remapped to dark tints, so those classes need no changes. */
-html[data-mode="dark"] { --cat-1: #4fd1c5; --cat-2: #60a5fa; --cat-3: #fbbf24; --cat-4: #a78bfa; --cat-5: #f472b6; --cat-6: #22d3ee; --cat-7: #a3e635; --cat-8: #f87171; --cat-9: #94a3b8; }
 html[data-mode="dark"] { --primary: #4fd1c5; --primary-foreground: #042f2e; --ring: #4fd1c5; --secondary: #16332f; --secondary-foreground: #a7f3e8; --background: #0e1514; --card: #151d1c; --foreground: #e6efed; --card-foreground: #e6efed; --muted: #1b2523; --muted-foreground: #9fb2ae; --border: #27332f; --input: #3a4a46; --series-1: #4fd1c5; --series-2: #2f9e87; --series-3: #6dc496; }
 html[data-mode="dark"][data-accent="blue"] { --primary: #8fb0f5; --primary-foreground: #0b1a3a; --ring: #8fb0f5; --secondary: #1a2744; --secondary-foreground: #c7d8fb; --background: #0e121a; --card: #151a24; --foreground: #e5eaf4; --card-foreground: #e5eaf4; --muted: #1b2230; --muted-foreground: #a3afc5; --border: #27303f; --input: #39455a; --series-1: #8fb0f5; --series-2: #4f83ee; --series-3: #b7cdf9; }
 html[data-mode="dark"][data-accent="purple"] { --primary: #b3a6f0; --primary-foreground: #1a1340; --ring: #b3a6f0; --secondary: #26204a; --secondary-foreground: #d9d3fa; --background: #100e1a; --card: #181523; --foreground: #ebe8f7; --card-foreground: #ebe8f7; --muted: #1e1a2d; --muted-foreground: #a9a3c4; --border: #2c2740; --input: #413a5c; --series-1: #b3a6f0; --series-2: #7a66d1; --series-3: #d3cbf8; }
@@ -141,7 +138,7 @@ tbody tr:hover .td { background: color-mix(in srgb, var(--muted) 55%, transparen
   --rdp-day-height: 2.5rem; --rdp-day-width: 2.5rem; --rdp-selected-border: 2px solid var(--primary); font-size: 0.9rem; }
 .rdp-root .rdp-day_button { border-radius: 0.5rem; }
 .rdp-root .rdp-selected .rdp-day_button { background: var(--primary); color: var(--primary-foreground); font-weight: 700; border: 0; }
-.rdp-root .rdp-today:not(.rdp-outside):not(.rdp-selected) .rdp-day_button { color: var(--primary); font-weight: 700; }
+.rdp-root .rdp-today:not(.rdp-outside):not(.rdp-selected) .rdp-day_button { color: var(--primary); background: var(--secondary); font-weight: 700; }
 .rdp-root .rdp-caption_label { font-weight: 700; }
 
 /* Select / popover open animation (respects reduced motion via the global rule above) */

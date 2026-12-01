@@ -33,7 +33,8 @@ export function HBar({ data, color = "var(--series-1)", unit, varied = false }: 
         <YAxis type="category" dataKey="name" tick={axis} tickLine={false} axisLine={false} width={140} />
         <Tooltip contentStyle={tip} formatter={(v) => [`${v} ${unit}`, ""]} cursor={{ fill: "var(--muted)", opacity: 0.6 }} />
         <Bar dataKey="value" fill={color} barSize={18}>
-          {varied && data.map((_, i) => <Cell key={i} fill={`var(--cat-${(i % 9) + 1})`} />)}
+          {/* Shades of the theme colour: strongest first, fading toward the card background. */}
+          {varied && data.map((_, i) => <Cell key={i} fill={`color-mix(in srgb, var(--primary) ${data.length < 2 ? 100 : Math.round(100 - (i * 60) / (data.length - 1))}%, var(--card))`} />)}
           <LabelList dataKey="value" position="right" style={{ fontSize: 12, fill: "var(--card-foreground)" }} />
         </Bar>
       </BarChart>
