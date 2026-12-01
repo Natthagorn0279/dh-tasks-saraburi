@@ -137,7 +137,8 @@ tbody tr:hover .td { background: color-mix(in srgb, var(--muted) 55%, transparen
 .rdp-root { --rdp-accent-color: var(--primary); --rdp-accent-background-color: var(--secondary); --rdp-today-color: var(--primary);
   --rdp-day-height: 2.5rem; --rdp-day-width: 2.5rem; --rdp-selected-border: 2px solid var(--primary); font-size: 0.9rem; }
 .rdp-root .rdp-day_button { border-radius: 0.5rem; }
-.rdp-root .rdp-selected .rdp-day_button { background: var(--secondary); color: var(--primary); font-weight: 400; border: 0; }
+.rdp-root .rdp-selected { font-size: inherit; font-weight: 400; }
+.rdp-root .rdp-selected .rdp-day_button { font-size: inherit; background: var(--secondary); color: var(--primary); font-weight: 400; border: 0; }
 .rdp-root .rdp-today:not(.rdp-outside):not(.rdp-selected) .rdp-day_button { color: var(--primary); background: var(--secondary); font-weight: 400; }
 .rdp-root .rdp-caption_label { font-weight: 700; }
 
