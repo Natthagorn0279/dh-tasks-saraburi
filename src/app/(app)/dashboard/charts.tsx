@@ -1,5 +1,5 @@
 "use client";
-import { Bar, BarChart, CartesianGrid, LabelList, Legend, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
+import { Bar, BarChart, Cell, CartesianGrid, LabelList, Legend, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 
 type Pt = Record<string, string | number>;
 const axis = { fontSize: 12, fill: "var(--muted-foreground)" };
@@ -24,7 +24,7 @@ export function DailyChart({ data }: { data: Pt[] }) {
 }
 
 /** Single-series horizontal bar; the card title names the series so no legend is needed. */
-export function HBar({ data, color = "var(--series-1)", unit }: { data: Pt[]; color?: string; unit: string }) {
+export function HBar({ data, color = "var(--series-1)", unit, varied = false }: { data: Pt[]; color?: string; unit: string; varied?: boolean }) {
   return (
     <ResponsiveContainer width="100%" height={Math.max(120, data.length * 38 + 24)}>
       <BarChart data={data} layout="vertical" margin={{ left: 0, right: 36 }}>
@@ -33,6 +33,7 @@ export function HBar({ data, color = "var(--series-1)", unit }: { data: Pt[]; co
         <YAxis type="category" dataKey="name" tick={axis} tickLine={false} axisLine={false} width={140} />
         <Tooltip contentStyle={tip} formatter={(v) => [`${v} ${unit}`, ""]} cursor={{ fill: "var(--muted)", opacity: 0.6 }} />
         <Bar dataKey="value" fill={color} barSize={18}>
+          {varied && data.map((_, i) => <Cell key={i} fill={`var(--cat-${(i % 9) + 1})`} />)}
           <LabelList dataKey="value" position="right" style={{ fontSize: 12, fill: "var(--card-foreground)" }} />
         </Bar>
       </BarChart>

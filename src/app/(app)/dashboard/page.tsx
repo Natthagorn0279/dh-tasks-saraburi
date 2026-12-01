@@ -157,12 +157,12 @@ export default async function DashboardPage({ searchParams }: { searchParams: SP
       <div className={cn("grid gap-4", !who && "lg:grid-cols-2")}>
         <Card>
           <CardHeader><CardTitle>คำขอแยกตามหมวดหมู่</CardTitle></CardHeader>
-          <CardContent>{cats.length ? <HBar data={cats} unit="รายการ" color="var(--series-3)" /> : empty}</CardContent>
+          <CardContent>{cats.length ? <HBar data={cats} unit="รายการ" varied /> : empty}</CardContent>
         </Card>
         {!who && (
           <Card>
             <CardHeader><CardTitle>คำขอแยกตามผู้ดำเนินการ</CardTitle></CardHeader>
-            <CardContent>{staff.some((s) => s.assigned > 0) ? <HBar data={staff.filter((s) => s.assigned > 0).map((s) => ({ name: s.name, value: s.assigned }))} unit="รายการ" color="var(--series-1)" /> : empty}</CardContent>
+            <CardContent>{staff.some((s) => s.assigned > 0) ? <HBar data={staff.filter((s) => s.assigned > 0).map((s) => ({ name: s.name, value: s.assigned }))} unit="รายการ" varied /> : empty}</CardContent>
           </Card>
         )}
       </div>
