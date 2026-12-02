@@ -7,6 +7,8 @@ import { q, pool } from "@/lib/db";
 import { createSession, destroySession, requireUser, type Role } from "@/lib/auth";
 import { readUploads, saveUploads } from "@/lib/attachments";
 import { audit, staffActor } from "@/lib/audit";
+import { checkLogin } from "@/lib/intranet";
+import { clientIp, createRequesterSession, isThrottled, recordFailure } from "@/lib/requester";
 import { STATUS_LABEL, ROLE_LABEL } from "@/lib/labels";
 import { skipSso } from "@/lib/sso";
 
@@ -14,18 +16,28 @@ export type FormState = { error?: string } | undefined;
 
 const str = (f: FormData, k: string) => String(f.get(k) ?? "").trim();
 const oneOf = <T extends string>(v: string, list: readonly T[]) => (list as readonly string[]).includes(v);
-const DUMMY = bcrypt.hashSync("x", 10); // keeps timing equal for unknown usernames
 
 export async function login(_: FormState, f: FormData): Promise<FormState> {
-  const rows = await q<{ id: number; password_hash: string }>(
-    "SELECT id, password_hash FROM users WHERE lower(username) = lower($1) AND active ORDER BY (username = $1) DESC LIMIT 1", [str(f, "username")]);
-  const ok = await bcrypt.compare(str(f, "password"), rows[0]?.password_hash ?? DUMMY);
-  if (!rows[0] || !ok) {
-    await audit({ id: null, label: str(f, "username").slice(0, 60) || "(ว่าง)" }, "login_failed");
-    return { error: "ชื่อผู้ใช้หรือรหัสผ่านไม่ถูกต้อง" };
+  // Digital Health staff sign in with their intranet EmpID and password (the username here is the EmpID); the password is checked, never stored.
+  const empId = str(f, "username"), password = String(f.get("password") ?? "");
+  if (!empId || !password) return { error: "กรุณากรอกรหัสเจ้าหน้าที่และรหัสผ่าน" };
+  const ip = await clientIp();
+  if (await isThrottled(empId, ip)) return { error: "ลองผิดหลายครั้งเกินไป กรุณารอ 15 นาทีแล้วลองใหม่" };
+  const r = await checkLogin(empId, password);
+  if (!r.ok) {
+    if (r.reason === "down") return { error: "ติดต่อฐานข้อมูล intranet ไม่ได้ในขณะนี้ กรุณาลองใหม่ภายหลัง" };
+    await recordFailure(empId, ip);
+    await audit({ id: null, label: empId.slice(0, 60) }, "login_failed", "", `IP ${ip}`);
+    return { error: "รหัสเจ้าหน้าที่หรือรหัสผ่านไม่ถูกต้อง" };
   }
-  await createSession(rows[0].id);
-  await audit({ id: rows[0].id, label: str(f, "username") }, "login");
+  const user = (await q<{ id: number }>("SELECT id FROM users WHERE lower(username) = lower($1) AND active", [r.empId]))[0];
+  if (!user) {
+    await audit({ id: null, label: r.empId }, "login_failed", "", `ไม่ใช่เจ้าหน้าที่กลุ่มงานสุขภาพดิจิทัล, IP ${ip}`);
+    return { error: "รหัสนี้ไม่ได้เป็นเจ้าหน้าที่กลุ่มงานสุขภาพดิจิทัล" };
+  }
+  await createSession(user.id);
+  await createRequesterSession(r.empId); // so the request pages are open too
+  await audit({ id: user.id, label: r.empId }, "login", "", `IP ${ip}`);
   redirect("/tasks");
 }
 
@@ -157,11 +169,10 @@ export async function createUser(_: FormState, f: FormData): Promise<FormState> 
   const role = str(f, "role");
   if (!oneOf(role, ["STAFF", "MANAGER", "ADMIN"] as const)) return { error: "สิทธิ์ไม่ถูกต้อง" };
   if (!str(f, "username") || !str(f, "name")) return { error: "กรุณากรอกข้อมูลให้ครบ" };
-  if (!str(f, "password")) return { error: "กรุณากรอกรหัสผ่าน" };
   if ((await q("SELECT 1 FROM users WHERE lower(username) = lower($1)", [str(f, "username")])).length) return { error: "ชื่อผู้ใช้นี้ถูกใช้แล้ว" };
   try {
     await q("INSERT INTO users (username,name,password_hash,role) VALUES ($1,$2,$3,$4)",
-      [str(f, "username"), str(f, "name"), await bcrypt.hash(str(f, "password"), 10), role]);
+      [str(f, "username"), str(f, "name"), await bcrypt.hash(randomBytes(24).toString("hex"), 10), role]); // never used: staff sign in with their intranet password
   } catch { return { error: "ชื่อผู้ใช้นี้ถูกใช้แล้ว" }; }
   await audit(staffActor(me), "user_create", `ผู้ใช้ ${str(f, "username")}`, `สิทธิ์: ${ROLE_LABEL[role]}`);
   revalidatePath("/settings/users");
@@ -193,17 +204,15 @@ export async function updateUser(id: number, f: FormData) {
   const active = f.get("active") === "on";
   const back = (msg: string) => redirect(`/settings/users?error=${encodeURIComponent(msg)}`);
   if (id === me.id && (!active || role !== "ADMIN")) back("ไม่สามารถปิดบัญชีหรือลดสิทธิ์ของตัวเองได้"); // never lock yourself out
-  const pw = str(f, "password");
   // Duties arrive as one tag per line; keep them short and few.
   const duties = [...new Set(String(f.get("duties") ?? "").split("\n").map((d) => d.trim().slice(0, 40)).filter(Boolean))].slice(0, 20);
   const old = (await q<{ username: string; role: string; active: boolean }>("SELECT username, role, active FROM users WHERE id=$1", [id]))[0];
-  await q("UPDATE users SET role=$2, active=$3, password_hash = COALESCE($4, password_hash), duties=$5::text[] WHERE id=$1",
-    [id, role, active, pw ? await bcrypt.hash(pw, 10) : null, duties]);
+  await q("UPDATE users SET role=$2, active=$3, duties=$4::text[] WHERE id=$1",
+    [id, role, active, duties]);
   if (old) {
     const ch: string[] = [];
     if (old.role !== role) ch.push(`สิทธิ์: ${ROLE_LABEL[old.role]} → ${ROLE_LABEL[role]}`);
     if (old.active !== active) ch.push(active ? "เปิดใช้งานบัญชี" : "ปิดบัญชี");
-    if (pw) ch.push("ตั้งรหัสผ่านใหม่");
     if (ch.length) await audit(staffActor(me), "user_update", `ผู้ใช้ ${old.username}`, ch.join("; "));
   }
   revalidatePath("/settings/users");

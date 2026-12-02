@@ -6,8 +6,6 @@ import { cookies } from "next/headers";
 // back to /sso/callback with a token "EMPID.UNIXTIME.HMAC-SHA256-hex" signed with INTRANET_SSO_SECRET. No password is involved.
 
 export const INTRANET_URL = (process.env.INTRANET_URL || "http://10.0.255.1").replace(/\/+$/, "");
-/** This user is also staff, so after an intranet sign-in they pick a page instead of being sent to the staff pages. */
-export const CHOOSER_EMP = "L0279";
 
 const COOKIE = "dh_sso";
 const path = () => process.env.NEXT_PUBLIC_BASE_PATH || "/";

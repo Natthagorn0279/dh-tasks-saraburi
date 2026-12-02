@@ -8,9 +8,8 @@ export default function NewUserForm() {
   const [state, action, pending] = useActionState(createUser, undefined);
   return (
     <form action={action} className="card flex flex-wrap gap-3 items-end">
-      <div><label className="label" htmlFor="nu">ชื่อผู้ใช้</label><input id="nu" name="username" className="input" required autoComplete="off" /></div>
+      <div><label className="label" htmlFor="nu">รหัสเจ้าหน้าที่ (EmpID)</label><input id="nu" name="username" className="input" required autoComplete="off" /></div>
       <div><label className="label" htmlFor="nn">ชื่อ-สกุล</label><input id="nn" name="name" className="input" required /></div>
-      <div><label className="label" htmlFor="np">รหัสผ่าน</label><input id="np" name="password" type="password" className="input" required autoComplete="new-password" /></div>
       <div>
         <label className="label" htmlFor="nr">สิทธิ์</label>
         <Select id="nr" name="role" className="w-40" defaultValue="STAFF">

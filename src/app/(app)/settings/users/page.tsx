@@ -29,7 +29,6 @@ export default async function UsersPage({ searchParams }: { searchParams: Promis
                       {Object.entries(ROLE_LABEL).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
                     </Select>
                     <label className="flex items-center gap-1"><input type="checkbox" name="active" defaultChecked={u.active} /> ใช้งาน</label>
-                    <input name="password" type="password" placeholder="รหัสผ่านใหม่ (ถ้าต้องการ)…" className="input w-52" autoComplete="new-password" aria-label="รหัสผ่านใหม่" />
                     <DutiesInput name="duties" defaultValue={u.duties} className="basis-full" />
                     <button className="btn btn-ghost">บันทึกผู้ใช้</button>
                   </form>
