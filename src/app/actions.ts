@@ -8,6 +8,7 @@ import { createSession, destroySession, requireUser, type Role } from "@/lib/aut
 import { readUploads, saveUploads } from "@/lib/attachments";
 import { audit, staffActor } from "@/lib/audit";
 import { STATUS_LABEL, ROLE_LABEL } from "@/lib/labels";
+import { skipSso } from "@/lib/sso";
 
 export type FormState = { error?: string } | undefined;
 
@@ -30,6 +31,7 @@ export async function login(_: FormState, f: FormData): Promise<FormState> {
 
 export async function logout() {
   await destroySession();
+  await skipSso(600); // signing out must not sign straight back in through the intranet
   redirect("/login/staff");
 }
 
