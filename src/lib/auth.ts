@@ -54,7 +54,7 @@ const rank: Record<Role, number> = { STAFF: 0, MANAGER: 1, ADMIN: 2 };
 /** Call at the top of every page and server action. */
 export async function requireUser(min: Role = "STAFF"): Promise<User> {
   const u = await getUser();
-  if (!u) redirect("/login/staff");
+  if (!u) redirect("/login");
   if (rank[u.role] < rank[min]) redirect("/tasks");
   return u;
 }

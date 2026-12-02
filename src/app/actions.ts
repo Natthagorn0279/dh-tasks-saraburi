@@ -4,11 +4,9 @@ import { randomBytes } from "node:crypto";
 import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
 import { q, pool } from "@/lib/db";
-import { createSession, destroySession, requireUser, type Role } from "@/lib/auth";
+import { destroySession, requireUser, type Role } from "@/lib/auth";
 import { readUploads, saveUploads } from "@/lib/attachments";
 import { audit, staffActor } from "@/lib/audit";
-import { checkLogin } from "@/lib/intranet";
-import { clientIp, createRequesterSession, isThrottled, recordFailure } from "@/lib/requester";
 import { STATUS_LABEL, ROLE_LABEL } from "@/lib/labels";
 import { skipSso } from "@/lib/sso";
 
@@ -17,34 +15,10 @@ export type FormState = { error?: string } | undefined;
 const str = (f: FormData, k: string) => String(f.get(k) ?? "").trim();
 const oneOf = <T extends string>(v: string, list: readonly T[]) => (list as readonly string[]).includes(v);
 
-export async function login(_: FormState, f: FormData): Promise<FormState> {
-  // Digital Health staff sign in with their intranet EmpID and password (the username here is the EmpID); the password is checked, never stored.
-  const empId = str(f, "username"), password = String(f.get("password") ?? "");
-  if (!empId || !password) return { error: "กรุณากรอกรหัสเจ้าหน้าที่และรหัสผ่าน" };
-  const ip = await clientIp();
-  if (await isThrottled(empId, ip)) return { error: "ลองผิดหลายครั้งเกินไป กรุณารอ 15 นาทีแล้วลองใหม่" };
-  const r = await checkLogin(empId, password);
-  if (!r.ok) {
-    if (r.reason === "down") return { error: "ติดต่อฐานข้อมูล intranet ไม่ได้ในขณะนี้ กรุณาลองใหม่ภายหลัง" };
-    await recordFailure(empId, ip);
-    await audit({ id: null, label: empId.slice(0, 60) }, "login_failed", "", `IP ${ip}`);
-    return { error: "รหัสเจ้าหน้าที่หรือรหัสผ่านไม่ถูกต้อง" };
-  }
-  const user = (await q<{ id: number }>("SELECT id FROM users WHERE lower(username) = lower($1) AND active", [r.empId]))[0];
-  if (!user) {
-    await audit({ id: null, label: r.empId }, "login_failed", "", `ไม่ใช่เจ้าหน้าที่กลุ่มงานสุขภาพดิจิทัล, IP ${ip}`);
-    return { error: "รหัสนี้ไม่ได้เป็นเจ้าหน้าที่กลุ่มงานสุขภาพดิจิทัล" };
-  }
-  await createSession(user.id);
-  await createRequesterSession(r.empId); // so the request pages are open too
-  await audit({ id: user.id, label: r.empId }, "login", "", `IP ${ip}`);
-  redirect("/tasks");
-}
-
 export async function logout() {
   await destroySession();
   await skipSso(600); // signing out must not sign straight back in through the intranet
-  redirect("/login/staff");
+  redirect("/login");
 }
 
 export async function createItem(_: FormState, f: FormData): Promise<FormState> {

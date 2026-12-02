@@ -8,7 +8,7 @@ import { useEffect } from "react";
 export default function SsoProbe({ intranet, start }: { intranet: string; start: string }) {
   useEffect(() => {
     const c = new AbortController();
-    const timer = setTimeout(() => c.abort(), 2500);
+    const timer = setTimeout(() => c.abort(), 5000);
     fetch(`${intranet}/SSO.ashx?ping=1`, { signal: c.signal, credentials: "omit", cache: "no-store" })
       .then((r) => (r.ok ? r.text() : ""))
       .then((s) => { if (s.trim() === "sso-ok") location.replace(start); })

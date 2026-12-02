@@ -29,7 +29,7 @@ export default async function ChoosePage() {
           <Link href="/request" className={`${buttonVariants({ variant: "outline" })} w-full justify-start`}><ClipboardList aria-hidden />แจ้งคำขอ</Link>
           <Link href="/track" className={`${buttonVariants({ variant: "outline" })} w-full justify-start`}><Search aria-hidden />ติดตามคำขอ</Link>
           <form action={openStaffPages}>
-            <Button className="h-auto min-h-10 w-full justify-start whitespace-normal py-2 text-left"><ListChecks aria-hidden className="shrink-0" />ดูคำขอทั้งหมด (เจ้าหน้าที่กลุ่มงานสุขภาพดิจิทัล)</Button>
+            <Button variant="outline" className="w-full justify-start"><ListChecks aria-hidden />ดูคำขอทั้งหมด</Button>
           </form>
         </Card>
       </div>

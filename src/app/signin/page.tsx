@@ -5,17 +5,18 @@ import { getRequester } from "@/lib/requester";
 import { Brand } from "@/components/brand";
 import RequesterGate from "@/components/requester-gate";
 import SsoProbe from "@/components/sso-probe";
-import { ssoProbe } from "@/lib/sso";
+import { landingFor, ssoProbe } from "@/lib/sso";
 
 export const dynamic = "force-dynamic";
 export const metadata = { title: "เข้าสู่ระบบ – กลุ่มงานสุขภาพดิจิทัล" };
 
 /** Where hospital staff sign in (intranet EmpID + password) before filing or tracking requests. */
-export default async function SignInPage({ searchParams }: { searchParams: Promise<{ next?: string }> }) {
+export default async function SignInPage({ searchParams }: { searchParams: Promise<{ next?: string; sso?: string }> }) {
   const sp = await searchParams;
   const next = sp.next === "/track" ? "/track" : "/request";
-  if (await getRequester()) redirect(next);
-  const sso = await ssoProbe(next);
+  const emp = await getRequester();
+  if (emp) redirect(await landingFor(emp, next));
+  const sso = await ssoProbe(next, sp.sso);
   return (
     <main className="grid min-h-screen place-items-center px-4 py-10">
       <div className="w-full max-w-sm space-y-6">
