@@ -2,6 +2,7 @@
 import { redirect } from "next/navigation";
 import { checkLogin } from "@/lib/intranet";
 import { audit, requesterActor } from "@/lib/audit";
+import { destroySession } from "@/lib/auth";
 import { landingFor, skipSso } from "@/lib/sso";
 import { clientIp, createRequesterSession, destroyRequesterSession, isThrottled, recordFailure } from "@/lib/requester";
 
@@ -33,6 +34,7 @@ export async function requesterLogin(_: GateState, f: FormData): Promise<GateSta
 
 export async function requesterLogout() {
   await destroyRequesterSession();
+  await destroySession(); // staff who came through the chooser hold a staff session too
   await skipSso(600);
   redirect("/login");
 }

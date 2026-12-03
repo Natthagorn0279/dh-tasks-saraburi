@@ -24,7 +24,7 @@ CREATE TABLE IF NOT EXISTS work_items (
   requester_unit text NOT NULL DEFAULT '',
   requester_name text NOT NULL DEFAULT '',
   priority       text NOT NULL DEFAULT 'NORMAL' CHECK (priority IN ('LOW','NORMAL','HIGH','URGENT')),
-  status         text NOT NULL CHECK (status IN ('OPEN','IN_PROGRESS','RESOLVED','CLOSED','DONE','CANCELLED')),
+  status         text NOT NULL CHECK (status IN ('OPEN','IN_PROGRESS','WAITING_REQUESTER','RESOLVED','CLOSED','DONE','CANCELLED')),
   reporter_id    int NOT NULL REFERENCES users(id),
   assignee_id    int REFERENCES users(id),
   work_date      date NOT NULL DEFAULT (now()::date),
@@ -60,7 +60,7 @@ ALTER TABLE work_items ALTER COLUMN work_time SET DEFAULT (now()::time(0));
 -- Cancelled tickets: widen the status check on databases created before CANCELLED existed.
 ALTER TABLE work_items DROP CONSTRAINT IF EXISTS work_items_status_check;
 ALTER TABLE work_items ADD CONSTRAINT work_items_status_check
-  CHECK (status IN ('OPEN','IN_PROGRESS','RESOLVED','CLOSED','DONE','CANCELLED'));
+  CHECK (status IN ('OPEN','IN_PROGRESS','WAITING_REQUESTER','RESOLVED','CLOSED','DONE','CANCELLED'));
 
 -- Nickname (shown in the public request form) and short duty tags per staff member.
 ALTER TABLE users ADD COLUMN IF NOT EXISTS nickname text NOT NULL DEFAULT '';

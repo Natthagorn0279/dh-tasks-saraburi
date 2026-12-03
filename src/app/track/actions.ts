@@ -23,7 +23,7 @@ export async function rateRequest(id: number, f: FormData) {
 export type EditState = { error?: string; ok?: boolean } | undefined;
 const str = (f: FormData, k: string) => String(f.get(k) ?? "").trim();
 // A request can be changed by its owner until staff finish with it.
-const EDITABLE = "status IN ('OPEN','IN_PROGRESS')";
+const EDITABLE = "status IN ('OPEN','IN_PROGRESS','WAITING_REQUESTER')";
 
 /** The requester edits their own request (text fields and new files). The ID comes from the signed cookie, never the form. */
 export async function updateRequest(id: number, _: EditState, f: FormData): Promise<EditState> {

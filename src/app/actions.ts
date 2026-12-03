@@ -8,6 +8,7 @@ import { destroySession, requireUser, type Role } from "@/lib/auth";
 import { readUploads, saveUploads } from "@/lib/attachments";
 import { audit, staffActor } from "@/lib/audit";
 import { STATUS_LABEL, ROLE_LABEL } from "@/lib/labels";
+import { destroyRequesterSession } from "@/lib/requester";
 import { skipSso } from "@/lib/sso";
 
 export type FormState = { error?: string } | undefined;
@@ -17,6 +18,7 @@ const oneOf = <T extends string>(v: string, list: readonly T[]) => (list as read
 
 export async function logout() {
   await destroySession();
+  await destroyRequesterSession(); // also drop the request-page session, or /request and /track stay open after sign-out
   await skipSso(600); // signing out must not sign straight back in through the intranet
   redirect("/login");
 }
@@ -75,10 +77,10 @@ export async function updateTicket(id: number, field: "status" | "assignee" | "m
     let assignee: number | null = before.assignee_id;
     let minutes: number = before.minutes_spent;
     if (field === "status") {
-      const allowed = ticket ? ["OPEN", "IN_PROGRESS", "RESOLVED", "CLOSED", "CANCELLED"] : ["IN_PROGRESS", "DONE", "CANCELLED"];
+      const allowed = ticket ? ["OPEN", "IN_PROGRESS", "WAITING_REQUESTER", "RESOLVED", "CLOSED", "CANCELLED"] : ["IN_PROGRESS", "DONE", "CANCELLED"];
       if (!oneOf(value, allowed as readonly string[])) { await c.query("ROLLBACK"); return; }
       status = value;
-      if (ticket) assignee = ["IN_PROGRESS", "RESOLVED", "CLOSED"].includes(status) ? u.id : null;
+      if (ticket) assignee = ["IN_PROGRESS", "WAITING_REQUESTER", "RESOLVED", "CLOSED"].includes(status) ? u.id : null;
     } else if (field === "assignee") {
       if (!ticket || u.role === "STAFF") { await c.query("ROLLBACK"); return; } // only managers hand-pick an owner
       assignee = parseInt(value) || null;

@@ -75,7 +75,7 @@ export default async function DashboardPage({ searchParams }: { searchParams: SP
     q<{ id: number; title: string; status: string; priority: string; requester_unit: string; work_date: string; assignee: string | null; assignee_id: number | null; avatar_v: number | null }>(
       `SELECT w.id, w.title, w.status, w.priority, w.requester_unit, w.work_date, a.name AS assignee, w.assignee_id, extract(epoch FROM a.avatar_at)::bigint AS avatar_v
          FROM work_items w LEFT JOIN users a ON a.id = w.assignee_id
-        WHERE w.type='TICKET' AND w.status IN ('OPEN','IN_PROGRESS') AND ($1::int IS NULL OR w.assignee_id = $1 OR w.reporter_id = $1)
+        WHERE w.type='TICKET' AND w.status IN ('OPEN','IN_PROGRESS','WAITING_REQUESTER') AND ($1::int IS NULL OR w.assignee_id = $1 OR w.reporter_id = $1)
         ORDER BY CASE w.priority WHEN 'URGENT' THEN 0 WHEN 'HIGH' THEN 1 WHEN 'NORMAL' THEN 2 ELSE 3 END, w.created_at LIMIT 8`, [uid]),
     // Requester satisfaction for tickets rated inside the range.
     q<{ n: number; avg: number | null; c1: number; c2: number; c3: number; c4: number; c5: number }>(

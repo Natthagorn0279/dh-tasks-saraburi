@@ -50,7 +50,7 @@ export default async function TrackDetail({ params }: { params: Promise<{ id: st
   const t = splitRequest(r.description);
   const mine = files.filter((a) => a.by_requester);
   const staffFiles = files.filter((a) => !a.by_requester);
-  const editable = r.status === "OPEN" || r.status === "IN_PROGRESS";
+  const editable = r.status === "OPEN" || r.status === "IN_PROGRESS" || r.status === "WAITING_REQUESTER";
   const prioTone = r.priority === "URGENT" ? "red" : r.priority === "HIGH" ? "orange" : "neutral";
   const fileLine = (a: (typeof files)[number]) => (
     <div key={a.id} className="space-y-0.5 text-sm">

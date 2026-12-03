@@ -14,7 +14,7 @@ export function PublicHeader() {
   return (
     <header className="sticky top-0 z-30 border-b border-border bg-card/95 backdrop-blur">
       <nav className="mx-auto flex max-w-2xl flex-wrap items-center gap-x-3 px-4 md:flex-nowrap" aria-label="เมนูหลัก">
-        <div className="mr-2 py-2.5"><Brand /></div>
+        <div className="mr-2 py-2.5"><Brand href="/sso/choose" /></div>
         <div className="order-last -mx-4 flex w-full gap-1 overflow-x-auto px-4 pb-2 [scrollbar-width:none] md:order-none md:mx-0 md:w-auto md:px-0 md:pb-0">
           <NavLinks links={links} />
         </div>

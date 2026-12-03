@@ -1,9 +1,9 @@
-import { CircleDashed, CircleDot, CircleCheck, CheckCheck, Ban, type LucideIcon } from "lucide-react";
+import { CircleDashed, CircleDot, CircleCheck, CheckCheck, Ban, PhoneCall, type LucideIcon } from "lucide-react";
 import { STATUS_LABEL, PRIORITY_LABEL } from "@/lib/labels";
 import { Badge } from "@/components/ui/badge";
 
 const ICON: Record<string, LucideIcon> = {
-  OPEN: CircleDashed, IN_PROGRESS: CircleDot, RESOLVED: CircleCheck, CLOSED: CheckCheck, DONE: CheckCheck, CANCELLED: Ban,
+  OPEN: CircleDashed, IN_PROGRESS: CircleDot, WAITING_REQUESTER: PhoneCall, RESOLVED: CircleCheck, CLOSED: CheckCheck, DONE: CheckCheck, CANCELLED: Ban,
 };
 const FINISHED = ["RESOLVED", "CLOSED", "DONE"];
 

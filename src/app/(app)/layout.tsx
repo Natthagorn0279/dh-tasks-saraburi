@@ -25,7 +25,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
       <a href="#main" className="skip">ข้ามไปยังเนื้อหาหลัก</a>
       <header className="sticky top-0 z-30 border-b border-border bg-card/95 backdrop-blur">
         <nav className="mx-auto flex max-w-6xl flex-wrap items-center gap-x-3 px-4 md:flex-nowrap" aria-label="เมนูหลัก">
-          <div className="mr-2 py-2.5"><Brand /></div>
+          <div className="mr-2 py-2.5"><Brand href="/sso/choose" /></div>
           {/* On phones the links drop to their own row and scroll sideways instead of wrapping to 3 rows. */}
           <div className="order-last -mx-4 flex w-full gap-1 overflow-x-auto px-4 pb-2 [scrollbar-width:none] md:order-none md:mx-0 md:w-auto md:px-0 md:pb-0">
             <NavLinks links={links} />

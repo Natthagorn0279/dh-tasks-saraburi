@@ -3,7 +3,7 @@ import "./globals.css";
 import ZoomControl from "@/components/zoom-control";
 
 export const metadata: Metadata = {
-  title: "Digital Health – ระบบติดตามงาน กลุ่มงานสุขภาพดิจิทัล",
+  title: "Digital Help – ระบบติดตามงาน กลุ่มงานสุขภาพดิจิทัล",
 };
 
 export const viewport: Viewport = { themeColor: "#f6f7f6" };
